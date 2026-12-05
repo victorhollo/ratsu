@@ -1,4 +1,4 @@
-import { memo, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { ARROW_RGBA, baseArrows, cachedExplanation, explainMove, refTone, resolveRef, type ExplainPart } from '../lib/explain';
 import { Chess } from 'chess.js';
 import { Board, uciArrow, type BoardMove } from '../components/Board';
@@ -10,7 +10,7 @@ import { CoachChat } from '../components/CoachChat';
 import { Insights } from '../components/Insights';
 import { Icon } from '../components/Icon';
 import { Card, ClsIcon, NavButtons, Spinner, useArrowKeys } from '../components/ui';
-import { CLS_INFO, CLS_ORDER, PHASE_FI, formatScore, type Cls, type GameAnalysis, type Phase } from '../lib/analysis';
+import { CLS_INFO, CLS_ORDER, PHASE_FI, formatScore, whyBetter, type Cls, type GameAnalysis, type Phase } from '../lib/analysis';
 import { gameContext } from '../lib/ai';
 import { formatLine } from '../lib/chessutil';
 import { courseForOpening } from '../lib/coach';
@@ -31,7 +31,15 @@ interface Vari {
   base: number;
   moves: BoardMove[];
   idx: number;
+  /** Game ply to come back to ("Palaa peliin"); defaults to base. */
+  ret?: number;
+  /** Opened with "Paras jatko" for this ply: show why the best move is better. */
+  best?: number;
 }
+
+/** Up to this many moves away the board walks there move by move; farther jumps fade in. */
+const WALK_MAX = 4;
+const STEP_MS = 230;
 
 function uciToMoves(fen: string, uci: string[]): BoardMove[] {
   const c = new Chess(fen);
@@ -123,13 +131,56 @@ function ReviewView({ g }: { g: StoredGame }) {
   const stored = !vari ? a.positions[ply]?.lines[0]?.s : undefined;
   const evalScore: Score | undefined = live?.lines[0]?.score ?? stored;
 
+  // multi-step board changes play out move by move instead of jumping
+  const timers = useRef<number[]>([]);
+  const stopSeq = useCallback(() => {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+  }, []);
+  const seq = useCallback(
+    (steps: (() => void)[]) => {
+      stopSeq();
+      steps.forEach((f, i) => (i === 0 ? f() : timers.current.push(window.setTimeout(f, i * STEP_MS))));
+    },
+    [stopSeq],
+  );
+  useEffect(() => stopSeq, [stopSeq]);
+  const plyRef = useRef(ply);
+  plyRef.current = ply;
+  const variRef = useRef(vari);
+  variRef.current = vari;
+
   const go = useCallback(
     (k: number) => {
-      setVari(null);
-      setPly(Math.max(0, Math.min(n, k)));
+      const to = Math.max(0, Math.min(n, k));
+      const from = plyRef.current;
+      const d = to - from;
+      if (variRef.current || Math.abs(d) <= 1 || Math.abs(d) > WALK_MAX) {
+        stopSeq();
+        setVari(null);
+        setPly(to);
+        return;
+      }
+      seq(Array.from({ length: Math.abs(d) }, (_, i) => () => setPly(from + Math.sign(d) * (i + 1))));
     },
-    [n],
+    [n, seq, stopSeq],
   );
+  /** Leave a variation: unwind its moves on the board, then step back into the game. */
+  const backToGame = () => {
+    const v = vari;
+    if (!v) return;
+    const ret = v.ret ?? v.base;
+    if (v.idx + (ret - v.base) > WALK_MAX + 1) return go(ret);
+    const steps: (() => void)[] = [];
+    for (let i = v.idx - 1; i >= 0; i--) steps.push(() => setVari({ ...v, idx: i }));
+    steps.push(() => {
+      setVari(null);
+      setPly(v.base);
+    });
+    for (let k = v.base + 1; k <= ret; k++) steps.push(() => setPly(k));
+    if (v.idx === 0) steps.shift();
+    seq(steps);
+  };
   const goMove = useCallback(
     (k: number) => {
       go(k);
@@ -138,12 +189,14 @@ function ReviewView({ g }: { g: StoredGame }) {
     [go, setTab],
   );
   const prev = () => {
+    stopSeq();
     if (vari) {
       if (vari.idx > 1) setVari({ ...vari, idx: vari.idx - 1 });
       else go(vari.base);
     } else go(ply - 1);
   };
   const next = () => {
+    stopSeq();
     if (vari) {
       if (vari.idx < vari.moves.length) setVari({ ...vari, idx: vari.idx + 1 });
     } else go(ply + 1);
@@ -151,6 +204,7 @@ function ReviewView({ g }: { g: StoredGame }) {
   useArrowKeys(prev, next, () => go(0), () => go(n));
 
   const onMove = (m: BoardMove) => {
+    stopSeq();
     setTab((t) => (t === 'summary' ? 'moves' : t));
     if (!vari && a.plies[ply]?.uci === m.uci) return go(ply + 1);
     if (vari && vari.moves[vari.idx]?.uci === m.uci) return setVari({ ...vari, idx: vari.idx + 1 });
@@ -158,6 +212,7 @@ function ReviewView({ g }: { g: StoredGame }) {
     else setVari({ base: ply, moves: [m], idx: 1 });
   };
   const playLine = (uci: string[]) => {
+    stopSeq();
     if (vari) {
       const extra = uciToMoves(fen, uci);
       setVari({ base: vari.base, moves: [...vari.moves.slice(0, vari.idx), ...extra], idx: vari.idx + 1 });
@@ -165,7 +220,11 @@ function ReviewView({ g }: { g: StoredGame }) {
   };
   const showBest = (k: number) => {
     const pos = a.positions[k - 1];
-    if (pos?.lines[0]?.pv.length) setVari({ base: k - 1, moves: uciToMoves(pos.fen, pos.lines[0].pv), idx: 1 });
+    if (!pos?.lines[0]?.pv.length) return;
+    const moves = uciToMoves(pos.fen, pos.lines[0].pv);
+    // take the played move back first, then play the better one: the board never jumps
+    const v: Vari = { base: k - 1, moves, idx: 0, ret: k, best: k };
+    seq([() => { setVari(v); setPly(k); }, () => setVari({ ...v, idx: 1 })]);
   };
 
   const nextMistake = () => {
@@ -268,7 +327,11 @@ function ReviewView({ g }: { g: StoredGame }) {
         {seen.moves && (
           <div className="tabpane" hidden={tab !== 'moves'}>
             {vari ? (
-              <Card title="Oma muunnelma" actions={<button className="btn small" onClick={() => go(vari.base)}>Palaa peliin</button>}>
+              <Card
+                title={vari.best ? 'Paras jatko' : 'Oma muunnelma'}
+                actions={<button className="btn small" onClick={backToGame}>Palaa peliin</button>}
+              >
+                {vari.best && <BestWhy a={a} ply={vari.best} />}
                 <p className="vari-line">
                   {formatLine(a.positions[vari.base].fen, vari.moves.map((m) => m.san))
                     .split(' ')
@@ -538,5 +601,42 @@ function PhaseIc({ acc }: { acc?: number }) {
     <span className="phase-ic" title={`${acc.toFixed(0)} %`}>
       <ClsIcon cls={accCls(acc)} size={30} title={false} />
     </span>
+  );
+}
+
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+/** "Paras jatko": the better move against the played one, and in one or two sentences why. */
+function BestWhy({ a, ply }: { a: GameAnalysis; ply: number }) {
+  const w = useMemo(() => whyBetter(a, ply), [a, ply]);
+  if (!w) return null;
+  return (
+    <div className="best-why">
+      {!w.same && (
+        <div className="bw-cmp">
+          <span className="bw good">
+            <b>{w.bestSan}</b>
+            <small>{Math.round(w.wpBest)} %</small>
+          </span>
+          <span className="bw-vs">vs</span>
+          <span className="bw bad">
+            <b>{w.playedSan}</b>
+            <small>{Math.round(w.wpPlayed)} %</small>
+          </span>
+          <span className="bw-note">voitto&shy;mahdollisuus</span>
+        </div>
+      )}
+      <p>
+        {w.same ? (
+          <>
+            Pelasit parhaan siirron{w.why ? <> – {w.why}</> : null}.
+          </>
+        ) : (
+          <>
+            <strong>{w.bestSan}</strong> on parempi{w.why ? <>, koska {w.why}</> : null}. {w.bad.startsWith('Tämä ') ? <><strong>{w.playedSan}</strong> {w.bad.slice(5)}</> : cap(w.bad)}
+          </>
+        )}
+      </p>
+    </div>
   );
 }

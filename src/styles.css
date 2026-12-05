@@ -399,7 +399,7 @@ tr:last-child td { border-bottom: 0; }
 .g-main { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .g-main strong { font-family: var(--font); }
 .g-acc { font-weight: 800; font-size: 1rem; white-space: nowrap; font-family: var(--font); font-variant-numeric: tabular-nums; }
-@media (max-width: 600px) { .game-row { flex-wrap: wrap; } .g-main { flex-basis: 60%; } }
+@media (max-width: 600px) { .game-row { gap: 0.55rem; padding-inline: 0.3rem; } .res { min-width: 3.6rem; padding-inline: 0.3rem; } .g-main .block { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
 
 /* ---------------------------------------------------------------- tiles / openings / puzzles */
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 0.75rem; }
@@ -686,3 +686,34 @@ tr:last-child td { border-bottom: 0; }
 .arw { opacity: 0.82; animation: arw-in 0.16s ease-out; }
 @keyframes arw-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .arw { animation: none; } }
+
+/* Analyze: fills the main column; long game lists flow in two columns on wide screens */
+.page.analyze { max-width: none; }
+.main > .job { max-width: 1040px; }
+.main:has(.page.home) > .job { max-width: 1240px; }
+.page > .job { margin-bottom: 0; }
+@media (min-width: 1200px) {
+  .analyze .game-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1.2rem; row-gap: 2px; }
+  .analyze .game-row { min-width: 0; }
+  .analyze .g-main { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+/* board: pieces arriving in a multi-move jump fade in (two names so the animation restarts on every jump) */
+.pc-in0 [data-piece] { animation: pcIn0 0.26s ease-out; }
+.pc-in1 [data-piece] { animation: pcIn1 0.26s ease-out; }
+@keyframes pcIn0 { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: none; } }
+@keyframes pcIn1 { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .pc-in0 [data-piece], .pc-in1 [data-piece] { animation: none; } }
+
+/* "Paras jatko": better move vs played move, and why */
+.best-why { display: flex; flex-direction: column; gap: 0.6rem; margin-bottom: 0.75rem; animation: bwIn 0.25s ease-out; }
+@keyframes bwIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.bw-cmp { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.bw { display: inline-flex; align-items: baseline; gap: 0.4rem; padding: 0.35rem 0.7rem; border-radius: 10px; font-family: var(--font); }
+.bw b { font-size: 1.05rem; font-weight: 800; }
+.bw small { font-weight: 700; font-size: 0.82rem; opacity: 0.85; }
+.bw.good { background: rgba(94, 196, 80, 0.16); color: #7fd46f; }
+.bw.bad { background: rgba(255, 69, 58, 0.14); color: #ff7a70; }
+.bw-vs { color: var(--muted); font-size: 0.8rem; font-weight: 700; }
+.bw-note { color: var(--muted); font-size: 0.78rem; margin-left: auto; }
+.best-why p { margin: 0; line-height: 1.55; }

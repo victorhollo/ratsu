@@ -183,6 +183,8 @@ function BoardImpl({
   const [promo, setPromo] = useState<{ from: string; to: string; color: 'w' | 'b' } | null>(null);
   const [selFen, setSelFen] = useState(fen);
   const [jump, setJump] = useState(false);
+  // squares that got a new piece in a multi-move jump: those pieces fade in instead of popping
+  const [fadeIn, setFadeIn] = useState<{ n: number; sq: Set<string> }>({ n: 0, sq: new Set() });
   const [cap, setCap] = useState<{ sq: string; c: 'w' | 'b'; k: 'out' | 'in' } | null>(null);
   if (selFen !== fen) {
     // position changed: drop stale selection; fade out a captured piece while the capturer slides in
@@ -210,6 +212,8 @@ function BoardImpl({
     const isJump = diffSquares(selFen, fen) > 4 || !oneMoveApart(selFen, fen);
     setCap(isJump ? null : c);
     setJump(isJump);
+    if (isJump && animate) setFadeIn({ n: fadeIn.n + 1, sq: arrivals(selFen, fen) });
+    else if (fadeIn.sq.size) setFadeIn({ n: fadeIn.n, sq: new Set() });
     setSelFen(fen);
     setSel(null);
     setPromo(null);
@@ -333,7 +337,7 @@ function BoardImpl({
           },
           squareRenderer: ({ square, children }) => (
             <div
-              className={cap?.sq === square ? `cap${cap.k}-${cap.c}` : undefined}
+              className={cap?.sq === square ? `cap${cap.k}-${cap.c}` : fadeIn.sq.has(square) ? `pc-in${fadeIn.n % 2}` : undefined}
               style={{
                 width: '100%', height: '100%', position: 'relative', ...squareStyles[square],
                 ...(badge?.square === square ? { zIndex: 5 } : null),
@@ -382,6 +386,15 @@ function changedColour(a: string, b: string): string | null {
 /** 64-char board string ('.' = empty) from a FEN's placement field. */
 function expand(fen: string): string {
   return fen.split(' ')[0].replace(/\//g, '').replace(/\d/g, (d) => '.'.repeat(+d));
+}
+
+/** Squares whose piece is new in `b` compared with `a`. */
+function arrivals(a: string, b: string): Set<string> {
+  const x = expand(a);
+  const y = expand(b);
+  const out = new Set<string>();
+  for (let i = 0; i < 64; i++) if (y[i] !== '.' && x[i] !== y[i]) out.add(String.fromCharCode(97 + (i % 8)) + (8 - Math.floor(i / 8)));
+  return out;
 }
 
 function diffSquares(a: string, b: string): number {

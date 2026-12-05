@@ -102,9 +102,9 @@ export function vsBand(a: GameAnalysis, side: Color, rating: number): Metric[] {
   const b = bench(rating);
   // phase numbers are plain move-accuracy means, which run higher than the game accuracy formula
   const phaseMean: Record<Phase, number> = {
-    opening: Math.min(97, b.acc + 12),
-    middlegame: Math.min(95, b.acc + 2),
-    endgame: Math.min(95, b.acc + 4),
+    opening: Math.min(97, b.acc + 6),
+    middlegame: Math.min(95, b.acc - 4),
+    endgame: Math.min(95, b.acc - 2),
   };
   const phaseSd: Record<Phase, number> = { opening: 9, middlegame: 11, endgame: 13 };
   const len = Math.max(0.5, Math.min(1.6, r.moves / 40));

@@ -110,7 +110,8 @@ export function Analyze() {
   }
 
   return (
-    <div className="page">
+    <div className="page analyze">
+      <JobBanner />
       <h1 className="large-title">Analyysi</h1>
       <Card
         title="Tuo peli"

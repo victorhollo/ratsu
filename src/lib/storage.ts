@@ -132,6 +132,14 @@ async function loadIndex(): Promise<GameSummary[]> {
 }
 void loadIndex();
 
+// After a scoring change, bring every stored game (and the list's accuracy numbers) up to date in the background.
+const MIGRATED_KEY = 'ratsu.analysisVersion';
+setTimeout(async () => {
+  if (Number(localStorage.getItem(MIGRATED_KEY) ?? 0) >= ANALYSIS_VERSION) return;
+  for (const s of await loadIndex()) await loadGame(s.id);
+  localStorage.setItem(MIGRATED_KEY, String(ANALYSIS_VERSION));
+}, 1500);
+
 export function useGameIndex(): GameSummary[] {
   return useSyncExternalStore(
     (f) => {
@@ -168,6 +176,13 @@ export async function loadGame(id: string): Promise<StoredGame | undefined> {
       g.analysis = await reclassify(g.pgn, g.analysis);
       g.summary = { ...g.summary, accW: g.analysis.accuracy.w, accB: g.analysis.accuracy.b };
       await set('game:' + id, g, store);
+      const idx = await loadIndex();
+      if (idx.some((x) => x.id === id)) {
+        index = idx.map((x) => (x.id === id ? { ...x, accW: g.summary.accW, accB: g.summary.accB } : x));
+        idxSnapshot = index;
+        await set('index', index, store);
+        idxSubs.forEach((f) => f());
+      }
     } catch {
       /* keep the old classification */
     }

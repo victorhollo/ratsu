@@ -100,8 +100,19 @@ export function winPctWhite(s: Score): number {
 }
 export const winPct = (s: Score, c: Color) => (c === 'w' ? winPctWhite(s) : 100 - winPctWhite(s));
 
+// Accuracy is calibrated against chess.com on 60 rated games (mean error 8.4 → 4.3 points):
+// a flatter win% curve, a steeper per-move curve and a power mean that forgives a lone blunder in a clean game.
+const ACC_K = 0.003;
+const ACC_POW = 0.25;
+/** Win% used only for accuracy (white POV). */
+function accWinPctWhite(s: Score): number {
+  if (s.mate !== undefined) return s.mate > 0 ? 100 : s.mate < 0 ? 0 : 50;
+  const cp = Math.max(-1000, Math.min(1000, s.cp));
+  return 50 + 50 * (2 / (1 + Math.exp(-ACC_K * cp)) - 1);
+}
+
 export function moveAccuracy(loss: number): number {
-  const a = 103.1668 * Math.exp(-0.04354 * loss) - 3.1669 + 1;
+  const a = 103.1668 * Math.exp(-0.09 * loss) - 3.1669 + 1;
   return Math.max(0, Math.min(100, a));
 }
 
@@ -116,32 +127,12 @@ export function formatScore(s: Score | undefined, pov: Color = 'w'): string {
   return (v > 0 ? '+' : '') + v.toFixed(1);
 }
 
-/** Lichess-style game accuracy: mean of volatility-weighted mean and harmonic mean. */
-function gameAccuracy(wps: number[], plies: PlyAnalysis[], color: Color): number {
+/** Game accuracy: power mean (p = 0.25) of the per-move accuracies, forced moves left out. */
+function gameAccuracy(plies: PlyAnalysis[], color: Color): number {
   const own = plies.filter((p) => p.color === color && p.cls !== 'forced');
   if (!own.length) return 100;
-  const n = wps.length;
-  const win = Math.max(2, Math.min(8, Math.floor(n / 10)));
-  const windows: number[][] = [];
-  for (let i = 0; i < Math.min(win - 2, n); i++) windows.push(wps.slice(0, win));
-  for (let i = 0; i + win <= n; i++) windows.push(wps.slice(i, i + win));
-  const weights = windows.map((w) => {
-    const m = w.reduce((a, b) => a + b, 0) / w.length;
-    const sd = Math.sqrt(w.reduce((a, b) => a + (b - m) ** 2, 0) / w.length);
-    return Math.max(0.5, Math.min(12, sd));
-  });
-  let ws = 0;
-  let wsum = 0;
-  let hs = 0;
-  for (const p of own) {
-    const w = weights[Math.min(p.ply - 1, weights.length - 1)] ?? 1;
-    ws += p.accuracy * w;
-    wsum += w;
-    hs += 1 / Math.max(p.accuracy, 1);
-  }
-  const weighted = ws / wsum;
-  const harmonic = own.length / hs;
-  return (weighted + harmonic) / 2;
+  const m = own.reduce((t, p) => t + Math.max(1, p.accuracy) ** ACC_POW, 0) / own.length;
+  return m ** (1 / ACC_POW);
 }
 
 /** Very rough "played like" rating from accuracy and number of serious errors. */
@@ -312,7 +303,8 @@ export async function analyzeGame(
 }
 
 /** Bump when move classification changes: stored games are re-classified from their saved evals. */
-export const ANALYSIS_VERSION = 2;
+export const ANALYSIS_VERSION = 3;
+const accWp = (s: Score, c: Color) => (c === 'w' ? accWinPctWhite(s) : 100 - accWinPctWhite(s));
 
 /** Re-run classification on a stored analysis (no engine work: the saved evals are reused). */
 export async function reclassify(pgn: string, a: GameAnalysis): Promise<GameAnalysis> {
@@ -322,7 +314,6 @@ export async function reclassify(pgn: string, a: GameAnalysis): Promise<GameAnal
 
 export function buildAnalysis(g: ParsedGame, positions: PositionEval[], depth: number): GameAnalysis {
   const plies: PlyAnalysis[] = [];
-  const wpsWhite = positions.map((p) => winPctWhite(normScore(p)));
   const baseTime = g.meta.timeControl && /^\d+/.test(g.meta.timeControl) ? parseInt(g.meta.timeControl, 10) : undefined;
 
   let inBook = true;
@@ -342,7 +333,8 @@ export function buildAnalysis(g: ParsedGame, positions: PositionEval[], depth: n
     const wpAfter = playedBest ? Math.max(wpAfterRaw, wpBefore - 1) : wpAfterRaw;
     const book = inBook ? lookupOpening(m.after) : null;
     const loss = playedBest || book ? 0 : Math.max(0, wpBefore - wpAfter);
-    const accuracy = moveAccuracy(loss);
+    const accLoss = loss === 0 ? 0 : Math.max(0, accWp(sBefore, me) - accWp(sAfter, me));
+    const accuracy = moveAccuracy(accLoss);
 
     const boardBefore = parseFen(m.before);
     const pc = pieceCount(boardBefore);
@@ -422,7 +414,7 @@ export function buildAnalysis(g: ParsedGame, positions: PositionEval[], depth: n
     for (const [ph, [s, n]] of Object.entries(phaseAccSum[c]) as [Phase, [number, number]][])
       phaseAcc[c][ph] = s / n;
 
-  const accuracy = { w: gameAccuracy(wpsWhite, plies, 'w'), b: gameAccuracy(wpsWhite, plies, 'b') };
+  const accuracy = { w: gameAccuracy(plies, 'w'), b: gameAccuracy(plies, 'b') };
   const rating = {
     w: estimateRating(accuracy.w, counts.w.blunder ?? 0, counts.w.mistake ?? 0),
     b: estimateRating(accuracy.b, counts.b.blunder ?? 0, counts.b.mistake ?? 0),
@@ -580,4 +572,38 @@ function explainMove(a: ExplainArgs): string {
       return `${head} ${bad} Parempi oli ${bestSan}${why ? `, koska ${why}` : ''}. Voittomahdollisuus ${pct(a.wpBefore)} → ${pct(a.wpAfter)}.`;
     }
   }
+}
+
+export interface BetterWhy {
+  bestSan: string;
+  playedSan: string;
+  /** Played move was the engine's top choice. */
+  same: boolean;
+  /** Why the best move works, e.g. "se voittaa lähetin". */
+  why: string;
+  /** What the played move allowed (full sentences), empty when it was fine. */
+  bad: string;
+  wpBest: number;
+  wpPlayed: number;
+}
+
+/** Short, engine-backed reason why the best move beats the move played at `ply` (1-based). */
+export function whyBetter(a: GameAnalysis, ply: number): BetterWhy | null {
+  const p = a.plies[ply - 1];
+  const before = a.positions[ply - 1];
+  const after = a.positions[ply];
+  const best = before?.lines[0];
+  if (!p || !best?.pv.length) return null;
+  const bestSan = p.bestSan ?? uciLineToSan(p.fenBefore, best.pv, 1)[0];
+  const same = best.pv[0] === p.uci;
+  const why = whyBest(p.fenBefore, best, p.color);
+  let bad = '';
+  if (!same && after && p.loss >= 5) {
+    const m = {
+      san: p.san, uci: p.uci, color: p.color, before: p.fenBefore, after: p.fenAfter, from: p.uci.slice(0, 2), to: p.uci.slice(2, 4),
+      captured: parseFen(p.fenBefore)[sqIndex(p.uci.slice(2, 4))]?.type, inCheckBefore: false, legalCount: 0,
+    };
+    bad = whyBad({ m, me: p.color, cls: p.cls, before, after, wpBefore: p.wpBefore, wpAfter: p.wpAfter, bestSan, tags: [] });
+  }
+  return { bestSan, playedSan: p.san, same, why, bad, wpBest: p.wpBefore, wpPlayed: p.wpAfter };
 }
