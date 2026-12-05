@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { ARROW_RGBA, baseArrows, cachedExplanation, explainMove, type Explanation } from '../lib/explain';
 import { Chess } from 'chess.js';
 import { Board, uciArrow, type BoardMove } from '../components/Board';
 import { EvalBar } from '../components/EvalBar';
@@ -12,7 +13,8 @@ import { CLS_INFO, CLS_ORDER, PHASE_FI, formatScore, type Cls, type GameAnalysis
 import { gameContext } from '../lib/ai';
 import { formatLine } from '../lib/chessutil';
 import { courseForOpening } from '../lib/coach';
-import { loadGame, type StoredGame } from '../lib/storage';
+import { loadGame, useSettings, type StoredGame } from '../lib/storage';
+import { CoachError } from '../lib/ai';
 import { navigate } from '../lib/router';
 import type { Score } from '../lib/engine';
 
@@ -77,7 +79,33 @@ function ReviewView({ g }: { g: StoredGame }) {
   const [engineOn, setEngineOn] = useState(false);
   const [tab, setTab] = useState<Tab>('summary');
 
+  const settings = useSettings();
+  const [autoExplain, setAutoExplain] = useState(false);
+  const [ex, setEx] = useState<{ key: string; state: 'loading' | 'done' | 'error' | 'nokey'; e?: Explanation; err?: string } | null>(null);
   const p = ply > 0 && !vari ? a.plies[ply - 1] : null;
+  const exKey = `${g.summary.id}:${ply}`;
+  const hasKey = settings.aiProvider === 'groq' ? !!settings.groqKey : !!settings.apiKey;
+  useEffect(() => {
+    if (!autoExplain || !p || tab !== 'moves') return;
+    if (!hasKey) return setEx({ key: exKey, state: 'nokey' });
+    const hit = cachedExplanation(exKey);
+    if (hit) return setEx({ key: exKey, state: 'done', e: hit });
+    setEx({ key: exKey, state: 'loading' });
+    const ctrl = new AbortController();
+    // small delay so flicking through moves doesn't fire a request per move
+    const t = setTimeout(() => {
+      explainMove(settings, a, ply, exKey, ctrl.signal)
+        .then((e) => setEx({ key: exKey, state: 'done', e }))
+        .catch((e) => {
+          if (!ctrl.signal.aborted) setEx({ key: exKey, state: 'error', err: e instanceof CoachError ? e.message : 'Selitys epäonnistui.' });
+        });
+    }, 450);
+    return () => {
+      clearTimeout(t);
+      ctrl.abort();
+    };
+  }, [autoExplain, exKey, tab, hasKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const exNow = autoExplain && p && ex?.key === exKey ? ex : null;
   const fen = vari ? (vari.idx > 0 ? vari.moves[vari.idx - 1].fenAfter : a.positions[vari.base].fen) : a.positions[ply].fen;
   const live = useLiveEval(vari || engineOn ? fen : null, 22, 3);
   const stored = !vari ? a.positions[ply]?.lines[0]?.s : undefined;
@@ -138,7 +166,13 @@ function ReviewView({ g }: { g: StoredGame }) {
   } else if (p) {
     lastMove = [p.uci.slice(0, 2), p.uci.slice(2, 4)];
     badge = { square: p.uci.slice(2, 4), cls: p.cls };
-    if (p.bestUci && p.bestUci !== p.uci && !GOODISH.has(p.cls)) arrows = uciArrow(p.bestUci, BEST_ARROW);
+    if (exNow) {
+      const all = [...(exNow.e?.arrows ?? []), ...baseArrows(a, ply)];
+      const seen = new Set<string>();
+      arrows = all
+        .filter((x) => !seen.has(x.from + x.to) && seen.add(x.from + x.to))
+        .map((x) => ({ from: x.from, to: x.to, color: ARROW_RGBA[x.color] }));
+    } else if (p.bestUci && p.bestUci !== p.uci && !GOODISH.has(p.cls)) arrows = uciArrow(p.bestUci, BEST_ARROW);
     if (engineOn && live?.bestmove) arrows = [...arrows, ...uciArrow(live.bestmove, ENGINE_ARROW)];
   } else if (engineOn && live?.bestmove) arrows = uciArrow(live.bestmove, ENGINE_ARROW);
 
@@ -241,7 +275,7 @@ function ReviewView({ g }: { g: StoredGame }) {
                   {p.clock !== undefined && <> · kello {clockFmt(p.clock)}</>}
                 </div>
                 {p.opening && <div className="muted small">{p.opening}</div>}
-                <div className="bubble">
+                {exNow?.state !== 'done' && <div className="bubble">
                   {p.text}
                   {p.bestSan && p.bestUci !== p.uci && !GOODISH.has(p.cls) && (
                     <>
@@ -249,8 +283,33 @@ function ReviewView({ g }: { g: StoredGame }) {
                       {p.bestLine && <span className="muted"> ({p.bestLine})</span>}.
                     </>
                   )}
-                </div>
+                </div>}
+                {exNow && (
+                  <div className="explain">
+                    <div className="explain-h">
+                      <Icon name="spark" /> Valmentaja
+                    </div>
+                    {exNow.state === 'loading' && <p className="typing">Valmentaja miettii…</p>}
+                    {exNow.state === 'done' && <p>{exNow.e!.text}</p>}
+                    {exNow.state === 'error' && <p className="error-text">{exNow.err}</p>}
+                    {exNow.state === 'nokey' && (
+                      <p className="small">
+                        Nuolet näyttävät paremman siirron (vihreä) ja vastustajan vastaiskun (punainen). Kirjoitetun selityksen saat, kun lisäät
+                        ilmaisen avaimen <a href="#/asetukset">asetuksissa</a>.
+                      </p>
+                    )}
+                    <div className="explain-legend">
+                      <span><i style={{ background: ARROW_RGBA.green }} /> parempi</span>
+                      <span><i style={{ background: ARROW_RGBA.red }} /> uhka / vastaisku</span>
+                    </div>
+                  </div>
+                )}
                 <div className="move-actions">
+                  {!autoExplain && (
+                    <button className="btn primary" onClick={() => setAutoExplain(true)}>
+                      <Icon name="spark" /> Selitä
+                    </button>
+                  )}
                   {a.positions[p.ply - 1]?.lines[0]?.pv.length ? (
                     <button className="btn" onClick={() => showBest(p.ply)}>
                       <Icon name="bulb" /> Paras jatko

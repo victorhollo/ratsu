@@ -22,7 +22,7 @@ export function CoachChat({ context, suggestions, resetKey }: { context: () => s
   useEffect(() => () => ctrl.current?.abort(), []);
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'nearest' });
-  }, [msgs]);
+  }, [msgs.length]);
 
   const groq = s.aiProvider === 'groq';
   if (!(groq ? s.groqKey : s.apiKey)) {

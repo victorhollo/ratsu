@@ -511,3 +511,14 @@ tr:last-child td { border-bottom: 0; }
 .capturing [data-piece] { animation: capout 0.21s cubic-bezier(0.4, 0, 0.6, 1) forwards; }
 @keyframes capout { to { opacity: 0; transform: scale(0.72); } }
 .steps { margin: 0.4rem 0 0.6rem; padding-left: 1.2rem; } .steps li { margin: 0.25rem 0; }
+/* move explanation */
+.explain { margin-top: 0.6rem; background: linear-gradient(135deg, rgba(191, 90, 242, 0.16), rgba(10, 132, 255, 0.12)); border-radius: 18px; padding: 0.7rem 0.95rem; line-height: 1.5; }
+.explain p { margin: 0.25rem 0; }
+.explain-h { display: flex; align-items: center; gap: 0.35rem; font-size: 0.8rem; font-weight: 600; color: #d4a8ff; }
+.explain-h svg { width: 15px; height: 15px; }
+.explain-legend { display: flex; gap: 0.9rem; font-size: 0.75rem; color: var(--muted); margin-top: 0.3rem; }
+.explain-legend i { display: inline-block; width: 14px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 0.3rem; }
+@media (max-width: 900px) {
+  .chat-log { max-height: none; overflow: visible; }
+  .msg { max-width: 100%; font-size: 0.95rem; }
+}

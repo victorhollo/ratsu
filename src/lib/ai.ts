@@ -32,7 +32,9 @@ Periaatteet:
 - Selitä siirtojen taustalla olevat ideat ja suunnitelmat: miksi siirto on hyvä tai huono, mikä taktinen kuvio tai asemallinen periaate on kyseessä, ja miten vastaavat tilanteet tunnistaa jatkossa.
 - Käytä tavallista shakkinotaatiota (esim. Nf3, Bxe5, O-O). Nappulat suomeksi: kuningas, kuningatar, torni, lähetti, ratsu, sotilas.
 - Sovita selitykset pelaajan tasoon (arvioitu vahvuus annetaan alla).
-- Pidä vastaukset tiiviinä. Käytä lyhyitä kappaleita ja tarvittaessa luetteloita. Anna lopuksi yksi tai kaksi konkreettista harjoitusvinkkiä, kun se sopii kysymykseen.`;
+- Pelaaja lukee vastauksen puhelimelta. Vastaa LYHYESTI: enintään noin 80 sanaa, eli 2–4 lyhyttä virkettä tai enintään 3 lyhyttä ranskalaista viivaa. Mene suoraan asiaan, älä toista kysymystä äläkä tee yhteenvetoa. Pidempi vastaus vain, jos pelaaja pyytää sitä erikseen.
+- Ei otsikoita, taulukoita eikä keksittyjä merkintöjä (kuten "Bb5-a4----"). Siirrot kirjoitetaan tavallisella notaatiolla, esim. 7...Nxd4.
+- Jos annat harjoitusvinkin, anna vain yksi.`;
 
 export function gameContext(a: GameAnalysis, me: Color | undefined, focusPly?: number): string {
   const L: string[] = [];
@@ -99,6 +101,8 @@ export async function askCoach(opts: {
   messages: ChatMsg[];
   onText: (delta: string) => void;
   signal?: AbortSignal;
+  system?: string;
+  maxTokens?: number;
 }): Promise<string> {
   if (!opts.apiKey) throw new CoachError('Lisää Anthropic API -avain asetuksiin, niin AI-valmentaja on käytössä.');
   const client = new Anthropic({ apiKey: opts.apiKey, dangerouslyAllowBrowser: true });
@@ -107,9 +111,9 @@ export async function askCoach(opts: {
     const stream = client.beta.messages.stream(
       {
         model: model.id,
-        max_tokens: 16000,
+        max_tokens: opts.maxTokens ?? 16000,
         system: [
-          { type: 'text', text: SYSTEM_BASE },
+          { type: 'text', text: opts.system ?? SYSTEM_BASE },
           { type: 'text', text: opts.context, cache_control: { type: 'ephemeral' } },
         ],
         messages: opts.messages,
@@ -151,6 +155,8 @@ export async function askGroq(opts: {
   messages: ChatMsg[];
   onText: (delta: string) => void;
   signal?: AbortSignal;
+  system?: string;
+  maxTokens?: number;
 }): Promise<string> {
   if (!opts.apiKey) throw new CoachError('Lisää ilmainen Groq-avain asetuksiin, niin AI-valmentaja on käytössä.');
   const model = GROQ_MODELS.find((m) => m.id === opts.model)?.id ?? GROQ_MODELS[0].id;
@@ -164,8 +170,8 @@ export async function askGroq(opts: {
       body: JSON.stringify({
         model,
         stream: true,
-        max_completion_tokens: 4096,
-        messages: [{ role: 'system', content: `${SYSTEM_BASE}\n\n${opts.context}` }, ...opts.messages],
+        max_completion_tokens: opts.maxTokens ?? 4096,
+        messages: [{ role: 'system', content: `${opts.system ?? SYSTEM_BASE}\n\n${opts.context}` }, ...opts.messages],
         ...(oss ? { reasoning_effort: opts.effort, include_reasoning: false } : { temperature: 0.4 }),
       }),
     });
