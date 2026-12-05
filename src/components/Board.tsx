@@ -4,6 +4,7 @@ import { Chess, type Square } from 'chess.js';
 import { CLS_INFO, type Cls } from '../lib/analysis';
 import { playMoveSound } from '../lib/sound';
 import { useSettings } from '../lib/storage';
+import { BoardArrows, type ArrowSpec } from './BoardArrows';
 import { ClsIcon } from './ClsIcon';
 
 export interface BoardMove {
@@ -131,17 +132,20 @@ const DOT = 'radial-gradient(circle, rgba(10,20,30,0.28) 22%, transparent 23.5%)
 const RING = 'radial-gradient(circle, transparent 66%, rgba(10,20,30,0.28) 67.5%)';
 const CHECK = 'radial-gradient(circle, rgba(255,50,40,0.95) 0%, rgba(240,30,20,0.55) 38%, transparent 72%)';
 
+const NO_ARROWS: never[] = [];
+const ARROW_GREEN = 'rgb(98, 186, 74)';
 const ARROWS = {
-  colors: { default: '#ffaa00', shift: '#4caf50', ctrl: '#f44336', alt: '#9c27b0', meta: '#fbbf24' },
-  color: '#ffaa00',
+  colors: { default: '#ff9f0a', shift: '#5ec450', ctrl: '#ff453a', alt: '#0a84ff', meta: '#ffd60a' },
+  color: '#ff9f0a',
   secondaryColor: '#4caf50',
   tertiaryColor: '#f44336',
   arrowLengthReducerDenominator: 7,
   sameTargetArrowLengthReducerDenominator: 4,
   arrowWidthDenominator: 6,
   activeArrowWidthMultiplier: 0.9,
-  opacity: 0.85,
-  activeOpacity: 0.6,
+  // finished arrows are drawn by <BoardArrows>; the library only shows the one being dragged out
+  opacity: 0,
+  activeOpacity: 0.55,
   arrowStartOffset: 0,
 };
 
@@ -268,10 +272,17 @@ function BoardImpl({
     return s;
   }, [lastMove, badge, chess, turn, highlights, sel, targets]);
 
-  const boardArrows = useMemo(
-    () => (arrows ?? []).map((a) => ({ startSquare: a.from, endSquare: a.to, color: a.color ?? 'rgba(80, 180, 90, 0.85)' })),
-    [arrows],
+  const [drawn, setDrawn] = useState<ArrowSpec[]>([]);
+  const allArrows = useMemo(
+    () => [...(arrows ?? []).map((a) => ({ from: a.from, to: a.to, color: a.color ?? ARROW_GREEN })), ...drawn],
+    [arrows, drawn],
   );
+  const onArrowsChange = useCallback(({ arrows: list }: { arrows: { startSquare: string; endSquare: string; color: string }[] }) => {
+    setDrawn((old) => {
+      const next = list.map((a) => ({ from: a.startSquare, to: a.endSquare, color: a.color }));
+      return old.length === 0 && next.length === 0 ? old : next;
+    });
+  }, []);
 
   // Badge sits over the square's top-right corner, nudged inside on the board edge.
   const badgePos = useMemo((): CSSProperties => {
@@ -291,8 +302,9 @@ function BoardImpl({
           position: fen,
           boardOrientation: orientation,
           pieces: piecesFor(pieceSet, svgs),
-          arrows: boardArrows,
+          arrows: NO_ARROWS,
           arrowOptions: ARROWS,
+          onArrowsChange,
           squareStyles,
           animationDurationInMs: animate && !jump ? 210 : 0,
           allowDragging: !!interactive,
@@ -337,6 +349,7 @@ function BoardImpl({
           ),
         }}
       />
+      <BoardArrows arrows={allArrows} flip={orientation === 'black'} />
       {promo && (
         <div className="promo" onClick={() => setPromo(null)}>
           <div className="promo-box" onClick={(e) => e.stopPropagation()}>

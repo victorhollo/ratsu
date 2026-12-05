@@ -71,7 +71,42 @@ tr:last-child td { border-bottom: 0; }
   position: fixed; inset: 0 auto 0 0; width: 236px; background: #0b0b0c; border-right: 1px solid var(--line);
   display: flex; flex-direction: column; padding: 1.1rem 0.75rem; gap: 0.3rem; z-index: 10; overflow-y: auto;
 }
-.sidebar nav { display: flex; flex-direction: column; gap: 2px; flex: 1; margin-top: 1.2rem; }
+.sidebar nav { display: flex; flex-direction: column; gap: 2px; margin-top: 0.9rem; }
+.side-cta {
+  display: flex; align-items: center; justify-content: center; gap: 0.45rem; margin: 1.1rem 0.2rem 0; padding: 0.62rem 0.8rem; border-radius: 12px;
+  background: var(--accent); color: #04210d; font-weight: 800; font-family: var(--font); font-size: 0.95rem; transition: filter 0.12s, transform 0.12s;
+}
+.side-cta .ic { stroke-width: 2.6; }
+.side-cta:hover { opacity: 1; filter: brightness(1.08); }
+.side-cta:active { transform: scale(0.98); }
+.side-recent { display: flex; flex-direction: column; gap: 1px; margin-top: 1.1rem; padding-top: 0.9rem; border-top: 1px solid var(--line); }
+.side-label { display: flex; align-items: baseline; justify-content: space-between; padding: 0 0.8rem 0.35rem; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.side-label a { text-transform: none; letter-spacing: 0; font-size: 0.8rem; font-weight: 600; color: var(--blue); }
+.side-game { display: flex; align-items: center; gap: 0.6rem; padding: 0.42rem 0.8rem; border-radius: 10px; color: var(--text2); font-size: 0.88rem; font-weight: 600; transition: background 0.12s; }
+.side-game:hover { background: var(--card); opacity: 1; }
+.side-game.on { background: var(--card2); color: #fff; }
+.side-res { min-width: 1.25rem; height: 1.25rem; padding: 0 0.2rem; border-radius: 6px; display: inline-grid; place-items: center; font-size: 0.66rem; font-weight: 800; flex: 0 0 auto; background: var(--card2); color: var(--muted); }
+.side-res.w { background: rgba(48, 209, 88, 0.16); color: #4ae070; }
+.side-res.d { background: rgba(142, 142, 147, 0.2); color: #c7c7cc; }
+.side-res.l { background: rgba(255, 69, 58, 0.16); color: #ff6a60; }
+.side-opp { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-acc { font-variant-numeric: tabular-nums; font-size: 0.78rem; color: var(--muted); font-weight: 700; }
+.side-foot { margin-top: auto; padding-top: 1rem; }
+.side-goal { display: flex; flex-direction: column; gap: 0.45rem; padding: 0.75rem 0.85rem; border-radius: 14px; background: var(--card); color: var(--text); transition: background 0.12s; }
+.side-goal:hover, .side-goal.on { background: var(--card2); opacity: 1; }
+.side-goal-top { display: flex; align-items: baseline; gap: 0.45rem; }
+.side-goal-top b { font-family: var(--font); font-size: 1.05rem; font-weight: 800; }
+.side-goal-top b .ic { color: var(--accent); }
+.side-goal small { color: var(--muted); font-size: 0.78rem; font-weight: 600; }
+.side-streak { margin-left: auto; color: var(--warn); font-weight: 800; font-size: 0.85rem; }
+.side-bar { height: 5px; border-radius: 3px; background: var(--card3); overflow: hidden; }
+.side-bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.side-goal.empty { flex-direction: row; align-items: center; gap: 0.7rem; }
+.side-goal.empty > span:last-child { display: flex; flex-direction: column; gap: 0.1rem; font-size: 0.9rem; }
+.side-goal-ic { width: 2rem; height: 2rem; border-radius: 10px; display: grid; place-items: center; background: rgba(48, 209, 88, 0.14); color: var(--accent); font-size: 1.1rem; flex: 0 0 auto; }
+.side-settings { margin-top: 0.4rem; }
+@media (max-height: 800px) { .side-game:nth-of-type(n+3) { display: none; } }
+@media (max-height: 640px) { .side-recent { display: none; } }
 .sidebar nav a, .side-settings {
   display: flex; align-items: center; gap: 0.75rem; padding: 0.62rem 0.8rem; border-radius: 12px; color: var(--text2);
   font-weight: 700; font-family: var(--font); font-size: 1rem; transition: background 0.12s;
@@ -612,3 +647,12 @@ tr:last-child td { border-bottom: 0; }
   .ins-row { grid-template-columns: 5.4rem 1fr 6.6rem; gap: 0.5rem; }
   .ins-verdict { font-size: 0.82rem; }
 }
+
+/* ---------------------------------------------------------------- board arrows */
+.arrow-layer {
+  position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; overflow: visible;
+  filter: drop-shadow(0 0.5px 1.5px rgba(0, 0, 0, 0.35));
+}
+.arw { opacity: 0.82; animation: arw-in 0.16s ease-out; }
+@keyframes arw-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .arw { animation: none; } }

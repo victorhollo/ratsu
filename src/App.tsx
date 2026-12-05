@@ -12,6 +12,7 @@ import { navigate, useRoute } from './lib/router';
 import { Icon, type IconName } from './components/Icon';
 import { ClsDefs } from './components/ClsIcon';
 import { Practice } from './pages/Practice';
+import { SideGoal, SideRecent } from './components/SideExtras';
 
 const NAV: { to: string; label: string; icon: IconName; match: string[]; subs?: { to: string; label: string; match: string }[] }[] = [
   { to: '', label: 'Tänään', icon: 'house', match: [''] },
@@ -82,6 +83,9 @@ export function App() {
         <a className="brand" href="#/">
           <img src="./icon.svg" alt="" width={30} height={30} /> Ratsu
         </a>
+        <a href="#/analyysi" className="side-cta">
+          <Icon name="plus" /> Analysoi peli
+        </a>
         <nav>
           {NAV.map((n) => (
             <div key={n.to} className="nav-group">
@@ -95,6 +99,10 @@ export function App() {
             </div>
           ))}
         </nav>
+        <SideRecent current={p0 === 'peli' ? p1 : undefined} />
+        <div className="side-foot">
+          <SideGoal active={p0 === 'valmentaja' && p1 === 'tavoite'} />
+        </div>
         <a href="#/asetukset" className={`side-settings ${p0 === 'asetukset' ? 'on' : ''}`}>
           <span className="nav-ic"><Icon name="gear" /></span>Asetukset
         </a>
