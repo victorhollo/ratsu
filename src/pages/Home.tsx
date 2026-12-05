@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Card, HubItem, Spinner, Sparkline } from '../components/ui';
-import { Icon } from '../components/Icon';
+import { Icon, type IconName } from '../components/Icon';
 import { trainingPlan } from '../lib/coach';
 import { dailyPuzzle, loadPuzzles, puzzleStats, todayKey, type Puzzle } from '../lib/puzzles';
 import { navigate } from '../lib/router';
@@ -38,6 +38,18 @@ function Rings({ rings }: { rings: { v: number; color: string }[] }) {
   );
 }
 
+function QuickTile({ icon, color, title, sub, to }: { icon: IconName; color: string; title: string; sub: string; to: string }) {
+  return (
+    <button className="quick-tile" onClick={() => navigate(to)}>
+      <span className="hub-ic" style={{ background: color }}>
+        <Icon name={icon} />
+      </span>
+      <strong>{title}</strong>
+      <small>{sub}</small>
+    </button>
+  );
+}
+
 export function Home() {
   const games = useGameIndex();
   const settings = useSettings();
@@ -59,7 +71,7 @@ export function Home() {
   const ratingSeries = stats.recent.slice(0, 40).map((r) => r.r).reverse();
 
   return (
-    <div className="page">
+    <div className="page home">
       <div>
         <div className="eyebrow">{date}</div>
         <h1 className="large-title">
@@ -130,11 +142,6 @@ export function Home() {
             {data === null && games.length > 0 ? <Spinner /> : <PlanList plan={plan} />}
           </Card>
 
-          {games.length > 0 && (
-            <Card title="Viimeisimmät pelit" actions={<button className="btn small ghost" onClick={() => navigate('analyysi')}>Kaikki</button>}>
-              <GameList games={games} limit={5} />
-            </Card>
-          )}
         </div>
 
         <div>
@@ -160,22 +167,24 @@ export function Home() {
             )}
           </Card>
 
-          <HubItem
-            icon="target"
-            color="#ff9f0a"
-            title="Opi virheistäsi"
-            sub={data ? (data.due.length ? `${data.due.length} kertausta odottaa` : 'Ei kerrattavaa juuri nyt') : 'Ladataan…'}
-            onClick={() => navigate('valmentaja/virheet')}
-          />
-          <HubItem icon="games" color="#0a84ff" title="Analysoi peli" sub="Hae Chess.comista, Lichessistä tai liitä PGN" onClick={() => navigate('analyysi')} />
-          <HubItem
-            icon="bolt"
-            color="#ff375f"
-            title="Tehtäväryntäys"
-            sub={stats.rushBest ? `Ennätys ${stats.rushBest}` : '5 minuuttia, 3 virhettä'}
-            onClick={() => navigate('taktiikka/rush')}
-          />
-          <HubItem icon="cpu" color="#5e5ce6" title="Pelaa konetta vastaan" sub="Tasot 400–3500" onClick={() => navigate('pelaa')} />
+          <div className="quick">
+            <QuickTile
+              icon="target"
+              color="#ff9f0a"
+              title="Opi virheistäsi"
+              sub={data ? (data.due.length ? `${data.due.length} kertausta` : 'Ei kerrattavaa') : '…'}
+              to="valmentaja/virheet"
+            />
+            <QuickTile icon="games" color="#0a84ff" title="Analysoi peli" sub="Chess.com, Lichess, PGN" to="analyysi" />
+            <QuickTile icon="bolt" color="#ff375f" title="Tehtäväryntäys" sub={stats.rushBest ? `Ennätys ${stats.rushBest}` : '5 min, 3 virhettä'} to="taktiikka/rush" />
+            <QuickTile icon="cpu" color="#5e5ce6" title="Pelaa konetta" sub="Tasot 400–3500" to="pelaa" />
+          </div>
+
+          {games.length > 0 && (
+            <Card className="home-recent" title="Viimeisimmät pelit" actions={<button className="btn small ghost" onClick={() => navigate('analyysi')}>Kaikki</button>}>
+              <GameList games={games} limit={3} />
+            </Card>
+          )}
         </div>
       </div>
     </div>

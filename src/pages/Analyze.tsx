@@ -211,7 +211,7 @@ export function GameList({ games, limit }: { games: GameSummary[]; limit?: numbe
             <span className="g-main">
               <strong>{g.white}</strong> – <strong>{g.black}</strong>
               <span className="muted small block">
-                {g.opening ?? ''} {g.date ? `· ${g.date.replaceAll('.', '-')}` : ''}
+                {g.opening ?? ''} {g.date && !g.date.includes('?') ? `· ${g.date.replaceAll('.', '-')}` : ''}
               </span>
             </span>
             <span className="g-acc" title="Tarkkuus valkea / musta">
