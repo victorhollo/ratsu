@@ -62,8 +62,9 @@ function loadSet(set: string) {
     pr = Promise.all(
       PIECE_KEYS.map(async (k) => {
         const txt = await (await fetch(pieceUrl(set, k))).text();
-        const pre = `${set}-${k}-`;
-        // make ids unique per piece so defs (filters, gradients) don't collide on the page
+        const pre = '__PID__';
+        // ids get a per-square prefix at render time: duplicate ids across pieces make
+        // Safari repaint gradient fills blank for a frame when one copy is removed
         return [
           k,
           txt
@@ -98,7 +99,7 @@ function useSvgSet(set: string) {
   return svgSets.get(set);
 }
 
-const pieceCache = new Map<string, Record<string, () => JSX.Element>>();
+const pieceCache = new Map<string, Record<string, (p?: { square?: string }) => JSX.Element>>();
 function piecesFor(set: string, svgs?: Record<string, string>) {
   const ck = set + (svgs ? ':svg' : ':img');
   let r = pieceCache.get(ck);
@@ -107,7 +108,9 @@ function piecesFor(set: string, svgs?: Record<string, string>) {
       PIECE_KEYS.map((k) => [
         k,
         svgs
-          ? () => <span className="pc" dangerouslySetInnerHTML={{ __html: svgs[k] }} />
+          ? (p?: { square?: string }) => (
+              <span className="pc" dangerouslySetInnerHTML={{ __html: svgs[k].replaceAll('__PID__', `${set}-${k}-${p?.square ?? 'x'}-`) }} />
+            )
           : () => <img src={pieceUrl(set, k)} alt="" draggable={false} className="pc" />,
       ]),
     );
@@ -152,20 +155,24 @@ export function Board({
   const [sel, setSel] = useState<string | null>(null);
   const [promo, setPromo] = useState<{ from: string; to: string; color: 'w' | 'b' } | null>(null);
   const [selFen, setSelFen] = useState(fen);
-  const [capSq, setCapSq] = useState<string | null>(null);
+  const [cap, setCap] = useState<{ sq: string; c: 'w' | 'b' } | null>(null);
   if (selFen !== fen) {
     // position changed: drop stale selection; fade out a captured piece while the capturer slides in
+    // only the captured piece's colour fades, so the arriving piece (same square, same DOM node) never does
     const to = lastMove?.[1];
-    setCapSq(animate && to && pieceAt(selFen, to) && pieceAt(selFen, to) !== pieceAt(fen, to) ? to : null);
+    const was = to ? pieceAt(selFen, to) : '';
+    const now = to ? pieceAt(fen, to) : '';
+    const wasW = was !== '' && was === was.toUpperCase();
+    setCap(animate && to && was && now && wasW !== (now === now.toUpperCase()) ? { sq: to, c: wasW ? 'w' : 'b' } : null);
     setSelFen(fen);
     setSel(null);
     setPromo(null);
   }
   useEffect(() => {
-    if (!capSq) return;
-    const t = setTimeout(() => setCapSq(null), 260);
+    if (!cap) return;
+    const t = setTimeout(() => setCap(null), 400);
     return () => clearTimeout(t);
-  }, [capSq, fen]);
+  }, [cap, fen]);
 
   const chess = useMemo(() => {
     try {
@@ -272,7 +279,7 @@ export function Board({
           },
           squareRenderer: ({ square, children }) => (
             <div
-              className={capSq === square ? 'capturing' : undefined}
+              className={cap?.sq === square ? `cap-${cap.c}` : undefined}
               style={{
                 width: '100%', height: '100%', position: 'relative', ...squareStyles[square],
                 ...(badge?.square === square ? { zIndex: 5 } : null),
