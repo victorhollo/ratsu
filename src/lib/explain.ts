@@ -20,30 +20,15 @@ export const ARROW_RGBA: Record<ArrowColor, string> = {
 const PIECE_FI: Record<string, string> = { k: 'kuningas', q: 'kuningatar', r: 'torni', b: 'lähetti', n: 'ratsu', p: 'sotilas' };
 const GOODISH = new Set(['best', 'book', 'forced', 'brilliant', 'great', 'excellent', 'good']);
 
-/** "Nxd4 (ratsu f3→d4)" for each move of a UCI line. */
-function describeLine(fen: string, uci: string[], max = 6): string {
-  const c = new Chess(fen);
-  const out: string[] = [];
-  for (const u of uci.slice(0, max)) {
-    try {
-      const m = c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || 'q' });
-      out.push(`${m.san} (${PIECE_FI[m.piece]} ${m.from}→${m.to}${m.captured ? `, syö: ${PIECE_FI[m.captured]}` : ''})`);
-    } catch {
-      break;
-    }
-  }
-  return out.join(', ');
-}
-
 /** Pieces of `color` that are attacked and not defended in `fen`. */
-function hanging(fen: string, color: 'w' | 'b'): string[] {
+function hanging(fen: string, color: 'w' | 'b'): { type: string; square: string }[] {
   const c = new Chess(fen);
   const opp = color === 'w' ? 'b' : 'w';
-  const out: string[] = [];
+  const out: { type: string; square: string }[] = [];
   for (const row of c.board())
     for (const sq of row)
       if (sq && sq.color === color && sq.type !== 'k' && c.isAttacked(sq.square as Square, opp) && !c.isAttacked(sq.square as Square, color))
-        out.push(`${PIECE_FI[sq.type]} ${sq.square}`);
+        out.push({ type: sq.type, square: sq.square });
   return out;
 }
 
@@ -117,53 +102,112 @@ export const refTone = (a: GameAnalysis, ply: number, ref: string) => {
   return v?.color === ARROW_RGBA.red ? 'red' : v?.color === ARROW_RGBA.green ? 'green' : 'blue';
 };
 
-/** Labelled moves ("A1 = …") so the model can point at them. */
-function labelled(fen: string, uci: string[], tag: RefLine, mover: 'w' | 'b', max = MAX_REF): string {
+const POSS: Record<string, string> = { k: 'kuninkaasi', q: 'kuningattaresi', r: 'tornisi', b: 'lähettisi', n: 'ratsusi', p: 'sotilaasi' };
+const ACC: Record<string, string> = { k: 'kuninkaan', q: 'kuningattaren', r: 'tornin', b: 'lähetin', n: 'ratsun', p: 'sotilaan' };
+const PIECE_ESS: Record<string, string> = { q: 'kuningattareksi', r: 'torniksi', b: 'lähetiksi', n: 'ratsuksi' };
+const VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+
+/** One move as a plain Finnish sentence from the user's point of view ("sinä" = `you`). */
+function sayMove(m: { color: string; piece: string; from: string; to: string; san: string; captured?: string; promotion?: string }, you: 'w' | 'b'): string {
+  const mine = m.color === you;
+  let t: string;
+  if (m.san.startsWith('O-O')) t = `${mine ? 'linnoitat' : 'vastustaja linnoittaa'} ${m.san.startsWith('O-O-O') ? 'pitkästi' : 'lyhyesti'}`;
+  else {
+    const who = mine ? POSS[m.piece] : `vastustajan ${PIECE_FI[m.piece]}`;
+    t = m.captured
+      ? `${who} lyö ${mine ? `vastustajan ${ACC[m.captured]}` : POSS[m.captured]} ruudussa ${m.to}`
+      : `${who} siirtyy ruutuun ${m.to}`;
+    if (m.promotion) t += ` ja korottuu ${PIECE_ESS[m.promotion]}`;
+  }
+  if (m.san.includes('#')) t += ' – MATTI';
+  else if (m.san.includes('+')) t += ' shakaten';
+  return t;
+}
+
+/** Material of `you` minus the opponent's, in pawns. */
+function material(c: Chess, you: 'w' | 'b'): number {
+  let v = 0;
+  for (const row of c.board()) for (const sq of row) if (sq) v += (sq.color === you ? 1 : -1) * VALUE[sq.type];
+  return v;
+}
+
+const signed = (d: number) => (d > 0 ? `+${d}` : String(d));
+
+/** Material balance at the end of a line; a capture sequence still going on is played out (up to 4 extra plies). */
+function lineMaterial(fen: string, uci: string[], you: 'w' | 'b', max: number): number {
+  const c = new Chess(fen);
+  for (const [i, u] of uci.entries()) {
+    if (i >= max && (i >= max + 4 || !c.get(u.slice(2, 4) as Square))) break;
+    try {
+      c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || 'q' });
+    } catch {
+      break;
+    }
+  }
+  return material(c, you);
+}
+
+/** Labelled moves ("A1 = …") so the model can point at them, plus the material result of the line. */
+function labelled(fen: string, uci: string[], tag: RefLine, you: 'w' | 'b', base: number, max = MAX_REF): { text: string; mat: number } {
   const c = new Chess(fen);
   const out: string[] = [];
   for (const [i, u] of uci.slice(0, max).entries()) {
     try {
       const m = c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || 'q' });
-      const who = m.color === mover ? 'siirron tekijä' : 'vastapuoli';
-      out.push(`${tag}${i + 1} = ${who}: ${PIECE_FI[m.piece]} ${m.from}→${m.to}${m.captured ? ` lyö ${PIECE_FI[m.captured]}n` : ''}${m.san.includes('+') ? ', shakki' : ''}${m.san.includes('#') ? ', MATTI' : ''} [${m.san}]`);
+      out.push(`${tag}${i + 1}: ${sayMove(m, you)}`);
     } catch {
       break;
     }
   }
-  return out.join('\n');
+  const mat = lineMaterial(fen, uci, you, max);
+  const d = mat - base;
+  out.push(`→ Materiaali linjan jälkeen verrattuna tilanteeseen ennen siirtoa: ${d === 0 ? 'ennallaan' : `${signed(d)} (${d > 0 ? 'sinä voitat' : 'sinä menetät'} ${Math.abs(d)} sotilaan arvon)`}.`);
+  return { text: out.join('\n'), mat };
 }
 
 function facts(a: GameAnalysis, ply: number, me?: 'w' | 'b'): string {
   const p = a.plies[ply - 1];
-  const side = p.color === 'w' ? 'Valkea' : 'Musta';
-  const opp = p.color === 'w' ? 'b' : 'w';
+  const you = me ?? p.color;
+  const yours = p.color === you;
   const before = a.positions[ply - 1];
   const after = a.positions[ply];
-  const who = me ? (me === p.color ? 'Siirron teki käyttäjä itse ("sinä").' : 'Siirron teki käyttäjän VASTUSTAJA – puhu "vastustajastasi", ja "sinä" on käyttäjä.') : 'Puhuttele siirron tekijää sinuna.';
+  const base = material(new Chess(p.fenBefore), you);
+  const played = new Chess(p.fenBefore).move({ from: p.uci.slice(0, 2), to: p.uci.slice(2, 4), promotion: p.uci[4] || 'q' });
   const L = [
-    `Asema ennen siirtoa (FEN): ${p.fenBefore}`,
-    `${who}`,
-    `${side} pelasi ${describeLine(p.fenBefore, [p.uci], 1)}. Luokitus: ${CLS_INFO[p.cls].label}. ${side.toLowerCase()}n voittomahdollisuus ${Math.round(p.wpBefore)} % → ${Math.round(p.wpAfter)} %.`,
-    `\nP = pelattu siirto: ${describeLine(p.fenBefore, [p.uci], 1)}`,
+    yours ? 'Selitettävän siirron teit SINÄ (käyttäjä).' : 'Selitettävän siirron teki VASTUSTAJASI. "Sinä" on käyttäjä, joka pelaa toisella värillä.',
+    `Sinä pelaat ${you === 'w' ? 'valkeilla' : 'mustilla'}.`,
+    `P (pelattu siirto): ${sayMove(played, you)}.`,
+    `Luokitus: ${CLS_INFO[p.cls].label}. Siirron tekijän voittomahdollisuus ${Math.round(p.wpBefore)} % → ${Math.round(p.wpAfter)} %.`,
+    `Sovelluksen tarkistettu havainto (luota tähän): ${p.text}`,
   ];
-  if (after?.lines[0]?.pv.length) L.push(`\nA = moottorin jatko pelatun siirron jälkeen:\n${labelled(after.fen, after.lines[0].pv, 'A', p.color)}`);
-  if (before?.lines[0]?.pv.length && before.lines[0].pv[0] !== p.uci) L.push(`\nB = paras jatko pelatun siirron sijaan:\n${labelled(p.fenBefore, before.lines[0].pv, 'B', p.color)}`);
-  if (before?.lines[1]?.pv.length && before.lines[1].pv[0] !== p.uci) L.push(`\nC = toinen hyvä vaihtoehto:\n${labelled(p.fenBefore, before.lines[1].pv, 'C', p.color, 3)}`);
-  const h = hanging(after?.fen ?? p.fenBefore, p.color);
-  if (h.length) L.push(`\nSiirron jälkeen suojattomina ja uhattuina (${side.toLowerCase()}n nappulat): ${h.join(', ')}`);
-  const ho = after ? hanging(after.fen, opp) : [];
-  if (ho.length) L.push(`Vastapuolen suojattomat uhatut nappulat: ${ho.join(', ')}`);
-  L.push(`Sovelluksen sääntöpohjainen huomio: ${p.text}`);
+  const A = after?.lines[0]?.pv.length ? labelled(after.fen, after.lines[0].pv, 'A', you, base) : null;
+  if (A) L.push(`\nA = moottorin todennäköisin jatko pelatun siirron jälkeen:\n${A.text}`);
+  if (before?.lines[0]?.pv.length && before.lines[0].pv[0] !== p.uci) {
+    const B = labelled(p.fenBefore, before.lines[0].pv, 'B', you, base);
+    const cmp = A && B.mat !== A.mat ? `\n→ B-linjan jälkeen ${yours ? 'sinulla' : 'vastustajallasi'} on ${Math.abs(B.mat - A.mat)} sotilaan arvon verran ${(B.mat > A.mat) === yours ? 'enemmän' : 'vähemmän'} materiaalia kuin A-linjan jälkeen.` : '';
+    L.push(`\nB = paras siirto pelatun sijaan (voittomahdollisuus olisi pysynyt noin ${Math.round(p.wpBefore)} %:ssa):\n${B.text}${cmp}`);
+  }
+  if (before?.lines[1]?.pv.length && before.lines[1].pv[0] !== p.uci) L.push(`\nC = toinen hyvä vaihtoehto:\n${labelled(p.fenBefore, before.lines[1].pv, 'C', you, base, 3).text}`);
+  const own = (c: 'w' | 'b', list: { type: string; square: string }[]) =>
+    list.map((x) => `${c === you ? POSS[x.type] : `vastustajan ${PIECE_FI[x.type]}`} ruudussa ${x.square}`);
+  const fenAfter = after?.fen ?? p.fenBefore;
+  const h1 = hanging(fenAfter, p.color);
+  const h2 = hanging(fenAfter, p.color === 'w' ? 'b' : 'w');
+  if (h1.length || h2.length) L.push(`\nSiirron jälkeen uhattuina ja suojaamatta: ${[...own(p.color, h1), ...own(p.color === 'w' ? 'b' : 'w', h2)].join(', ')}.`);
   return L.join('\n');
 }
 
-const SYSTEM = `Olet lämmin ja selkeä shakkivalmentaja. Selität YHDEN siirron niin, että pelaaja ymmärtää IDEAN – ei siirtolistaa.
+const SYSTEM = `Olet lämmin ja selkeä shakkivalmentaja. Muotoilet annetut FAKTAT lyhyeksi, luontevaksi selitykseksi YHDESTÄ siirrosta.
 
-Kirjoita 3–5 lyhyttä virkettä suomeksi (enintään 75 sanaa): mitä siirto teki, mihin se johtaa ja miten olisi voinut pelata paremmin (tai miksi siirto oli hyvä). Kerro syyt konkreettisesti: mikä nappula jää suojattomaksi, mikä linja aukeaa, mitä vastustaja uhkaa, mikä taktiikka (haarukka, kiinnitys, avoin linja…).
+Ehdottomat säännöt:
+- Kirjoita vain asioita, jotka lukevat faktoissa. Älä keksi linjoja, diagonaaleja, suunnitelmia, uhkia tai syitä, joita faktoissa ei ole. Älä päättele asemaa itse.
+- Pidä tarkasti huolta siitä, kuka tekee minkäkin siirron: faktoissa "sinä/-si" on käyttäjä ja "vastustaja" on hänen vastustajansa.
+- 2–4 lyhyttä virkettä suomeksi, enintään 60 sanaa. Ensin mitä pelatun siirron jälkeen tapahtuu (A-linja ja materiaali), sitten mikä olisi ollut parempi (B) ja miksi.
+- Älä toista prosentteja äläkä luokitusta, ne näkyvät jo käyttäjälle.
 
-TÄRKEÄÄ – linkit: faktoissa siirroilla on tunnisteet (P, A1, A2…, B1, B2…, C1…). Kun lauseen osa kuvaa jotain näistä siirroista, kääri se tunnisteella näin: <A1>vastustajasi lähetti voi lyödä c4:n sotilaan</A1>. Pelaaja näkee aseman laudalla viemällä hiiren tekstin päälle. Käytä 2–4 linkkiä, kronologisessa järjestyksessä, ja kääri kokonainen sivulause, ei yksittäistä sanaa. Linkitä vain siirtoja, jotka ovat faktoissa, äläkä keksi muunnelmia.
+Linkit: faktojen siirroilla on tunnisteet (P, A1, A2…, B1…, C1…). Kun lauseen osa kuvaa jotain niistä, kääri se näin: <A1>vastustajan kuningatar lyö sotilaasi c4:ssä</A1>. Käytä 2–4 linkkiä kronologisessa järjestyksessä ja kääri kokonainen sivulause.
 
-Älä kirjoita siirtomerkintöjä (kuten Nf3, Bxc4, e4) äläkä tunnisteita linkkien ulkopuolelle – kuvaile sanoin: "ratsusi f3:een", "lähetti lyö c4:n sotilaan". Ei markdownia, ei lainausmerkkejä, ei JSONia.`;
+Kuvaile siirrot sanoin kuten faktoissa (ei siirtomerkintöjä kuten Nf3 tai Bxc4, ei nuolia kuten b4→d6). Ei markdownia, ei lainausmerkkejä.`;
 
 const TAG = /<([PABC]\d?)>([\s\S]*?)<\/\1>/g;
 
@@ -199,7 +243,7 @@ export async function explainMove(s: Settings, a: GameAnalysis, ply: number, key
   const raw = await (groq ? askGroq : askCoach)({
     apiKey: groq ? s.groqKey : s.apiKey,
     model: groq ? s.groqModel : s.model,
-    effort: 'low',
+    effort: groq ? 'medium' : 'low',
     system: SYSTEM,
     context: facts(a, ply, me),
     messages: [{ role: 'user', content: 'Selitä tämä siirto linkkeineen.' }],
