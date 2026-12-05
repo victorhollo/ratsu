@@ -1,0 +1,165 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Chess } from 'chess.js';
+import { Board, uciArrow, type BoardMove } from './Board';
+import type { Puzzle } from '../lib/puzzles';
+import { playMoveSound } from '../lib/sound';
+
+export type PuzzleState = 'playing' | 'solved' | 'failed';
+
+function applyUci(fen: string, u: string): { fen: string; from: string; to: string; san: string; check: boolean; capture: boolean } {
+  const c = new Chess(fen);
+  const m = c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || undefined });
+  return { fen: c.fen(), from: m.from, to: m.to, san: m.san, check: c.inCheck(), capture: !!m.captured };
+}
+
+/**
+ * Lichess-format puzzle: moves[0] is the opponent's move, the solver plays every other move after it.
+ * `strict` (Puzzle Rush): the first wrong move ends the puzzle.
+ */
+export function PuzzleSolver({
+  puzzle, onResult, strict = false, showRating = true, footer,
+}: {
+  puzzle: Puzzle;
+  onResult?: (ok: boolean) => void;
+  strict?: boolean;
+  showRating?: boolean;
+  footer?: (state: PuzzleState, reveal: () => void) => React.ReactNode;
+}) {
+  const fens = useMemo(() => {
+    const out = [puzzle.fen];
+    let f = puzzle.fen;
+    for (const u of puzzle.moves) {
+      try {
+        f = applyUci(f, u).fen;
+      } catch {
+        break;
+      }
+      out.push(f);
+    }
+    return out;
+  }, [puzzle]);
+  const solver = puzzle.fen.split(' ')[1] === 'w' ? 'b' : 'w';
+  const [k, setK] = useState(0); // number of puzzle moves applied
+  const [state, setState] = useState<PuzzleState>('playing');
+  const [failed, setFailed] = useState(false);
+  const [hint, setHint] = useState(0);
+  const [flash, setFlash] = useState<{ fen: string; from: string; to: string } | null>(null);
+  const reported = useRef(false);
+  const timers = useRef<number[]>([]);
+  const later = (f: () => void, ms: number) => timers.current.push(window.setTimeout(f, ms));
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+
+  const report = (ok: boolean) => {
+    if (reported.current) return;
+    reported.current = true;
+    onResult?.(ok);
+  };
+
+  // play the opponent's first move
+  useEffect(() => {
+    later(() => {
+      playMoveSound('move');
+      setK(1);
+    }, 600);
+  }, []);
+
+  const n = puzzle.moves.length;
+  const fen = flash?.fen ?? fens[k];
+  const lastUci = k > 0 ? puzzle.moves[k - 1] : null;
+  const myTurn = state === 'playing' && k >= 1 && k < n && k % 2 === 1 && !flash;
+
+  const onMove = (m: BoardMove) => {
+    const exp = puzzle.moves[k];
+    let ok = m.uci === exp;
+    if (!ok && k === n - 1) ok = new Chess(m.fenAfter).isCheckmate(); // alternative mate is fine
+    if (ok) {
+      const nk = k + 1;
+      setK(nk);
+      setHint(0);
+      if (nk >= n) {
+        setState('solved');
+        playMoveSound('success');
+        report(!failed);
+      } else {
+        later(() => {
+          const r = applyUci(fens[nk], puzzle.moves[nk]);
+          playMoveSound(r.check ? 'check' : r.capture ? 'capture' : 'move');
+          setK(nk + 1);
+        }, 380);
+      }
+      return;
+    }
+    playMoveSound('error');
+    setFlash({ fen: m.fenAfter, from: m.from, to: m.to });
+    later(() => setFlash(null), 550);
+    if (!failed) {
+      setFailed(true);
+      report(false);
+    }
+    if (strict) setState('failed');
+  };
+
+  const reveal = () => {
+    if (!failed) {
+      setFailed(true);
+      report(false);
+    }
+    setState('failed');
+    let kk = k;
+    const step = () => {
+      if (kk >= n) return;
+      kk++;
+      setK(kk);
+      playMoveSound('move');
+      later(step, 650);
+    };
+    step();
+  };
+
+  const last = flash ? ([flash.from, flash.to] as [string, string]) : lastUci ? ([lastUci.slice(0, 2), lastUci.slice(2, 4)] as [string, string]) : null;
+  const hl: Record<string, React.CSSProperties> = {};
+  if (flash) hl[flash.to] = { backgroundColor: 'rgba(220,50,50,0.55)' };
+  if (hint === 1 && myTurn) hl[puzzle.moves[k].slice(0, 2)] = { backgroundColor: 'rgba(90,169,230,0.6)' };
+
+  let status: React.ReactNode;
+  if (state === 'solved') status = <span className="ok-text">{failed ? 'Ratkaistu (virheen jälkeen).' : 'Oikein! Tehtävä ratkaistu.'}</span>;
+  else if (state === 'failed') status = <span className="error-text">{strict ? 'Väärin.' : 'Ratkaisu näytetty.'}</span>;
+  else if (flash) status = <span className="error-text">Ei aivan – yritä uudelleen.</span>;
+  else if (k === 0) status = <span className="muted">Vastustaja siirtää…</span>;
+  else if (myTurn) status = <span>Sinun vuorosi: löydä paras siirto {solver === 'w' ? 'valkeilla' : 'mustilla'}.</span>;
+  else status = <span className="muted">…</span>;
+
+  return (
+    <div className="puzzle">
+      <Board
+        fen={fen}
+        orientation={solver === 'w' ? 'white' : 'black'}
+        interactive={myTurn ? solver : false}
+        onMove={onMove}
+        lastMove={last}
+        highlights={hl}
+        arrows={hint >= 2 && myTurn ? uciArrow(puzzle.moves[k]) : []}
+      />
+      <div className="puzzle-bar">
+        <span className={`pdot ${solver}`} />
+        <div className="grow">{status}</div>
+        {showRating && <span className="muted small">Vaikeus {puzzle.rating}</span>}
+      </div>
+      {state === 'playing' && !strict && (
+        <div className="row wrap">
+          <button className="btn small" disabled={!myTurn} onClick={() => {
+            if (hint === 1 && !failed) {
+              setFailed(true);
+              report(false);
+            }
+            setHint(Math.min(2, hint + 1));
+          }}>
+            {hint === 0 ? 'Vihje' : 'Näytä siirto'}
+          </button>
+          <button className="btn small ghost" disabled={k === 0} onClick={reveal}>Näytä ratkaisu</button>
+        </div>
+      )}
+      {footer?.(state, reveal)}
+    </div>
+  );
+}

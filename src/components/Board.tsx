@@ -1,0 +1,265 @@
+import { useMemo, useState, type CSSProperties, type JSX } from 'react';
+import { Chessboard } from 'react-chessboard';
+import { Chess, type Square } from 'chess.js';
+import { CLS_INFO, type Cls } from '../lib/analysis';
+import { playMoveSound } from '../lib/sound';
+import { useSettings } from '../lib/storage';
+import { ClsIcon } from './ClsIcon';
+
+export interface BoardMove {
+  from: string;
+  to: string;
+  promotion?: string;
+  san: string;
+  uci: string;
+  fenAfter: string;
+}
+
+export interface BoardArrow {
+  from: string;
+  to: string;
+  color?: string;
+}
+
+interface Props {
+  fen: string;
+  orientation?: 'white' | 'black';
+  /** Which colour the user may move. */
+  interactive?: 'w' | 'b' | 'both' | false;
+  onMove?: (m: BoardMove) => void;
+  lastMove?: [string, string] | null;
+  arrows?: BoardArrow[];
+  badge?: { square: string; cls: Cls } | null;
+  highlights?: Record<string, CSSProperties>;
+  animate?: boolean;
+}
+
+export const PIECE_SETS = [
+  { id: 'maestro', label: 'Maestro' },
+  { id: 'staunty', label: 'Staunty' },
+  { id: 'california', label: 'California' },
+  { id: 'cburnett', label: 'Klassinen' },
+];
+export const BOARD_THEMES: Record<string, { label: string; light: string; dark: string }> = {
+  sini: { label: 'Sininen', light: '#dfe4ea', dark: '#8597ab' },
+  vihrea: { label: 'Vihreä', light: '#eeeed2', dark: '#769656' },
+  puu: { label: 'Puu', light: '#f0d9b5', dark: '#b58863' },
+  grafiitti: { label: 'Grafiitti', light: '#c9ccd1', dark: '#6b7079' },
+};
+
+export const pieceUrl = (set: string, p: string) => `${import.meta.env.BASE_URL}pieces/${set}/${p}.svg`;
+const PIECE_KEYS = ['wP', 'wN', 'wB', 'wR', 'wQ', 'wK', 'bP', 'bN', 'bB', 'bR', 'bQ', 'bK'];
+const pieceCache = new Map<string, Record<string, () => JSX.Element>>();
+function piecesFor(set: string) {
+  let r = pieceCache.get(set);
+  if (!r) {
+    r = Object.fromEntries(
+      PIECE_KEYS.map((k) => [
+        k,
+        () => <img src={pieceUrl(set, k)} alt="" draggable={false} style={{ width: '100%', height: '100%', display: 'block' }} />,
+      ]),
+    );
+    pieceCache.set(set, r);
+  }
+  return r;
+}
+
+const LAST = 'rgba(255, 213, 64, 0.5)';
+const SEL = 'rgba(90, 170, 255, 0.55)';
+const DOT = 'radial-gradient(circle, rgba(10,20,30,0.28) 22%, transparent 23.5%)';
+const RING = 'radial-gradient(circle, transparent 66%, rgba(10,20,30,0.28) 67.5%)';
+const CHECK = 'radial-gradient(circle, rgba(255,50,40,0.95) 0%, rgba(240,30,20,0.55) 38%, transparent 72%)';
+
+const ARROWS = {
+  colors: { default: '#ffaa00', shift: '#4caf50', ctrl: '#f44336', alt: '#9c27b0', meta: '#fbbf24' },
+  color: '#ffaa00',
+  secondaryColor: '#4caf50',
+  tertiaryColor: '#f44336',
+  arrowLengthReducerDenominator: 7,
+  sameTargetArrowLengthReducerDenominator: 4,
+  arrowWidthDenominator: 6,
+  activeArrowWidthMultiplier: 0.9,
+  opacity: 0.85,
+  activeOpacity: 0.6,
+  arrowStartOffset: 0,
+};
+
+const notation = (color: string): CSSProperties => ({
+  color,
+  fontSize: 'clamp(8px, 1.9vw, 11.5px)',
+  fontWeight: 700,
+  fontFamily: 'var(--font-text)',
+});
+
+export function Board({
+  fen, orientation = 'white', interactive = false, onMove, lastMove, arrows, badge, highlights, animate = true,
+}: Props) {
+  const { pieceSet, boardTheme } = useSettings();
+  const theme = BOARD_THEMES[boardTheme] ?? BOARD_THEMES.sini;
+  const [sel, setSel] = useState<string | null>(null);
+  const [promo, setPromo] = useState<{ from: string; to: string; color: 'w' | 'b' } | null>(null);
+  const [selFen, setSelFen] = useState(fen);
+  if (selFen !== fen) {
+    // position changed: drop stale selection
+    setSelFen(fen);
+    setSel(null);
+    setPromo(null);
+  }
+
+  const chess = useMemo(() => {
+    try {
+      return new Chess(fen);
+    } catch {
+      return new Chess();
+    }
+  }, [fen]);
+  const turn = chess.turn();
+  const canMove = interactive === 'both' || interactive === turn;
+
+  const targets = useMemo(() => {
+    if (!sel || !canMove) return [];
+    return chess.moves({ square: sel as Square, verbose: true });
+  }, [chess, sel, canMove]);
+
+  function tryMove(from: string, to: string, promotion?: string): boolean {
+    if (!canMove || from === to) return false;
+    const legal = chess.moves({ square: from as Square, verbose: true }).filter((m) => m.to === to);
+    if (!legal.length) return false;
+    if (legal.some((m) => m.promotion) && !promotion) {
+      setPromo({ from, to, color: turn });
+      return false;
+    }
+    const c = new Chess(fen);
+    const m = c.move({ from, to, promotion });
+    setSel(null);
+    setPromo(null);
+    playMoveSound(c.inCheck() ? 'check' : m.captured ? 'capture' : 'move');
+    onMove?.({ from, to, promotion, san: m.san, uci: from + to + (promotion ?? ''), fenAfter: c.fen() });
+    return true;
+  }
+
+  const squareStyles = useMemo(() => {
+    const s: Record<string, CSSProperties> = {};
+    const add = (sq: string, st: CSSProperties) => {
+      s[sq] = { ...s[sq], ...st };
+    };
+    if (lastMove) {
+      add(lastMove[0], { backgroundColor: LAST });
+      add(lastMove[1], { backgroundColor: LAST });
+    }
+    if (badge) add(badge.square, { backgroundColor: CLS_INFO[badge.cls].color + '66' });
+    if (chess.inCheck()) {
+      const b = chess.board().flat().find((p) => p && p.type === 'k' && p.color === turn);
+      if (b) add(b.square, { backgroundImage: CHECK });
+    }
+    for (const [sq, st] of Object.entries(highlights ?? {})) add(sq, st);
+    if (sel) add(sel, { backgroundColor: SEL });
+    for (const m of targets) add(m.to, { backgroundImage: m.captured ? RING : DOT, cursor: 'pointer' });
+    return s;
+  }, [lastMove, badge, chess, turn, highlights, sel, targets]);
+
+  const boardArrows = useMemo(
+    () => (arrows ?? []).map((a) => ({ startSquare: a.from, endSquare: a.to, color: a.color ?? 'rgba(80, 180, 90, 0.85)' })),
+    [arrows],
+  );
+
+  // Badge sits over the square's top-right corner, nudged inside on the board edge.
+  const badgePos = useMemo((): CSSProperties => {
+    if (!badge) return {};
+    const file = badge.square.charCodeAt(0) - 97;
+    const rank = Number(badge.square[1]);
+    const rightEdge = orientation === 'white' ? file === 7 : file === 0;
+    const topEdge = orientation === 'white' ? rank === 8 : rank === 1;
+    return { top: topEdge ? '2%' : '-16%', right: rightEdge ? '2%' : '-16%' };
+  }, [badge, orientation]);
+
+  return (
+    <div className="board">
+      <Chessboard
+        options={{
+          id: 'ratsu',
+          position: fen,
+          boardOrientation: orientation,
+          pieces: piecesFor(pieceSet),
+          arrows: boardArrows,
+          arrowOptions: ARROWS,
+          squareStyles,
+          animationDurationInMs: animate ? 170 : 0,
+          allowDragging: !!interactive,
+          allowDrawingArrows: true,
+          clearArrowsOnPositionChange: true,
+          darkSquareStyle: { backgroundColor: theme.dark },
+          lightSquareStyle: { backgroundColor: theme.light },
+          darkSquareNotationStyle: notation(theme.light),
+          lightSquareNotationStyle: notation(theme.dark),
+          alphaNotationStyle: { position: 'absolute', bottom: 1, right: 3, lineHeight: 1 },
+          numericNotationStyle: { position: 'absolute', top: 2, left: 3, lineHeight: 1 },
+          boardStyle: { borderRadius: 12, overflow: 'hidden' },
+          canDragPiece: ({ piece }) => canMove && piece.pieceType[0] === turn,
+          onPieceDrop: ({ sourceSquare, targetSquare }) => (targetSquare ? tryMove(sourceSquare, targetSquare) : false),
+          onPieceDrag: ({ square }) => {
+            if (square && canMove) setSel(square);
+          },
+          onSquareClick: ({ square, piece }) => {
+            if (!canMove) return;
+            if (sel && targets.some((m) => m.to === square)) {
+              tryMove(sel, square);
+              return;
+            }
+            if (piece && piece.pieceType[0] === turn && sel !== square) setSel(square);
+            else setSel(null);
+          },
+          squareRenderer: ({ square, children }) => (
+            <div
+              style={{
+                width: '100%', height: '100%', position: 'relative', ...squareStyles[square],
+                ...(badge?.square === square ? { zIndex: 20 } : null),
+              }}
+            >
+              {children}
+              {badge?.square === square && (
+                <span key={badge.cls + square} className="cls-badge" style={badgePos}>
+                  <ClsIcon cls={badge.cls} />
+                </span>
+              )}
+            </div>
+          ),
+        }}
+      />
+      {promo && (
+        <div className="promo" onClick={() => setPromo(null)}>
+          <div className="promo-box" onClick={(e) => e.stopPropagation()}>
+            {(['q', 'r', 'b', 'n'] as const).map((p) => (
+              <button key={p} onClick={() => tryMove(promo.from, promo.to, p)} aria-label={p}>
+                <img src={pieceUrl(pieceSet, promo.color + p.toUpperCase())} alt="" draggable={false} />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Convert a UCI move to an arrow. */
+export const uciArrow = (uci: string | undefined, color?: string): BoardArrow[] =>
+  uci && uci.length >= 4 ? [{ from: uci.slice(0, 2), to: uci.slice(2, 4), color }] : [];
+
+/** Static, lightweight board picture (no interaction) for tiles and previews. */
+export function MiniBoard({ fen, orientation = 'white' }: { fen: string; orientation?: 'white' | 'black' }) {
+  const { pieceSet, boardTheme } = useSettings();
+  const t = BOARD_THEMES[boardTheme] ?? BOARD_THEMES.sini;
+  const rows = fen.split(' ')[0].split('/').map((r) => r.replace(/\d/g, (d) => '.'.repeat(+d)).split(''));
+  const grid = orientation === 'white' ? rows : rows.map((r) => [...r].reverse()).reverse();
+  return (
+    <div className="miniboard" aria-hidden="true">
+      {grid.flatMap((r, y) =>
+        r.map((p, x) => (
+          <span key={y * 8 + x} style={{ background: (x + y) % 2 ? t.dark : t.light }}>
+            {p !== '.' && <img src={pieceUrl(pieceSet, (p === p.toUpperCase() ? 'w' : 'b') + p.toUpperCase())} alt="" draggable={false} />}
+          </span>
+        )),
+      )}
+    </div>
+  );
+}

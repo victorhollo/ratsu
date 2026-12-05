@@ -1,0 +1,286 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Chess } from 'chess.js';
+import { Board, uciArrow, type BoardMove } from '../components/Board';
+import { MoveList } from '../components/MoveList';
+import { Card } from '../components/ui';
+import { Engine } from '../lib/engine';
+import { evalOnce } from '../lib/live';
+import { runAnalysis } from '../lib/jobs';
+import { navigate } from '../lib/router';
+import { createLocalStore } from '../lib/storage';
+import { playMoveSound } from '../lib/sound';
+
+interface Bot {
+  id: string;
+  name: string;
+  elo: number;
+  desc: string;
+  depth?: number;
+  movetime?: number;
+  options: Record<string, string | number | boolean>;
+  random?: number; // chance of a random legal move
+}
+
+export const BOTS: Bot[] = [
+  { id: 'untuva', name: 'Untuva', elo: 400, desc: 'Vasta opettelee nappuloiden liikkeitä.', depth: 1, options: { 'Skill Level': 0 }, random: 0.4 },
+  { id: 'nuppu', name: 'Nuppu', elo: 700, desc: 'Tuntee säännöt, jättää usein nappuloita suojatta.', depth: 2, options: { 'Skill Level': 0 }, random: 0.18 },
+  { id: 'harri', name: 'Harri Harrastaja', elo: 1000, desc: 'Kerhoon vasta tullut harrastaja.', depth: 4, options: { 'Skill Level': 3 }, random: 0.05 },
+  { id: 'kerho', name: 'Kerhon Kalle', elo: 1300, desc: 'Vakaa kerhopelaaja.', depth: 6, options: { 'Skill Level': 6 } },
+  { id: 'kokenut', name: 'Kokenut Kaisa', elo: 1600, desc: 'Rankaisee virheistä.', movetime: 600, options: { UCI_LimitStrength: true, UCI_Elo: 1600 } },
+  { id: 'vahva', name: 'Vahva Ville', elo: 1900, desc: 'Turnauspelaaja.', movetime: 700, options: { UCI_LimitStrength: true, UCI_Elo: 1900 } },
+  { id: 'mestari', name: 'Mestari', elo: 2200, desc: 'Kansallinen mestari.', movetime: 800, options: { UCI_LimitStrength: true, UCI_Elo: 2200 } },
+  { id: 'gm', name: 'Suurmestari', elo: 2600, desc: 'Lähes virheetön.', movetime: 1000, options: { UCI_LimitStrength: true, UCI_Elo: 2600 } },
+  { id: 'max', name: 'Stockfish täysillä', elo: 3500, desc: 'Ei armoa.', movetime: 1500, depth: 22, options: {} },
+];
+
+const playPrefs = createLocalStore('ratsu.play', { bot: 'kerho', color: 'w' as 'w' | 'b' | 'r' });
+
+interface GameState {
+  startFen: string;
+  moves: BoardMove[];
+  user: 'w' | 'b';
+  bot: Bot;
+  over?: string;
+  result?: string;
+}
+
+export function Play({ query }: { query: URLSearchParams }) {
+  const prefs = playPrefs.use();
+  const [game, setGame] = useState<GameState | null>(null);
+  const fromFen = query.get('fen') ?? undefined;
+  if (!game) return <Setup prefs={prefs} fen={fromFen} onStart={setGame} />;
+  return <Game key={game.startFen + game.bot.id + game.user} initial={game} onNew={() => setGame(null)} />;
+}
+
+function Setup({ prefs, fen, onStart }: { prefs: { bot: string; color: 'w' | 'b' | 'r' }; fen?: string; onStart: (g: GameState) => void }) {
+  const start = () => {
+    const bot = BOTS.find((b) => b.id === prefs.bot) ?? BOTS[3];
+    let startFen = new Chess().fen();
+    if (fen) {
+      try {
+        startFen = new Chess(fen).fen();
+      } catch {
+        /* ignore bad fen */
+      }
+    }
+    const user = prefs.color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : prefs.color;
+    onStart({ startFen, moves: [], user, bot });
+  };
+  return (
+    <div className="page">
+      <h1>Pelaa</h1>
+      {fen && <p className="muted">Peli alkaa valitusta asemasta.</p>}
+      <Card title="Valitse vastustaja">
+        <div className="bot-list">
+          {BOTS.map((b) => (
+            <button key={b.id} className={`bot ${prefs.bot === b.id ? 'on' : ''}`} onClick={() => playPrefs.set((p) => ({ ...p, bot: b.id }))}>
+              <strong>{b.name}</strong>
+              <span className="muted small">~{b.elo} · {b.desc}</span>
+            </button>
+          ))}
+        </div>
+      </Card>
+      <Card title="Väri">
+        <div className="seg">
+          {(
+            [
+              ['w', 'Valkea'],
+              ['r', 'Satunnainen'],
+              ['b', 'Musta'],
+            ] as const
+          ).map(([c, l]) => (
+            <button key={c} className={prefs.color === c ? 'on' : ''} onClick={() => playPrefs.set((p) => ({ ...p, color: c }))}>
+              {l}
+            </button>
+          ))}
+        </div>
+      </Card>
+      <button className="btn primary big" onClick={start}>Aloita peli</button>
+    </div>
+  );
+}
+
+function gameOver(c: Chess): { over: string; result: string } | null {
+  if (c.isCheckmate()) return { over: 'Matti!', result: c.turn() === 'w' ? '0-1' : '1-0' };
+  if (c.isStalemate()) return { over: 'Patti – tasapeli.', result: '1/2-1/2' };
+  if (c.isInsufficientMaterial()) return { over: 'Riittämätön materiaali – tasapeli.', result: '1/2-1/2' };
+  if (c.isThreefoldRepetition()) return { over: 'Kolminkertainen toisto – tasapeli.', result: '1/2-1/2' };
+  if (c.isDrawByFiftyMoves()) return { over: '50 siirron sääntö – tasapeli.', result: '1/2-1/2' };
+  return null;
+}
+
+function Game({ initial, onNew }: { initial: GameState; onNew: () => void }) {
+  const [g, setG] = useState(initial);
+  const [view, setView] = useState<number | null>(null); // browsing history
+  const [hint, setHint] = useState<string | null>(null);
+  const [thinking, setThinking] = useState(false);
+  const engine = useRef<Engine | null>(null);
+  const gen = useRef(0);
+
+  useEffect(() => {
+    engine.current = new Engine();
+    void engine.current.newGame();
+    return () => engine.current?.terminate();
+  }, []);
+
+  const chess = useMemo(() => {
+    const c = new Chess(g.startFen);
+    for (const m of g.moves) c.move({ from: m.from, to: m.to, promotion: m.promotion });
+    return c;
+  }, [g]);
+  const fen = chess.fen();
+  const turn = chess.turn();
+
+  // bot move
+  useEffect(() => {
+    if (g.over || turn === g.user || !engine.current) return;
+    const my = ++gen.current;
+    setThinking(true);
+    const bot = g.bot;
+    const legal = chess.moves({ verbose: true });
+    (async () => {
+      let uci: string | null = null;
+      if (bot.random && Math.random() < bot.random) {
+        const m = legal[Math.floor(Math.random() * legal.length)];
+        uci = m.from + m.to + (m.promotion ?? '');
+        await new Promise((r) => setTimeout(r, 500));
+      } else {
+        const t0 = performance.now();
+        const r = await engine.current!.analyze(fen, { depth: bot.depth, movetime: bot.movetime, multipv: 1, options: bot.options });
+        uci = r.bestmove;
+        const spent = performance.now() - t0;
+        if (spent < 400) await new Promise((res) => setTimeout(res, 400 - spent));
+      }
+      if (my !== gen.current || !uci) return;
+      const c = new Chess(fen);
+      const m = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || undefined });
+      playMoveSound(c.inCheck() ? 'check' : m.captured ? 'capture' : 'move');
+      const bm: BoardMove = { from: m.from, to: m.to, promotion: m.promotion, san: m.san, uci, fenAfter: c.fen() };
+      const end = gameOver(c);
+      setG((x) => ({ ...x, moves: [...x.moves, bm], ...(end ?? {}) }));
+      setThinking(false);
+    })();
+  }, [fen, g.over, g.user, g.bot, turn, chess]);
+
+  const onMove = (m: BoardMove) => {
+    setHint(null);
+    setView(null);
+    const c = new Chess(fen);
+    c.move({ from: m.from, to: m.to, promotion: m.promotion });
+    const end = gameOver(c);
+    setG({ ...g, moves: [...g.moves, m], ...(end ?? {}) });
+  };
+
+  const undo = () => {
+    gen.current++;
+    engine.current?.stop();
+    setThinking(false);
+    setHint(null);
+    setView(null);
+    // take back to the user's last turn
+    let k = g.moves.length;
+    const userTurnAt = (n: number) => {
+      const startTurn = g.startFen.split(' ')[1];
+      const t = n % 2 === 0 ? startTurn : startTurn === 'w' ? 'b' : 'w';
+      return t === g.user;
+    };
+    do k--;
+    while (k > 0 && !userTurnAt(k));
+    setG({ ...g, moves: g.moves.slice(0, Math.max(0, k)), over: undefined, result: undefined });
+  };
+
+  const getHint = async () => {
+    const r = await evalOnce(fen, 16);
+    if (r.bestmove) setHint(r.bestmove);
+  };
+
+  const resign = () => {
+    if (!confirm('Luovutetaanko peli?')) return;
+    gen.current++;
+    setG({ ...g, over: 'Luovutit.', result: g.user === 'w' ? '0-1' : '1-0' });
+  };
+
+  const pgn = () => {
+    const c = new Chess(g.startFen);
+    const white = g.user === 'w' ? 'Sinä' : `${g.bot.name} (botti)`;
+    const black = g.user === 'b' ? 'Sinä' : `${g.bot.name} (botti)`;
+    c.setHeader('Event', 'Ratsu harjoituspeli');
+    c.setHeader('White', white);
+    c.setHeader('Black', black);
+    c.setHeader('Date', new Date().toISOString().slice(0, 10).replaceAll('-', '.'));
+    c.setHeader('Result', g.result ?? '*');
+    if (g.startFen !== new Chess().fen()) {
+      c.setHeader('SetUp', '1');
+      c.setHeader('FEN', g.startFen);
+    }
+    for (const m of g.moves) c.move({ from: m.from, to: m.to, promotion: m.promotion });
+    return c.pgn();
+  };
+
+  const analyze = async () => {
+    try {
+      const id = await runAnalysis(pgn(), 16, { userColor: g.user, source: 'ratsu' });
+      navigate(`peli/${id}`);
+    } catch {
+      /* cancelled */
+    }
+  };
+
+  const shownFen = view !== null ? (view === 0 ? g.startFen : g.moves[view - 1].fenAfter) : fen;
+  const last = (view ?? g.moves.length) > 0 ? g.moves[(view ?? g.moves.length) - 1] : null;
+  const canMove = !g.over && view === null && turn === g.user && !thinking;
+  const startTurn = g.startFen.split(' ')[1] as 'w' | 'b';
+
+  return (
+    <div className="analysis-layout">
+      <div className="board-col">
+        <div className="pstrip">
+          <span className={`pdot ${g.user === 'w' ? 'b' : 'w'}`} />
+          <strong>{g.bot.name}</strong> <span className="muted">(~{g.bot.elo})</span>
+          {thinking && <span className="muted small"> miettii…</span>}
+        </div>
+        <Board
+          fen={shownFen}
+          orientation={g.user === 'w' ? 'white' : 'black'}
+          interactive={canMove ? g.user : false}
+          onMove={onMove}
+          lastMove={last ? [last.from, last.to] : null}
+          arrows={hint && view === null ? uciArrow(hint, 'rgba(90,169,230,0.8)') : []}
+        />
+        <div className="pstrip">
+          <span className={`pdot ${g.user}`} />
+          <strong>Sinä</strong>
+        </div>
+      </div>
+      <div className="side-col">
+        <Card title={g.over ? g.over : thinking ? 'Botti miettii…' : turn === g.user ? 'Sinun vuorosi' : ''}>
+          {g.over ? (
+            <div className="row wrap">
+              <button className="btn primary" onClick={analyze}>Analysoi peli</button>
+              <button className="btn" onClick={onNew}>Uusi peli</button>
+            </div>
+          ) : (
+            <div className="row wrap">
+              <button className="btn" onClick={getHint} disabled={!canMove}>Vihje</button>
+              <button className="btn" onClick={undo} disabled={g.moves.length === 0}>Peru siirto</button>
+              <button className="btn ghost" onClick={resign}>Luovuta</button>
+              <button className="btn ghost" onClick={onNew}>Uusi peli</button>
+            </div>
+          )}
+        </Card>
+        {g.moves.length > 0 && (
+          <Card>
+            <MoveList
+              moves={g.moves}
+              ply={view ?? g.moves.length}
+              onSelect={(k) => setView(k === g.moves.length ? null : k)}
+              startColor={startTurn}
+              startNumber={+g.startFen.split(' ')[5] || 1}
+            />
+            {view !== null && <button className="btn small" onClick={() => setView(null)}>Palaa nykyiseen asemaan</button>}
+          </Card>
+        )}
+      </div>
+    </div>
+  );
+}

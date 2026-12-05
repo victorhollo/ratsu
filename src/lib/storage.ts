@@ -1,0 +1,194 @@
+import { clear, createStore, del, get, set } from 'idb-keyval';
+import { useSyncExternalStore } from 'react';
+import type { GameAnalysis } from './analysis';
+import type { Color } from './chessutil';
+
+// ---------------------------------------------------------------- settings (localStorage)
+
+export interface Settings {
+  chesscom: string;
+  lichess: string;
+  apiKey: string;
+  model: string;
+  depth: number;
+  coachEffort: 'low' | 'medium';
+  sound: boolean;
+  pieceSet: string;
+  boardTheme: string;
+}
+
+const SKEY = 'ratsu.settings';
+const DEFAULTS: Settings = {
+  chesscom: '',
+  lichess: '',
+  apiKey: '',
+  model: 'claude-opus-5-5',
+  depth: 16,
+  coachEffort: 'low',
+  sound: true,
+  pieceSet: 'maestro',
+  boardTheme: 'sini',
+};
+
+let settings: Settings = { ...DEFAULTS, ...readJson<Partial<Settings>>(SKEY, {}) };
+const subs = new Set<() => void>();
+
+export function readJson<T>(key: string, fallback: T): T {
+  try {
+    const v = localStorage.getItem(key);
+    return v ? (JSON.parse(v) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+export function writeJson(key: string, v: unknown) {
+  localStorage.setItem(key, JSON.stringify(v));
+}
+
+export const getSettings = () => settings;
+export function saveSettings(patch: Partial<Settings>) {
+  settings = { ...settings, ...patch };
+  writeJson(SKEY, settings);
+  subs.forEach((f) => f());
+}
+export function useSettings(): Settings {
+  return useSyncExternalStore(
+    (f) => {
+      subs.add(f);
+      return () => subs.delete(f);
+    },
+    () => settings,
+  );
+}
+
+/** Tiny generic localStorage-backed store with a React hook. */
+export function createLocalStore<T>(key: string, initial: T) {
+  let value: T = readJson<T>(key, initial);
+  const ls = new Set<() => void>();
+  return {
+    get: () => value,
+    set(next: T | ((v: T) => T)) {
+      value = typeof next === 'function' ? (next as (v: T) => T)(value) : next;
+      writeJson(key, value);
+      ls.forEach((f) => f());
+    },
+    use(): T {
+      return useSyncExternalStore(
+        (f) => {
+          ls.add(f);
+          return () => ls.delete(f);
+        },
+        () => value,
+      );
+    },
+  };
+}
+
+// ---------------------------------------------------------------- analysed games (IndexedDB)
+
+export interface GameSummary {
+  id: string;
+  white: string;
+  black: string;
+  whiteElo?: string;
+  blackElo?: string;
+  result: string;
+  date?: string;
+  accW: number;
+  accB: number;
+  userColor?: Color;
+  opening?: string;
+  analyzedAt: number;
+  depth: number;
+  moves: number;
+  source?: string;
+  url?: string;
+}
+
+export interface StoredGame {
+  summary: GameSummary;
+  pgn: string;
+  analysis: GameAnalysis;
+}
+
+const store = createStore('ratsu', 'games');
+let index: GameSummary[] | null = null;
+const idxSubs = new Set<() => void>();
+let idxSnapshot: GameSummary[] = [];
+
+async function loadIndex(): Promise<GameSummary[]> {
+  if (!index) {
+    index = ((await get<GameSummary[]>('index', store)) ?? []).sort((a, b) => b.analyzedAt - a.analyzedAt);
+    idxSnapshot = index;
+    idxSubs.forEach((f) => f());
+  }
+  return index;
+}
+void loadIndex();
+
+export function useGameIndex(): GameSummary[] {
+  return useSyncExternalStore(
+    (f) => {
+      idxSubs.add(f);
+      return () => idxSubs.delete(f);
+    },
+    () => idxSnapshot,
+  );
+}
+
+export function gameId(pgn: string): string {
+  // Hash only the moves so the same game imported twice gets the same id
+  const moves = pgn.replace(/\[[^\]]*\]/g, '').replace(/\{[^}]*\}/g, '').replace(/\s+/g, ' ').trim();
+  const head = /\[(White|Black|Date|UTCDate|UTCTime) "([^"]*)"\]/g;
+  let h = 5381;
+  const s = moves + [...pgn.matchAll(head)].map((m) => m[2]).join('|');
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return 'g' + (h >>> 0).toString(36);
+}
+
+export async function saveGame(g: StoredGame) {
+  const idx = await loadIndex();
+  await set('game:' + g.summary.id, g, store);
+  index = [g.summary, ...idx.filter((x) => x.id !== g.summary.id)];
+  idxSnapshot = index;
+  await set('index', index, store);
+  idxSubs.forEach((f) => f());
+}
+
+export async function loadGame(id: string): Promise<StoredGame | undefined> {
+  return get<StoredGame>('game:' + id, store);
+}
+
+export async function deleteGame(id: string) {
+  const idx = await loadIndex();
+  await del('game:' + id, store);
+  index = idx.filter((x) => x.id !== id);
+  idxSnapshot = index;
+  await set('index', index, store);
+  idxSubs.forEach((f) => f());
+}
+
+export async function clearAllGames() {
+  await clear(store);
+  index = [];
+  idxSnapshot = index;
+  idxSubs.forEach((f) => f());
+}
+
+export async function loadAllGames(limit = 50): Promise<StoredGame[]> {
+  const idx = await loadIndex();
+  const out: StoredGame[] = [];
+  for (const s of idx.slice(0, limit)) {
+    const g = await loadGame(s.id);
+    if (g) out.push(g);
+  }
+  return out;
+}
+
+/** Which side the user played, judged from the configured usernames. */
+export function detectUserColor(white: string, black: string): Color | undefined {
+  const names = [settings.chesscom, settings.lichess].filter(Boolean).map((n) => n.toLowerCase());
+  if (names.includes(white.toLowerCase())) return 'w';
+  if (names.includes(black.toLowerCase())) return 'b';
+  return undefined;
+}

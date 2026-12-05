@@ -1,0 +1,148 @@
+<!doctype html><html lang="fi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ratsu – A: iOS-natiivi</title>
+<link rel="stylesheet" href="common.css"><script src="board.js"></script>
+<style>
+body { background: #e9e9ee; color: #000; }
+.phone { background: #f2f2f7; color: #000; --bl: #f0f1f4; --bdk: #a7b3c2; --hl-l: #f3e7a2; --hl-d: #d6c97c; }
+.scroll { position: absolute; inset: 0; overflow: hidden; padding-bottom: 90px; }
+.lt { font-size: 34px; font-weight: 700; letter-spacing: -0.025em; padding: 4px 20px 10px; display: flex; align-items: flex-end; justify-content: space-between; }
+.lt .av { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg,#5ac8fa,#007aff); color: #fff; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; margin-bottom: 4px; }
+.sub { font-size: 13px; font-weight: 600; color: #8e8e93; text-transform: uppercase; letter-spacing: .02em; padding: 0 20px 4px; }
+.date { font-size: 13px; font-weight: 600; color: #8e8e93; text-transform: uppercase; padding: 0 20px; letter-spacing: .02em; }
+.sec { font-size: 20px; font-weight: 700; padding: 22px 20px 8px; display: flex; justify-content: space-between; align-items: baseline; letter-spacing: -0.02em; }
+.sec a { font-size: 17px; font-weight: 400; color: #007aff; text-decoration: none; letter-spacing: 0; }
+.group { background: #fff; border-radius: 12px; margin: 0 16px; overflow: hidden; }
+.cell { display: flex; align-items: center; gap: 12px; padding: 11px 16px; min-height: 44px; position: relative; font-size: 17px; }
+.cell + .cell::before { content: ''; position: absolute; top: 0; left: 58px; right: 0; height: .5px; background: #c6c6c8; }
+.cell.noicon + .cell.noicon::before { left: 16px; }
+.cell .t { flex: 1; min-width: 0; }
+.cell .t small { display: block; font-size: 13px; color: #8e8e93; margin-top: 1px; }
+.cell .v { color: #8e8e93; font-size: 15px; }
+.cell .chev { color: #c4c4c7; font-size: 15px; }
+.sq { width: 30px; height: 30px; border-radius: 7px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 17px; flex: 0 0 auto; }
+.hero { margin: 8px 16px 0; border-radius: 16px; background: #fff; overflow: hidden; display: flex; }
+.hero .bd { width: 150px; flex: 0 0 150px; }
+.hero .hx { padding: 14px 14px; display: flex; flex-direction: column; gap: 4px; }
+.hero .hx .k { font-size: 12px; font-weight: 600; color: #ff9500; text-transform: uppercase; letter-spacing: .03em; }
+.hero .hx b { font-size: 19px; letter-spacing: -0.02em; }
+.hero .hx span { font-size: 14px; color: #8e8e93; }
+.hero .hx .pill { color:#fff; } .pill { display: inline-flex; align-self: flex-start; margin-top: auto; background: #007aff; color: #fff; font-size: 15px; font-weight: 600; padding: 7px 16px; border-radius: 99px; }
+.stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin: 12px 16px 0; }
+.stat { background: #fff; border-radius: 12px; padding: 10px 12px; }
+.stat .n { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.stat .n small { font-size: 13px; color: #34c759; font-weight: 600; margin-left: 3px; }
+.stat .l { font-size: 12px; color: #8e8e93; font-weight: 500; }
+.res { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex: 0 0 auto; }
+.res.w { background: #e3f6e8; color: #248a3d; } .res.l { background: #fde7e6; color: #d70015; } .res.d { background: #ececf0; color: #6e6e73; }
+.acc { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tabbar { position: absolute; left: 0; right: 0; bottom: 0; height: 84px; background: rgba(249,249,249,.86); backdrop-filter: blur(20px) saturate(180%); border-top: .5px solid rgba(0,0,0,.18); display: flex; padding: 7px 4px 0; z-index: 20; }
+.tabbar div { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; font-weight: 500; color: #8e8e93; }
+.tabbar div svg { font-size: 25px; stroke-width: 1.7; }
+.tabbar .on { color: #007aff; }
+/* nav bar */
+.nav { display: flex; align-items: center; justify-content: space-between; padding: 6px 12px 8px; font-size: 17px; }
+.nav .bk { color: #007aff; display: flex; align-items: center; gap: 2px; }
+.nav .bk svg { font-size: 22px; stroke-width: 2.4; }
+.nav .ti { font-weight: 600; text-align: center; line-height: 1.15; }
+.nav .ti small { display: block; font-size: 12px; font-weight: 400; color: #8e8e93; }
+.nav .rt { color: #007aff; font-size: 22px; display: flex; gap: 16px; }
+.seg { display: flex; background: #e3e3e8; border-radius: 9px; padding: 2px; margin: 4px 16px 10px; }
+.seg div { flex: 1; text-align: center; font-size: 13px; font-weight: 500; padding: 6px 0; border-radius: 7px; }
+.seg .on { background: #fff; font-weight: 600; box-shadow: 0 3px 8px rgba(0,0,0,.12), 0 0 1px rgba(0,0,0,.1); }
+.players { display: flex; justify-content: space-between; padding: 0 16px 6px; font-size: 14px; }
+.players b { font-weight: 600; } .players span { color: #8e8e93; }
+.evl { height: 6px; margin: 0 16px; border-radius: 3px; background: #3a3a3c; overflow: hidden; }
+.evl div { height: 100%; background: #fff; border-right: 1px solid #ccc; }
+.boardwrap { margin: 8px 0 0; }
+.movesbar { display: flex; gap: 6px; padding: 10px 16px; overflow: hidden; white-space: nowrap; font-size: 15px; }
+.movesbar span { padding: 4px 9px; border-radius: 8px; color: #3c3c43; font-variant-numeric: tabular-nums; }
+.movesbar .n { color: #8e8e93; padding: 4px 0; }
+.movesbar .cur { background: #007aff; color: #fff; font-weight: 600; }
+.sheetc { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 14px 14px 0 0; box-shadow: 0 -4px 30px rgba(0,0,0,.1); padding: 8px 18px 40px; z-index: 10; }
+.grab { width: 36px; height: 5px; border-radius: 3px; background: #d1d1d6; margin: 0 auto 12px; }
+.mv-h { display: flex; align-items: center; gap: 10px; }
+.mv-h .badge { width: 34px; height: 34px; border-radius: 50%; background: #ff3b30; color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+.mv-h b { font-size: 20px; letter-spacing: -0.02em; } .mv-h b em { font-style: normal; color: #ff3b30; }
+.mv-h small { display: block; font-size: 13px; color: #8e8e93; }
+.mv-p { font-size: 15px; line-height: 1.45; color: #3c3c43; margin: 10px 0 12px; }
+.mv-p b { color: #000; }
+.btns { display: flex; gap: 10px; }
+.btn { flex: 1; text-align: center; padding: 12px 0; border-radius: 12px; font-size: 15px; font-weight: 600; background: #eef4ff; color: #007aff; }
+.btn.p { background: #007aff; color: #fff; }
+.ctrl { display: flex; justify-content: space-around; padding: 4px 30px; color: #007aff; font-size: 26px; }
+.searchf { margin: 0 16px 6px; background: #e3e3e8; border-radius: 10px; padding: 8px 10px; color: #8e8e93; font-size: 17px; display: flex; gap: 6px; align-items: center; }
+.hs { display: flex; gap: 12px; padding: 0 16px; overflow: hidden; }
+.oc { flex: 0 0 168px; background: #fff; border-radius: 14px; overflow: hidden; }
+.oc .bd { width: 100%; }
+.oc .x { padding: 9px 11px 11px; }
+.oc b { font-size: 15px; display: block; letter-spacing: -0.01em; }
+.oc small { font-size: 12px; color: #8e8e93; }
+.pb { height: 4px; background: #e5e5ea; border-radius: 2px; margin-top: 7px; overflow: hidden; } .pb div { height: 100%; background: #34c759; }
+</style></head><body><div class="sheet">
+<div class="sheet-h"><div class="k">Vaihtoehto A</div><h1>iOS-natiivi</h1>
+<p>Näyttää ja tuntuu kuin Applen oma sovellus: vaalea pohja, isot otsikot, ryhmitellyt listat ja alapalkki. Rakenne on selkeä ja tuttu, ja jokainen välilehti tekee yhden asian.</p>
+<ul><li><b>5 välilehteä:</b> Tänään · Pelit · Opi (avaukset + taktiikka yhdessä) · Pelaa · Profiili (valmentaja + asetukset)</li>
+<li><b>Pelikatsaus:</b> lauta reunasta reunaan, siirtonauha vaakana, selitys alhaalta nousevassa paneelissa (kuin Applen Kartat)</li>
+<li>Tumma tila seuraa puhelimen asetusta</li></ul></div>
+<div class="frames">
+<div><div class="cap">Tänään</div><div class="phone"><div class="island"></div><div class="scroll">
+ <div class="status"><span>9.41</span><span class="r">●●● <span class="bat"></span></span></div>
+ <div class="date">Lauantai 5. joulukuuta</div>
+ <div class="lt">Tänään <span class="av">V</span></div>
+ <div class="hero"><div class="bd" data-fen="r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4"></div>
+  <div class="hx"><span class="k">Päivän tehtävä</span><b>Matti yhdellä siirrolla</b><span>Valkea siirtää · ~1350</span><span class="pill">Ratkaise</span></div></div>
+ <div class="stats"><div class="stat"><div class="n">78,4<small>↑2,1</small></div><div class="l">Tarkkuus</div></div><div class="stat"><div class="n">1 412</div><div class="l">Tehtävät</div></div><div class="stat"><div class="n">6 pv</div><div class="l">Putki</div></div></div>
+ <div class="sec">Harjoitusohjelma <a>Kaikki</a></div>
+ <div class="group">
+  <div class="cell"><span class="sq" style="background:#ff3b30"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></span><span class="t">Opi virheistäsi<small>4 asemaa omista peleistäsi</small></span><span class="v">4 min</span><span class="chev"><svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div>
+  <div class="cell"><span class="sq" style="background:#ff9500"><svg class="ic" viewBox="0 0 24 24"><path d="M10 3h4v3a2 2 0 1 0 4 0V3h3v7h-3a2 2 0 1 0 0 4h3v7h-7v-3a2 2 0 1 0-4 0v3H3v-7h3a2 2 0 1 0 0-4H3V3z"/></svg></span><span class="t">Haarukat<small>Heikoin teemasi viime peleissä</small></span><span class="v">10 min</span><span class="chev"><svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div>
+  <div class="cell"><span class="sq" style="background:#34c759"><svg class="ic" viewBox="0 0 24 24"><path d="M2 5.5C4 4.3 7.5 4 12 6c4.5-2 8-1.7 10-.5V19c-2-1.2-5.5-1.5-10 .5-4.5-2-8-1.7-10-.5z"/><path d="M12 6v13.5"/></svg></span><span class="t">Italialainen peli<small>Linja 3/8 · Giuoco Pianissimo</small></span><span class="v">8 min</span><span class="chev"><svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div>
+ </div>
+ <div class="sec">Viimeisimmät pelit <a>Kaikki</a></div>
+ <div class="group">
+  <div class="cell"><span class="res w">V</span><span class="t">vs. kallek (1388)<small>Italialainen peli · 10 min · eilen</small></span><span class="acc">84,1</span><span class="chev"><svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div>
+  <div class="cell"><span class="res l">H</span><span class="t">vs. nordic_gm (1452)<small>Sisilialainen · 10 min · eilen</small></span><span class="acc">61,7</span><span class="chev"><svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div>
+ </div>
+</div>
+<div class="tabbar"><div class="on"><svg class="ic" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>Tänään</div><div><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 15l3-4 3 2.5L17 8"/></svg>Pelit</div><div><svg class="ic" viewBox="0 0 24 24"><path d="M2 5.5C4 4.3 7.5 4 12 6c4.5-2 8-1.7 10-.5V19c-2-1.2-5.5-1.5-10 .5-4.5-2-8-1.7-10-.5z"/><path d="M12 6v13.5"/></svg>Opi</div><div><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l5.5-3.5z" fill="currentColor"/></svg>Pelaa</div><div><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4.3-6.5 8-6.5s7 2 8 6.5"/></svg>Profiili</div></div><div class="homebar"></div></div></div>
+
+<div><div class="cap">Pelikatsaus</div><div class="phone"><div class="island"></div><div class="scroll">
+ <div class="status"><span>9.41</span><span class="r">●●● <span class="bat"></span></span></div>
+ <div class="nav"><span class="bk"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Pelit</span><span class="ti">vs. nordic_gm<small>Häviö · 61,7 %</small></span><span class="rt"><svg class="ic" viewBox="0 0 24 24"><path d="M7 4v16M7 20l-3-3M7 4l3 3"/><path d="M17 20V4M17 4l-3 3M17 20l3-3"/></svg><svg class="ic" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/></svg></span></div>
+ <div class="seg"><div class="on">Siirrot</div><div>Yhteenveto</div><div>Valmentaja</div></div>
+ <div class="players"><span><b>nordic_gm</b> 1452</span><span>89,7 %</span></div>
+ <div class="evl"><div style="width:18%"></div></div>
+ <div class="boardwrap"><div class="bd" data-fen="r1b1kbnr/pppp1Npp/8/6q1/2BnP3/8/PPPP1PPP/RNBQK2R b KQkq - 0 5" data-hl="e5,f7" data-badge="f7|??|#ff3b30" data-arrow="c4f7|#34c759"></div></div>
+ <div class="players" style="padding-top:6px"><span><b>Sinä</b> 1405</span><span>61,7 %</span></div>
+ <div class="movesbar"><span class="n">3.</span><span>Bc4</span><span>Nd4</span><span class="n">4.</span><span>Nxe5</span><span>Qg5</span><span class="n">5.</span><span class="cur">Nxf7</span><span>Qxg2</span></div>
+</div>
+<div class="sheetc"><div class="grab"></div>
+ <div class="mv-h"><span class="badge">??</span><div><b>5. Nxf7 <em>on möhläys</em></b><small>Voittomahdollisuus 44 % → 10 %</small></div></div>
+ <p class="mv-p">Ratsu lyö sotilaan, mutta jättää g2:n suojatta: <b>Qxg2</b> uhkaa tornia ja mattia. Parempi oli <b>Bxf7+</b> – shakki pitää aloitteen ja kuningas joutuu liikkeelle.</p>
+ <div class="btns"><span class="btn">Näytä paras</span><span class="btn p">Yritä itse</span></div>
+ <div class="ctrl" style="margin-top:12px"><svg class="ic" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><svg class="ic" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div>
+</div><div class="homebar"></div></div></div>
+
+<div><div class="cap">Opi</div><div class="phone"><div class="island"></div><div class="scroll">
+ <div class="status"><span>9.41</span><span class="r">●●● <span class="bat"></span></span></div>
+ <div class="lt">Opi</div>
+ <div class="searchf"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg> Avaukset, teemat, oppitunnit</div>
+ <div class="sec">Jatka avauksia <a>Kaikki</a></div>
+ <div class="hs">
+  <div class="oc"><div class="bd" data-fen="r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4"></div><div class="x"><b>Italialainen peli</b><small>Valkeilla · 3/8 linjaa</small><div class="pb"><div style="width:38%"></div></div></div></div>
+  <div class="oc"><div class="bd" data-fen="rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2" data-flip="1"></div><div class="x"><b>Sisilialainen</b><small>Mustilla · 1/6 linjaa</small><div class="pb"><div style="width:16%"></div></div></div></div>
+ </div>
+ <div class="sec">Taktiikka</div>
+ <div class="group">
+  <div class="cell"><span class="sq" style="background:#007aff"><svg class="ic" viewBox="0 0 24 24"><path d="M10 3h4v3a2 2 0 1 0 4 0V3h3v7h-3a2 2 0 1 0 0 4h3v7h-7v-3a2 2 0 1 0-4 0v3H3v-7h3a2 2 0 1 0 0-4H3V3z"/></svg></span><span class="t">Tehtävät<small>Vahvuus 1 412 · tasollesi sopivat</small></span><span class="chev"><svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div>
+  <div class="cell"><span class="sq" style="background:#ff2d55"><svg class="ic" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span><span class="t">Ryntäys<small>5 min · ennätys 23</small></span><span class="chev"><svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div>
+ </div>
+ <div class="sec">Oppitunnit</div>
+ <div class="group">
+  <div class="cell"><span class="sq" style="background:#af52de">♞</span><span class="t">Haarukka<small>Yksi nappula, kaksi kohdetta</small></span><span class="v">4/8</span><span class="chev"><svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div>
+  <div class="cell"><span class="sq" style="background:#5856d6">📌</span><span class="t">Kiinnitys<small>Kun nappula ei voi liikkua</small></span><span class="v">Uusi</span><span class="chev"><svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div>
+  <div class="cell"><span class="sq" style="background:#ff9500">♜</span><span class="t">Takarivimatti<small>Kuningas jää loukkuun</small></span><span class="v">✓</span><span class="chev"><svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div>
+ </div>
+</div>
+<div class="tabbar"><div><svg class="ic" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>Tänään</div><div><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 15l3-4 3 2.5L17 8"/></svg>Pelit</div><div class="on"><svg class="ic" viewBox="0 0 24 24"><path d="M2 5.5C4 4.3 7.5 4 12 6c4.5-2 8-1.7 10-.5V19c-2-1.2-5.5-1.5-10 .5-4.5-2-8-1.7-10-.5z"/><path d="M12 6v13.5"/></svg>Opi</div><div><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l5.5-3.5z" fill="currentColor"/></svg>Pelaa</div><div><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4.3-6.5 8-6.5s7 2 8 6.5"/></svg>Profiili</div></div><div class="homebar"></div></div></div>
+</div></div></body></html>

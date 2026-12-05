@@ -1,0 +1,107 @@
+import { useState } from 'react';
+import { Chess } from 'chess.js';
+import { Board, uciArrow, type BoardMove } from '../components/Board';
+import { EvalBar } from '../components/EvalBar';
+import { EngineLines, useLiveEval } from '../components/EngineLines';
+import { MoveList } from '../components/MoveList';
+import { Card, NavButtons, useArrowKeys } from '../components/ui';
+import { navigate } from '../lib/router';
+
+const START = new Chess().fen();
+
+export function FreeBoard({ initialFen }: { initialFen?: string }) {
+  const start = (() => {
+    try {
+      return new Chess(initialFen || START).fen();
+    } catch {
+      return START;
+    }
+  })();
+  const [startFen, setStartFen] = useState(start);
+  const [moves, setMoves] = useState<BoardMove[]>([]);
+  const [idx, setIdx] = useState(0);
+  const [flip, setFlip] = useState(false);
+  const [fenInput, setFenInput] = useState('');
+  const [multipv, setMultipv] = useState(3);
+  const fen = idx > 0 ? moves[idx - 1].fenAfter : startFen;
+  const live = useLiveEval(fen, 24, multipv);
+
+  useArrowKeys(() => setIdx(Math.max(0, idx - 1)), () => setIdx(Math.min(moves.length, idx + 1)), () => setIdx(0), () => setIdx(moves.length));
+
+  const onMove = (m: BoardMove) => {
+    if (moves[idx]?.uci === m.uci) return setIdx(idx + 1);
+    setMoves([...moves.slice(0, idx), m]);
+    setIdx(idx + 1);
+  };
+  const playLine = (uci: string[]) => {
+    const c = new Chess(fen);
+    const extra: BoardMove[] = [];
+    for (const u of uci) {
+      try {
+        const m = c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || undefined });
+        extra.push({ from: m.from, to: m.to, promotion: m.promotion, san: m.san, uci: u, fenAfter: c.fen() });
+      } catch {
+        break;
+      }
+    }
+    setMoves([...moves.slice(0, idx), ...extra]);
+    setIdx(idx + 1);
+  };
+  const loadFen = () => {
+    try {
+      const f = new Chess(fenInput.trim()).fen();
+      setStartFen(f);
+      setMoves([]);
+      setIdx(0);
+      setFenInput('');
+    } catch {
+      alert('Virheellinen FEN.');
+    }
+  };
+  const last = idx > 0 ? moves[idx - 1] : null;
+  const turn = fen.split(' ')[1];
+
+  return (
+    <div className="analysis-layout">
+      <div className="board-col">
+        <div className="board-row">
+          <EvalBar score={live?.lines[0]?.score} orientation={flip ? 'black' : 'white'} />
+          <Board fen={fen} orientation={flip ? 'black' : 'white'} interactive="both" onMove={onMove} lastMove={last ? [last.from, last.to] : null} arrows={uciArrow(live?.bestmove ?? undefined, 'rgba(90,169,230,0.8)')} />
+        </div>
+        <NavButtons onFirst={() => setIdx(0)} onPrev={() => setIdx(Math.max(0, idx - 1))} onNext={() => setIdx(Math.min(moves.length, idx + 1))} onLast={() => setIdx(moves.length)}>
+          <button onClick={() => setFlip(!flip)} aria-label="Käännä lauta" title="Käännä lauta">⇅</button>
+        </NavButtons>
+      </div>
+      <div className="side-col">
+        <Card title="Analyysilauta" actions={<span className="muted small">{turn === 'w' ? 'Valkea siirtää' : 'Musta siirtää'}</span>}>
+          <EngineLines fen={fen} result={live} onPlay={playLine} depthTarget={24} />
+          <div className="row wrap">
+            <span className="muted small">Linjoja:</span>
+            <div className="seg">
+              {[1, 2, 3, 5].map((k) => (
+                <button key={k} className={multipv === k ? 'on' : ''} onClick={() => setMultipv(k)}>{k}</button>
+              ))}
+            </div>
+          </div>
+        </Card>
+        {moves.length > 0 && (
+          <Card>
+            <MoveList moves={moves} ply={idx} onSelect={setIdx} startColor={startFen.split(' ')[1] as 'w' | 'b'} startNumber={+startFen.split(' ')[5] || 1} />
+          </Card>
+        )}
+        <Card title="Asema">
+          <div className="row">
+            <input value={fenInput} onChange={(e) => setFenInput(e.target.value)} placeholder="Liitä FEN" className="grow" />
+            <button className="btn" onClick={loadFen} disabled={!fenInput.trim()}>Lataa</button>
+          </div>
+          <div className="row wrap">
+            <button className="btn small" onClick={() => { setStartFen(START); setMoves([]); setIdx(0); }}>Alkuasema</button>
+            <button className="btn small" onClick={() => navigator.clipboard?.writeText(fen)}>Kopioi FEN</button>
+            <button className="btn small" onClick={() => navigate(`pelaa?fen=${encodeURIComponent(fen)}`)}>Pelaa tästä botteja vastaan</button>
+          </div>
+          <p className="muted small mono">{fen}</p>
+        </Card>
+      </div>
+    </div>
+  );
+}

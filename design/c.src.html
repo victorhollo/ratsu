@@ -1,0 +1,99 @@
+<!doctype html><html lang="fi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ratsu – C: Valmentaja keskiössä</title>
+<link rel="stylesheet" href="common.css"><script src="board.js"></script>
+<style>
+body { background: #111; color: #fff; }
+.sheet-h p, .sheet-h li { color: #a1a1a6; } .sheet-h b { color: #fff; } .cap { color: #8e8e93; }
+.phone { background: #000; color: #fff; --bl:#d7dde5; --bdk:#7d8ea3; --hl-l:#f0dc7a; --hl-d:#c9b85d; font-family: ui-rounded, 'SF Pro Rounded', -apple-system, 'InterV', sans-serif; }
+.scroll { position: absolute; inset: 0; overflow: hidden; padding-bottom: 90px; }
+.date { font-size: 13px; font-weight: 600; color: #8e8e93; text-transform: uppercase; padding: 0 20px; }
+.lt { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; padding: 2px 20px 12px; }
+.rcard { margin: 0 16px; background: #1c1c1e; border-radius: 18px; padding: 16px; display: flex; gap: 16px; align-items: center; }
+.leg div { margin-bottom: 8px; } .leg small { display: block; font-size: 13px; font-weight: 600; color: #fff; } .leg b { font-size: 22px; font-weight: 800; }
+.leg b span { font-size: 13px; font-weight: 700; }
+.coach { margin: 12px 16px 0; background: linear-gradient(160deg,#2b1f4d,#1c1c1e 70%); border-radius: 18px; padding: 16px; }
+.coach .who { display: flex; gap: 10px; align-items: center; font-weight: 700; font-size: 15px; }
+.coach .who i { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg,#bf5af2,#5e5ce6); display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 17px; }
+.coach .who small { display: block; color: #a1a1a6; font-weight: 500; font-size: 12px; }
+.coach p { font-size: 16px; line-height: 1.4; margin: 10px 0 12px; font-weight: 500; }
+.sec { font-size: 21px; font-weight: 800; padding: 22px 20px 10px; }
+.plan { margin: 0 16px; display: flex; flex-direction: column; gap: 8px; }
+.pi { background: #1c1c1e; border-radius: 16px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; }
+.pi .ic2 { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+.pi .t { flex: 1; font-weight: 700; font-size: 16px; } .pi .t small { display: block; font-weight: 500; color: #8e8e93; font-size: 13px; }
+.pi .ck { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #3a3a3c; } .pi .ck.d { background: #30d158; border-color: #30d158; }
+.go { display: block; text-align: center; background: #fff; color: #000; font-weight: 800; font-size: 16px; border-radius: 14px; padding: 12px; }
+.tabbar { position: absolute; left: 0; right: 0; bottom: 0; height: 84px; background: rgba(22,22,24,.9); backdrop-filter: blur(20px); border-top: .5px solid rgba(255,255,255,.12); display: flex; padding: 8px 30px 0; z-index: 20; }
+.tabbar div { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 600; color: #8e8e93; } .tabbar svg { font-size: 25px; }
+.tabbar .on { color: #30d158; }
+.top { display: flex; justify-content: space-between; align-items: center; padding: 6px 16px 4px; font-size: 15px; font-weight: 600; }
+.top .x { width: 30px; height: 30px; border-radius: 50%; background: #1c1c1e; display: flex; align-items: center; justify-content: center; color: #8e8e93; }
+.dots { display: flex; gap: 5px; justify-content: center; padding: 4px 0 10px; } .dots i { width: 22px; height: 4px; border-radius: 2px; background: #3a3a3c; } .dots i.on { background: #fff; }
+.km .bd { margin: 0 12px; width: calc(100% - 24px); border-radius: 14px; overflow: hidden; }
+.kc { margin: 14px 16px 0; }
+.kc .lbl { display: inline-block; background: #ff453a; color: #fff; font-weight: 800; font-size: 13px; padding: 3px 10px; border-radius: 99px; }
+.kc h2 { font-size: 26px; font-weight: 800; margin: 8px 0 4px; letter-spacing: -0.02em; }
+.kc .wp { color: #8e8e93; font-size: 14px; font-weight: 600; }
+.bub { margin-top: 12px; background: #1c1c1e; border-radius: 18px 18px 18px 6px; padding: 12px 14px; font-size: 15px; line-height: 1.45; }
+.bub b { color: #30d158; }
+.acts { display: flex; gap: 10px; margin: 14px 16px 0; } .acts span { flex: 1; text-align: center; padding: 13px 0; border-radius: 14px; font-weight: 800; font-size: 15px; background: #1c1c1e; }
+.acts .p { background: #30d158; color: #000; }
+.gtile { background: #1c1c1e; border-radius: 18px; margin: 0 16px 10px; padding: 14px; }
+.gtile .h { display: flex; justify-content: space-between; font-weight: 800; font-size: 17px; } .gtile .h small { color: #8e8e93; font-weight: 600; font-size: 13px; }
+.spark { height: 46px; margin: 10px 0 6px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; } .chips span { font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 99px; }
+</style></head><body><div class="sheet">
+<div class="sheet-h"><div class="k">Vaihtoehto C</div><h1>Valmentaja keskiössä</h1>
+<p>Kuin Applen Kuntoilu- ja Terveys-sovellukset: musta pohja, pyöreä ja lihavoitu typografia, renkaat ja selkeä päivän ohjelma. Sovellus kertoo mitä tehdä seuraavaksi – ei listaa työkaluja.</p>
+<ul><li><b>Vain 3 välilehteä:</b> Tänään · Pelit · Harjoittele</li>
+<li><b>Pelikatsaus avainhetkinä:</b> pyyhkäiset 4–6 tärkeintä hetkeä, valmentaja selittää jokaisen. Täysi analyysilauta yhden napautuksen päässä.</li>
+<li>Renkaat: tarkkuus, taktiikka ja harjoitusputki</li></ul></div>
+<div class="frames">
+<div><div class="cap">Tänään</div><div class="phone"><div class="island"></div><div class="scroll">
+ <div class="status"><span>9.41</span><span class="r">●●● <span class="bat"></span></span></div>
+ <div class="date">Lauantai 5. joulukuuta</div><div class="lt">Tänään</div>
+ <div class="rcard">
+  <svg width="132" height="132" viewBox="0 0 132 132" style="transform:rotate(-90deg)">
+   <g fill="none" stroke-width="14" stroke-linecap="round">
+    <circle cx="66" cy="66" r="57" stroke="#3a0a14"/><circle cx="66" cy="66" r="57" stroke="#fa114f" stroke-dasharray="281 358"/>
+    <circle cx="66" cy="66" r="41" stroke="#1f3a04"/><circle cx="66" cy="66" r="41" stroke="#92e82a" stroke-dasharray="180 258"/>
+    <circle cx="66" cy="66" r="25" stroke="#03343b"/><circle cx="66" cy="66" r="25" stroke="#1eeaef" stroke-dasharray="157 157"/>
+   </g></svg>
+  <div class="leg"><div><small>Tarkkuus</small><b style="color:#fa114f">78,4<span> / 80 %</span></b></div><div><small>Tehtävät</small><b style="color:#92e82a">14<span> / 20</span></b></div><div><small>Putki</small><b style="color:#1eeaef">6<span> PV</span></b></div></div>
+ </div>
+ <div class="coach"><div class="who"><i>♞</i><div>Valmentaja<small>Eilisten pelien perusteella</small></div></div>
+  <p>Hävisit kaksi peliä samaan tapaan: ratsu lähti hyökkäämään ennen kuin kehitys oli valmis. Tänään harjoitellaan haarukoita ja Italialaisen perusideoita.</p>
+  <span class="go">Aloita päivän ohjelma · 22 min</span></div>
+ <div class="sec">Päivän ohjelma</div>
+ <div class="plan">
+  <div class="pi"><span class="ic2" style="background:#3a0a14;color:#fa114f">{i:target}</span><span class="t">Opi virheistäsi<small>4 asemaa · 4 min</small></span><span class="ck d"></span></div>
+  <div class="pi"><span class="ic2" style="background:#1f3a04;color:#92e82a">{i:puzzle}</span><span class="t">Haarukat<small>10 tehtävää · 10 min</small></span><span class="ck"></span></div>
+ </div>
+</div>
+<div class="tabbar"><div class="on">{i:flame}Tänään</div><div>{i:games}Pelit</div><div>{i:bolt}Harjoittele</div></div><div class="homebar"></div></div></div>
+
+<div><div class="cap">Pelikatsaus · avainhetket</div><div class="phone"><div class="island"></div><div class="scroll" style="padding:0">
+ <div class="status"><span>9.41</span><span class="r">●●● <span class="bat"></span></span></div>
+ <div class="top"><span class="x">✕</span><span>Avainhetki 2 / 4</span><span class="x">{i:more}</span></div>
+ <div class="dots"><i></i><i class="on"></i><i></i><i></i></div>
+ <div class="km"><div class="bd" data-fen="r1b1kbnr/pppp1Npp/8/6q1/2BnP3/8/PPPP1PPP/RNBQK2R b KQkq - 0 5" data-hl="e5,f7" data-badge="f7|??|#ff453a" data-arrow="c4f7|#30d158"></div></div>
+ <div class="kc"><span class="lbl">Möhläys</span><h2>5. Nxf7</h2><div class="wp">Voittomahdollisuus 44 % → 10 %</div>
+  <div class="bub">Ahne lyönti! g2 jäi ilman suojaa ja musta vastaa <b style="color:#ff453a">Qxg2</b>. Shakki <b>Bxf7+</b> olisi pitänyt aloitteen sinulla. Muista: <b>shakit ja lyönnit – mutta tarkista ensin vastustajan uhkaukset.</b></div></div>
+ <div class="acts"><span>Näytä paras</span><span class="p">Yritä itse</span></div>
+</div><div class="homebar"></div></div></div>
+
+<div><div class="cap">Pelit</div><div class="phone"><div class="island"></div><div class="scroll">
+ <div class="status"><span>9.41</span><span class="r">●●● <span class="bat"></span></span></div>
+ <div class="lt" style="padding-top:10px">Pelit</div>
+ <div class="gtile"><div class="h">Tarkkuus<small>Viim. 20 peliä</small></div>
+  <svg class="spark" width="100%" viewBox="0 0 300 46" preserveAspectRatio="none"><polyline fill="none" stroke="#fa114f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="0,34 20,30 40,36 60,26 80,28 100,22 120,30 140,20 160,24 180,16 200,22 220,14 240,18 260,10 280,14 300,8"/></svg>
+  <div class="chips"><span style="background:#3a0a14;color:#fa114f">↑ 4,2 kuukaudessa</span><span style="background:#2c2c2e;color:#d1d1d6">Paras: avaus 86 %</span><span style="background:#2c2c2e;color:#d1d1d6">Heikoin: loppupeli 64 %</span></div></div>
+ <div class="gtile"><div class="h"><span>vs. nordic_gm</span><small>Häviö · eilen</small></div>
+  <div style="display:flex;gap:12px;margin-top:10px;align-items:center"><div class="bd" style="width:84px;border-radius:8px;overflow:hidden" data-fen="r1b1kbnr/pppp1Npp/8/6q1/2BnP3/8/PPPP1PPP/RNBQK2R b KQkq - 0 5"></div>
+   <div style="flex:1"><b style="font-size:28px;font-weight:800">61,7</b><small style="color:#8e8e93;font-weight:600"> tarkkuus</small><div class="chips" style="margin-top:6px"><span style="background:#3a0a14;color:#ff453a">2 möhläystä</span><span style="background:#2c2c2e;color:#d1d1d6">4 avainhetkeä</span></div></div></div></div>
+ <div class="gtile"><div class="h"><span>vs. kallek</span><small>Voitto · eilen</small></div>
+  <div style="display:flex;gap:12px;margin-top:10px;align-items:center"><div class="bd" style="width:84px;border-radius:8px;overflow:hidden" data-fen="r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4"></div>
+   <div style="flex:1"><b style="font-size:28px;font-weight:800">84,1</b><small style="color:#8e8e93;font-weight:600"> tarkkuus</small><div class="chips" style="margin-top:6px"><span style="background:#1f3a04;color:#92e82a">1 loistava</span><span style="background:#2c2c2e;color:#d1d1d6">3 avainhetkeä</span></div></div></div></div>
+</div>
+<div class="tabbar"><div>{i:flame}Tänään</div><div class="on">{i:games}Pelit</div><div>{i:bolt}Harjoittele</div></div><div class="homebar"></div></div></div>
+</div></div></body></html>

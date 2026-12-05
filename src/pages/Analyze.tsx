@@ -1,0 +1,217 @@
+import { useState } from 'react';
+import { Card, Progress } from '../components/ui';
+import { fetchChessCom, fetchLichess, splitPgns, timeClassFi, type RemoteGame } from '../lib/import';
+import { cancelJob, runAnalysis, useJob } from '../lib/jobs';
+import { navigate } from '../lib/router';
+import { deleteGame, gameId, saveSettings, useGameIndex, useSettings, type GameSummary } from '../lib/storage';
+
+export const DEPTHS = [
+  { d: 12, label: 'Nopea', desc: 'n. 10–20 s' },
+  { d: 16, label: 'Normaali', desc: 'n. 30–60 s' },
+  { d: 20, label: 'Syvä', desc: 'n. 1–3 min' },
+];
+
+const resultFor = (r: string, c: 'w' | 'b') =>
+  r === '1/2-1/2' ? 'd' : (r === '1-0') === (c === 'w') ? 'w' : r === '*' ? '' : 'l';
+const RES_FI: Record<string, string> = { w: 'Voitto', d: 'Tasapeli', l: 'Tappio', '': '' };
+
+export function JobBanner() {
+  const job = useJob();
+  if (!job) return null;
+  if (job.error)
+    return (
+      <div className="job error">
+        Analyysi epäonnistui: {job.error} <button className="btn small" onClick={cancelJob}>Sulje</button>
+      </div>
+    );
+  if (job.finished)
+    return (
+      <div className="job done">
+        Analyysi valmis. <button className="btn small primary" onClick={() => { cancelJob(); navigate(`peli/${job.id}`); }}>Avaa katsaus</button>
+      </div>
+    );
+  return (
+    <div className="job">
+      <Progress value={job.done} max={job.total} label={`Analysoidaan… ${job.done}/${job.total} asemaa`} />
+      <button className="btn small" onClick={cancelJob}>Peruuta</button>
+    </div>
+  );
+}
+
+export function Analyze() {
+  const s = useSettings();
+  const index = useGameIndex();
+  const job = useJob();
+  const [user, setUser] = useState({ chesscom: s.chesscom, lichess: s.lichess });
+  const [remote, setRemote] = useState<RemoteGame[] | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [err, setErr] = useState('');
+  const [pgn, setPgn] = useState('');
+  const [mode, setMode] = useState<'fetch' | 'pgn'>('fetch');
+  const done = new Set(index.map((x) => x.id));
+  const busy = !!job && !job.finished && !job.error;
+
+  async function fetchGames() {
+    setErr('');
+    setLoading(true);
+    saveSettings({ chesscom: user.chesscom.trim(), lichess: user.lichess.trim() });
+    try {
+      const lists = await Promise.all([
+        user.chesscom.trim() ? fetchChessCom(user.chesscom.trim()) : Promise.resolve([]),
+        user.lichess.trim() ? fetchLichess(user.lichess.trim()) : Promise.resolve([]),
+      ]);
+      const all = lists.flat().sort((a, b) => b.end - a.end);
+      setRemote(all);
+      if (!all.length) setErr('Pelejä ei löytynyt. Tarkista käyttäjätunnus.');
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function analyze(text: string, extra?: Parameters<typeof runAnalysis>[2]) {
+    setErr('');
+    try {
+      const id = await runAnalysis(text, s.depth, extra);
+      cancelJob();
+      navigate(`peli/${id}`);
+    } catch (e) {
+      if (!(e instanceof DOMException && e.name === 'AbortError')) setErr(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  function analyzePasted() {
+    const games = splitPgns(pgn);
+    if (!games.length) return setErr('Liitä peli PGN-muodossa.');
+    void analyze(games[0]);
+  }
+
+  return (
+    <div className="page">
+      <h1>Analyysi</h1>
+      <JobBanner />
+      <Card
+        title="Tuo peli"
+        actions={
+          <div className="seg">
+            <button className={mode === 'fetch' ? 'on' : ''} onClick={() => setMode('fetch')}>Hae pelit</button>
+            <button className={mode === 'pgn' ? 'on' : ''} onClick={() => setMode('pgn')}>Liitä PGN</button>
+          </div>
+        }
+      >
+        {mode === 'fetch' ? (
+          <form
+            className="form-grid"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void fetchGames();
+            }}
+          >
+            <label>
+              Chess.com-tunnus
+              <input value={user.chesscom} onChange={(e) => setUser({ ...user, chesscom: e.target.value })} placeholder="esim. hikaru" autoCapitalize="off" autoCorrect="off" />
+            </label>
+            <label>
+              Lichess-tunnus
+              <input value={user.lichess} onChange={(e) => setUser({ ...user, lichess: e.target.value })} placeholder="esim. DrNykterstein" autoCapitalize="off" autoCorrect="off" />
+            </label>
+            <button className="btn primary" disabled={loading || (!user.chesscom.trim() && !user.lichess.trim())}>
+              {loading ? 'Haetaan…' : 'Hae viimeisimmät pelit'}
+            </button>
+          </form>
+        ) : (
+          <div className="col">
+            <textarea className="pgn-input" value={pgn} onChange={(e) => setPgn(e.target.value)} rows={7} placeholder={'[Event "..."]\n\n1. e4 e5 2. Nf3 ...'} />
+            <button className="btn primary" disabled={busy || !pgn.trim()} onClick={analyzePasted}>Analysoi</button>
+          </div>
+        )}
+        <div className="depth-row">
+          <span className="muted small">Analyysin syvyys:</span>
+          <div className="seg">
+            {DEPTHS.map((d) => (
+              <button key={d.d} className={s.depth === d.d ? 'on' : ''} onClick={() => saveSettings({ depth: d.d })} title={d.desc}>
+                {d.label}
+              </button>
+            ))}
+          </div>
+          <a href="#/lauta" className="small">Tyhjä analyysilauta ›</a>
+        </div>
+        {err && <p className="error-text">{err}</p>}
+      </Card>
+
+      {remote && remote.length > 0 && (
+        <Card title={`Viimeisimmät pelit (${remote.length})`}>
+          <div className="game-list">
+            {remote.map((r) => {
+              const id = gameId(r.pgn);
+              const opp = r.userColor === 'w' ? r.black : r.white;
+              const oppElo = r.userColor === 'w' ? r.blackElo : r.whiteElo;
+              const res = resultFor(r.result, r.userColor);
+              return (
+                <div key={r.url ?? id} className="game-row">
+                  <span className={`res ${res}`}>{RES_FI[res]}</span>
+                  <span className="g-main">
+                    <span className={`pdot ${r.userColor}`} /> vs <strong>{opp}</strong> {oppElo ? <span className="muted">({oppElo})</span> : null}
+                    <span className="muted small block">
+                      {timeClassFi(r.timeClass)} · {new Date(r.end).toLocaleDateString('fi-FI')} · {r.source}
+                    </span>
+                  </span>
+                  {done.has(id) ? (
+                    <button className="btn small" onClick={() => navigate(`peli/${id}`)}>Avaa</button>
+                  ) : (
+                    <button className="btn small primary" disabled={busy} onClick={() => analyze(r.pgn, { userColor: r.userColor, source: r.source, url: r.url })}>
+                      Analysoi
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      )}
+
+      <Card title={`Analysoidut pelit (${index.length})`}>
+        {index.length === 0 ? <p className="muted">Ei vielä analysoituja pelejä.</p> : <GameList games={index} />}
+      </Card>
+    </div>
+  );
+}
+
+export function GameList({ games, limit }: { games: GameSummary[]; limit?: number }) {
+  return (
+    <div className="game-list">
+      {games.slice(0, limit ?? games.length).map((g) => {
+        const me = g.userColor;
+        const res = me ? resultFor(g.result, me) : '';
+        return (
+          <div key={g.id} className="game-row clickable" onClick={() => navigate(`peli/${g.id}`)}>
+            <span className={`res ${res}`}>{me ? RES_FI[res] : g.result}</span>
+            <span className="g-main">
+              <strong>{g.white}</strong> – <strong>{g.black}</strong>
+              <span className="muted small block">
+                {g.opening ?? ''} {g.date ? `· ${g.date.replaceAll('.', '-')}` : ''}
+              </span>
+            </span>
+            <span className="g-acc" title="Tarkkuus valkea / musta">
+              <span className={me === 'w' ? 'me' : ''}>{g.accW.toFixed(0)}</span>/<span className={me === 'b' ? 'me' : ''}>{g.accB.toFixed(0)}</span>
+            </span>
+            {!limit && (
+              <button
+                className="btn small ghost"
+                aria-label="Poista"
+                title="Poista"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (confirm('Poistetaanko peli?')) void deleteGame(g.id);
+                }}
+              >
+                ✕
+              </button>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
