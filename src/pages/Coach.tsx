@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Chess } from 'chess.js';
 import { Board, uciArrow, type BoardMove } from '../components/Board';
 import { CoachChat } from '../components/CoachChat';
 import { Card, ClsIcon, Spinner } from '../components/ui';
@@ -272,6 +273,29 @@ function ProfileView({ p, due }: { p: Profile; due: number }) {
   );
 }
 
+const PIECE_FI: Record<string, string> = { k: 'Kuningas', q: 'Kuningatar', r: 'Torni', b: 'Lähetti', n: 'Ratsu', p: 'Sotilas' };
+const PIECE_GEN: Record<string, string> = { q: 'kuningattaren', r: 'tornin', b: 'lähetin', n: 'ratsun', p: 'sotilaan' };
+
+/** "Ratsu g4 → f2" (+ "syö sotilaan" etc.) for a UCI move in `fen`. */
+function moveWords(fen: string, uci: string): string {
+  try {
+    const m = new Chess(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || 'q' });
+    if (m.isKingsideCastle()) return 'Lyhyt linnoitus';
+    if (m.isQueensideCastle()) return 'Pitkä linnoitus';
+    let t = `${PIECE_FI[m.piece]} ${m.from} → ${m.to}`;
+    if (m.captured) t += `, syö ${PIECE_GEN[m.captured]}`;
+    if (m.promotion) t += `, korotus: ${PIECE_FI[m.promotion].toLowerCase()}`;
+    return t;
+  } catch {
+    return uci;
+  }
+}
+
+/** Engine eval that gives up after `ms` instead of hanging the drill. */
+function evalOrNull(fen: string, ms = 12000) {
+  return Promise.race([evalOnce(fen, 14), new Promise<null>((r) => setTimeout(() => r(null), ms))]);
+}
+
 function Drills({ drills, all }: { drills: MistakeDrill[]; all: number }) {
   const [queue] = useState(() => [...drills].sort(() => Math.random() - 0.5).slice(0, 20));
   const [i, setI] = useState(0);
@@ -303,19 +327,21 @@ function Drills({ drills, all }: { drills: MistakeDrill[]; all: number }) {
     let ok = d.best.includes(m.uci);
     let text = '';
     if (ok) text = m.uci === d.best[0] || m.san === d.bestSan ? `Oikein! ${d.bestSan} on paras siirto.` : `Hyvä siirto! ${m.san} on yhtä vahva kuin moottorin ${d.bestSan}.`;
-    else if (m.uci === d.playedUci) text = `${m.san} on sama siirto, jonka pelasit pelissä – ja se oli virhe. Paras oli ${d.bestSan}.`;
+    else if (m.uci === d.playedUci) text = `${m.san} on sama siirto, jonka pelasit pelissä – ja se oli virhe. Paras oli ${d.bestSan} (${moveWords(d.fen, d.best[0])}).`;
     else {
       setChecking(true);
       setRes({ ok: false, text: 'Tarkistetaan moottorilla…', move: m });
-      const [before, after] = await Promise.all([evalOnce(d.fen, 14), evalOnce(m.fenAfter, 14)]);
+      // sequential: the live engine is latest-wins, parallel requests would starve each other
+      const before = await evalOrNull(d.fen);
+      const after = before ? await evalOrNull(m.fenAfter) : null;
       setChecking(false);
-      const sb = before.lines[0]?.score;
-      const sa = after.lines[0]?.score;
+      const sb = before?.lines[0]?.score;
+      const sa = after?.lines[0]?.score;
       if (sb && sa) {
         const loss = winPct(sb, d.color) - winPct(sa, d.color);
         ok = loss <= 4;
       }
-      text = ok ? `Hyvä siirto! Myös ${m.san} pitää aseman. Moottorin ykkönen oli ${d.bestSan}.` : `${m.san} ei ole paras. Oikea siirto oli ${d.bestSan}.`;
+      text = ok ? `Hyvä siirto! Myös ${m.san} pitää aseman. Moottorin ykkönen oli ${d.bestSan} (${moveWords(d.fen, d.best[0])}).` : `${m.san} ei ole paras. Oikea siirto oli ${d.bestSan} (${moveWords(d.fen, d.best[0])}).`;
     }
     playMoveSound(ok ? 'success' : 'error');
     if (graded !== d.key) {
@@ -336,7 +362,7 @@ function Drills({ drills, all }: { drills: MistakeDrill[]; all: number }) {
           interactive={res ? false : d.color}
           onMove={onMove}
           lastMove={res?.move ? [res.move.from, res.move.to] : null}
-          arrows={res && !checking ? uciArrow(d.best[0], 'rgba(110,190,80,0.85)') : []}
+          arrows={res ? (checking ? [] : uciArrow(d.best[0], 'rgba(110,190,80,0.85)')) : uciArrow(d.playedUci, 'rgba(255,69,58,0.75)')}
         />
       </div>
       <div className="side-col">
@@ -344,11 +370,14 @@ function Drills({ drills, all }: { drills: MistakeDrill[]; all: number }) {
         <Card title="Opi virheistäsi">
           <p className="muted small">
             Asema {i + 1}/{queue.length} · peli vs. {d.opponent}
-            {d.date ? ` (${d.date})` : ''}
+            {d.date && !d.date.includes('?') ? ` (${d.date})` : ''}
           </p>
           <p>
-            Pelasit tässä <strong>{d.played}</strong> (<ClsIcon cls={d.cls} size={16} />). Löydä parempi siirto {d.color === 'w' ? 'valkeilla' : 'mustilla'}.
+            Pelasit tässä <strong>{d.played}</strong> <ClsIcon cls={d.cls} size={16} />
+            <br />
+            <span className="muted small">{moveWords(d.fen, d.playedUci)} · punainen nuoli laudalla</span>
           </p>
+          <p>Löydä parempi siirto {d.color === 'w' ? 'valkeilla' : 'mustilla'}.</p>
           {res && (
             <>
               <p className={res.ok ? 'ok-text' : checking ? 'muted' : 'error-text'}>{res.text}</p>
