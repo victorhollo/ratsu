@@ -80,32 +80,28 @@ function ReviewView({ g }: { g: StoredGame }) {
   const [tab, setTab] = useState<Tab>('summary');
 
   const settings = useSettings();
-  const [autoExplain, setAutoExplain] = useState(false);
+  // explanations cost API quota: only fetch when the user taps "Selitä" for this move (cached ones show for free)
+  const [ask, setAsk] = useState<{ key: string; n: number } | null>(null);
   const [ex, setEx] = useState<{ key: string; state: 'loading' | 'done' | 'error' | 'nokey'; e?: Explanation; err?: string } | null>(null);
   const p = ply > 0 && !vari ? a.plies[ply - 1] : null;
   const exKey = `${g.summary.id}:${ply}`;
   const hasKey = settings.aiProvider === 'groq' ? !!settings.groqKey : !!settings.apiKey;
   useEffect(() => {
-    if (!autoExplain || !p || tab !== 'moves') return;
-    if (!hasKey) return setEx({ key: exKey, state: 'nokey' });
+    if (!p || tab !== 'moves') return;
     const hit = cachedExplanation(exKey);
     if (hit) return setEx({ key: exKey, state: 'done', e: hit });
+    if (ask?.key !== exKey) return;
+    if (!hasKey) return setEx({ key: exKey, state: 'nokey' });
     setEx({ key: exKey, state: 'loading' });
     const ctrl = new AbortController();
-    // small delay so flicking through moves doesn't fire a request per move
-    const t = setTimeout(() => {
-      explainMove(settings, a, ply, exKey, ctrl.signal)
-        .then((e) => setEx({ key: exKey, state: 'done', e }))
-        .catch((e) => {
-          if (!ctrl.signal.aborted) setEx({ key: exKey, state: 'error', err: e instanceof CoachError ? e.message : 'Selitys epäonnistui.' });
-        });
-    }, 450);
-    return () => {
-      clearTimeout(t);
-      ctrl.abort();
-    };
-  }, [autoExplain, exKey, tab, hasKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  const exNow = autoExplain && p && ex?.key === exKey ? ex : null;
+    explainMove(settings, a, ply, exKey, ctrl.signal)
+      .then((e) => setEx({ key: exKey, state: 'done', e }))
+      .catch((e) => {
+        if (!ctrl.signal.aborted) setEx({ key: exKey, state: 'error', err: e instanceof CoachError ? e.message : 'Selitys epäonnistui.' });
+      });
+    return () => ctrl.abort();
+  }, [ask, exKey, tab, hasKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const exNow = p && ex?.key === exKey ? ex : null;
   const fen = vari ? (vari.idx > 0 ? vari.moves[vari.idx - 1].fenAfter : a.positions[vari.base].fen) : a.positions[ply].fen;
   const live = useLiveEval(vari || engineOn ? fen : null, 22, 3);
   const stored = !vari ? a.positions[ply]?.lines[0]?.s : undefined;
@@ -305,8 +301,8 @@ function ReviewView({ g }: { g: StoredGame }) {
                   </div>
                 )}
                 <div className="move-actions">
-                  {!autoExplain && (
-                    <button className="btn primary" onClick={() => setAutoExplain(true)}>
+                  {exNow?.state !== 'done' && exNow?.state !== 'loading' && (
+                    <button className="btn primary" onClick={() => setAsk({ key: exKey, n: Date.now() })}>
                       <Icon name="spark" /> Selitä
                     </button>
                   )}
