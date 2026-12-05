@@ -508,7 +508,10 @@ tr:last-child td { border-bottom: 0; }
 /* Pieces & move animation */
 .pc, .pc > svg { display: block; width: 100%; height: 100%; }
 .board [data-piece] { transition-timing-function: cubic-bezier(0.25, 0.8, 0.3, 1) !important; will-change: transform; }
-.cap-w [data-piece^="w"], .cap-b [data-piece^="b"] { animation: capout 0.21s cubic-bezier(0.4, 0, 0.6, 1) forwards; }
+.capout-w [data-piece^="w"], .capout-b [data-piece^="b"] { animation: capout 0.21s cubic-bezier(0.4, 0, 0.6, 1) forwards; }
+/* rule starts matching only when the square switches to the captured piece, so the fade-in starts then */
+.capin-w [data-piece^="w"], .capin-b [data-piece^="b"] { animation: capin 0.18s ease-out; }
+@keyframes capin { from { opacity: 0; transform: scale(0.8); } }
 @keyframes capout { to { opacity: 0; transform: scale(0.72); } }
 .steps { margin: 0.4rem 0 0.6rem; padding-left: 1.2rem; } .steps li { margin: 0.25rem 0; }
 /* move explanation */

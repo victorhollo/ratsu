@@ -155,22 +155,30 @@ export function Board({
   const [sel, setSel] = useState<string | null>(null);
   const [promo, setPromo] = useState<{ from: string; to: string; color: 'w' | 'b' } | null>(null);
   const [selFen, setSelFen] = useState(fen);
-  const [cap, setCap] = useState<{ sq: string; c: 'w' | 'b' } | null>(null);
+  const [cap, setCap] = useState<{ sq: string; c: 'w' | 'b'; k: 'out' | 'in' } | null>(null);
   if (selFen !== fen) {
     // position changed: drop stale selection; fade out a captured piece while the capturer slides in
     // only the captured piece's colour fades, so the arriving piece (same square, same DOM node) never does
-    const to = lastMove?.[1];
+    // and only when lastMove was actually played from selFen (not when stepping back over a capture)
+    const [from, to] = lastMove ?? [];
+    const played = !!from && pieceAt(selFen, from) !== '' && pieceAt(fen, from) === '';
     const was = to ? pieceAt(selFen, to) : '';
     const now = to ? pieceAt(fen, to) : '';
     const wasW = was !== '' && was === was.toUpperCase();
-    setCap(animate && to && was && now && wasW !== (now === now.toUpperCase()) ? { sq: to, c: wasW ? 'w' : 'b' } : null);
+    let c: typeof cap = animate && played && to && was && now && wasW !== (now === now.toUpperCase()) ? { sq: to, c: wasW ? 'w' : 'b', k: 'out' } : null;
+    if (animate && !played) {
+      // stepping back over a capture: fade the captured piece back in once the capturer has slid away
+      const sq = changedColour(selFen, fen);
+      if (sq) c = { sq, c: pieceAt(fen, sq) === pieceAt(fen, sq).toUpperCase() ? 'w' : 'b', k: 'in' };
+    }
+    setCap(c);
     setSelFen(fen);
     setSel(null);
     setPromo(null);
   }
   useEffect(() => {
     if (!cap) return;
-    const t = setTimeout(() => setCap(null), 400);
+    const t = setTimeout(() => setCap(null), 500);
     return () => clearTimeout(t);
   }, [cap, fen]);
 
@@ -279,7 +287,7 @@ export function Board({
           },
           squareRenderer: ({ square, children }) => (
             <div
-              className={cap?.sq === square ? `cap-${cap.c}` : undefined}
+              className={cap?.sq === square ? `cap${cap.k}-${cap.c}` : undefined}
               style={{
                 width: '100%', height: '100%', position: 'relative', ...squareStyles[square],
                 ...(badge?.square === square ? { zIndex: 5 } : null),
@@ -311,6 +319,20 @@ export function Board({
 }
 
 /** Piece letter on `sq` in a FEN ('' if empty). */
+/** The one square whose piece changed colour between two positions (a capture undone), if any. */
+function changedColour(a: string, b: string): string | null {
+  let hit: string | null = null;
+  for (const f of 'abcdefgh')
+    for (let r = 1; r <= 8; r++) {
+      const sq = f + r, x = pieceAt(a, sq), y = pieceAt(b, sq);
+      if (x && y && (x === x.toUpperCase()) !== (y === y.toUpperCase())) {
+        if (hit) return null;
+        hit = sq;
+      }
+    }
+  return hit;
+}
+
 function pieceAt(fen: string, sq: string): string {
   const rows = fen.split(' ')[0].split('/');
   const row = rows[8 - Number(sq[1])];
