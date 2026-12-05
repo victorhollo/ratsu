@@ -2,11 +2,13 @@ import { HubItem } from '../components/ui';
 import { puzzleStats } from '../lib/puzzles';
 import { navigate } from '../lib/router';
 import { useProfile } from '../lib/useProfile';
+import { goalStore } from '../lib/goal';
 
 /** "Harjoittele" hub: every training mode in one place. */
 export function Practice() {
   const stats = puzzleStats.use();
   const data = useProfile();
+  const goal = goalStore.use();
   return (
     <div className="page">
       <div>
@@ -17,6 +19,13 @@ export function Practice() {
       <h3 className="sec-h">Valmentaja</h3>
       <div className="hub">
         <HubItem feature icon="spark" color="#bf5af2" title="Supervalmentaja" sub="Heikkoudet, vahvuudet ja oma harjoitusohjelma" onClick={() => navigate('valmentaja')} />
+        <HubItem
+          icon="games"
+          color="#30d158"
+          title="Tavoitevalmentaja"
+          sub={goal ? `Tavoite ${goal.target} · ${goal.weeks} viikkoa` : 'Aseta Elo-tavoite ja saa oma suunnitelma'}
+          onClick={() => navigate('valmentaja/tavoite')}
+        />
         <HubItem
           icon="target"
           color="#ff9f0a"

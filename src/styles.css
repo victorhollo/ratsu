@@ -525,3 +525,48 @@ tr:last-child td { border-bottom: 0; }
   .chat-log { max-height: none; overflow: visible; }
   .msg { max-width: 100%; font-size: 0.95rem; }
 }
+
+/* ---- goal coach ---- */
+.goal-form { display: grid; grid-template-columns: max-content 1fr; gap: 0.7rem 1rem; align-items: center; margin-bottom: 0.8rem; }
+.goal-form > label { font-weight: 700; color: var(--text2); font-size: 0.9rem; }
+.goal-form .seg { justify-self: start; }
+@media (max-width: 600px) { .goal-form { grid-template-columns: 1fr; gap: 0.35rem; } .goal-form > label { margin-top: 0.5rem; } }
+.num-input { width: 6.5rem; font-size: 1.1rem; font-weight: 700; }
+.goal-feas { padding: 0.65rem 0.85rem; border-radius: 12px; background: var(--card2); border-left: 4px solid var(--good); }
+.goal-feas.warn { border-color: var(--warn); }
+.goal-feas.bad { border-color: var(--bad); }
+.goal-hero { background: linear-gradient(160deg, #1d3b2a, var(--card) 70%); border-radius: var(--radius); padding: 1rem 1.1rem; display: flex; flex-direction: column; gap: 0.7rem; }
+.goal-nums { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; }
+.goal-nums small { display: block; color: var(--muted); font-weight: 600; }
+.goal-nums strong { font-size: 1.6rem; font-weight: 800; font-family: var(--font); font-variant-numeric: tabular-nums; }
+.goal-nums .now strong { font-size: 2.3rem; color: var(--accent); }
+.goal-status { font-weight: 700; }
+.goal-status.good { color: var(--good); }
+.goal-status.bad { color: var(--warn); }
+.streak { font-weight: 800; color: var(--warn); }
+.today-it { cursor: default; }
+.today-it .plain { border: 0; background: none; color: inherit; text-align: left; cursor: pointer; padding: 0; font: inherit; }
+.today-it.is-done strong { text-decoration: line-through; opacity: 0.6; }
+.tick { width: 30px; height: 30px; flex: 0 0 auto; border-radius: 50%; border: 2px solid #48484a; background: none; color: #fff; font-weight: 900; cursor: pointer; }
+.is-done .tick { background: var(--accent); border-color: var(--accent); }
+.gaps { display: flex; flex-direction: column; gap: 0.75rem; }
+.gap-row p { margin: 0.25rem 0 0; }
+.gap-bar { height: 7px; border-radius: 99px; background: var(--card3); overflow: hidden; margin-top: 0.3rem; }
+.gap-bar i { display: block; height: 100%; border-radius: 99px; background: var(--bad); }
+.gap-bar.mid i { background: var(--warn); }
+.gap-bar.ok i { background: var(--good); }
+.milestones { display: flex; gap: 0.6rem; overflow-x: auto; margin-bottom: 0.9rem; }
+.ms { flex: 1; min-width: 120px; background: var(--card2); border-radius: 14px; padding: 0.6rem 0.75rem; display: flex; flex-direction: column; border-top: 3px solid #48484a; }
+.ms.done { border-color: var(--good); }
+.ms.late { border-color: var(--warn); }
+.ms strong { font-size: 1.3rem; font-family: var(--font); }
+.week-tabs { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 4px; }
+.week-tabs button { min-width: 34px; height: 34px; border-radius: 10px; border: 0; background: var(--card2); color: var(--text2); font-weight: 700; cursor: pointer; flex: 0 0 auto; }
+.week-tabs button.cur { box-shadow: inset 0 0 0 2px var(--accent); }
+.week-tabs button.on { background: #636366; color: #fff; }
+.week-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+@media (max-width: 800px) { .week-grid { grid-template-columns: 1fr; } }
+.wday { background: var(--card2); border-radius: 12px; padding: 0.5rem; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.wday.today { box-shadow: inset 0 0 0 2px var(--accent); }
+.wday-it { border: 0; background: var(--card3); color: var(--text); border-radius: 8px; padding: 0.35rem 0.45rem; text-align: left; font-size: 0.8rem; cursor: pointer; font-weight: 600; }
+.wday-it span { display: block; font-weight: 500; }

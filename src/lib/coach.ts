@@ -132,7 +132,7 @@ export function buildProfile(games: StoredGame[]): Profile | null {
     accSum += acc;
     ratingSum += me === 'w' ? a.rating.w : a.rating.b;
     const res = a.meta.result;
-    const result: 'w' | 'd' | 'l' = res === '1/2-1/2' ? 'd' : (res === '1-0') === (me === 'w') ? 'w' : res === '*' ? 'd' : 'l';
+    const result: 'w' | 'd' | 'l' = res !== '1-0' && res !== '0-1' ? 'd' : (res === '1-0') === (me === 'w') ? 'w' : 'l';
     trend.push({ id: g.summary.id, acc, date: a.meta.date, result });
 
     for (const p of a.plies) {

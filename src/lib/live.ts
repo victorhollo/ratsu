@@ -7,18 +7,22 @@ interface Req {
   depth: number;
   multipv: number;
   cb: (r: EngineResult, final: boolean) => void;
+  /** Called instead of the final cb when a newer request replaced this one. */
+  drop?: (partial: EngineResult | null) => void;
 }
 
 let running = false;
 let wanted: Req | null = null;
 
-export function requestLive(fen: string, depth: number, multipv: number, cb: Req['cb']) {
-  wanted = { fen, depth, multipv, cb };
+export function requestLive(fen: string, depth: number, multipv: number, cb: Req['cb'], drop?: Req['drop']) {
+  wanted?.drop?.(null);
+  wanted = { fen, depth, multipv, cb, drop };
   if (running) liveEngine().stop();
   else void loop();
 }
 
 export function cancelLive() {
+  wanted?.drop?.(null);
   wanted = null;
   if (running) liveEngine().stop();
 }
@@ -37,15 +41,25 @@ async function loop() {
       },
     });
     if (!wanted) w.cb(r, true);
+    else w.drop?.(r);
   }
   running = false;
 }
 
-/** One-shot evaluation (e.g. to check a training answer). Goes through the same queue. */
-export function evalOnce(fen: string, depth = 14, multipv = 1): Promise<EngineResult> {
+/**
+ * One-shot evaluation (e.g. to check a training answer). Goes through the same queue.
+ * Never hangs: if another request takes over, resolves with the partial result (or null if it never started).
+ */
+export function evalOnce(fen: string, depth = 14, multipv = 1): Promise<EngineResult | null> {
   return new Promise((resolve) => {
-    requestLive(fen, depth, multipv, (r, final) => {
-      if (final) resolve(r);
-    });
+    requestLive(
+      fen,
+      depth,
+      multipv,
+      (r, final) => {
+        if (final) resolve(r);
+      },
+      (r) => resolve(r && r.bestmove ? r : null),
+    );
   });
 }

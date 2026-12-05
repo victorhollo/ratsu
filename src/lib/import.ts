@@ -74,7 +74,7 @@ export async function fetchLichess(user: string, max = 40): Promise<RemoteGame[]
   for (const line of text.split('\n')) {
     if (!line.trim()) continue;
     const g = JSON.parse(line) as LichessGame;
-    if (!g.pgn || g.variant !== 'standard') continue;
+    if (!g.pgn || g.variant !== 'standard' || g.status === 'aborted' || g.status === 'noStart') continue;
     const white = g.players.white.user?.name ?? 'Anonyymi';
     const black = g.players.black.user?.name ?? 'Anonyymi';
     out.push({
@@ -91,6 +91,7 @@ export async function fetchLichess(user: string, max = 40): Promise<RemoteGame[]
 interface LichessGame {
   id: string;
   variant: string;
+  status?: string;
   speed: string;
   createdAt: number;
   lastMoveAt?: number;

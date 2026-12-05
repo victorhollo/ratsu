@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import { Board, MiniBoard, uciArrow, type BoardMove } from '../components/Board';
 import { Card, NavButtons, Progress, useArrowKeys } from '../components/ui';
@@ -141,6 +141,7 @@ function LineTrainer({ course, line }: { course: Course; line: CourseLine }) {
   const [tries, setTries] = useState(0); // wrong tries on current move
   const [flash, setFlash] = useState<{ fen: string; from: string; to: string } | null>(null);
   const [msg, setMsg] = useState<{ kind: 'ok' | 'err' | 'info'; text: string } | null>(null);
+  const counted = useRef(false); // practice completion recorded once per run
   const done = i >= steps.length;
   const fen = flash?.fen ?? (i > 0 ? steps[i - 1].fen : START);
   const moverOf = (k: number) => (k % 2 === 0 ? 'w' : 'b');
@@ -153,6 +154,7 @@ function LineTrainer({ course, line }: { course: Course; line: CourseLine }) {
     setTries(0);
     setMsg(null);
     setFlash(null);
+    counted.current = false;
   };
 
   // learn mode: mark learned at the end
@@ -164,6 +166,8 @@ function LineTrainer({ course, line }: { course: Course; line: CourseLine }) {
   useEffect(() => {
     if (mode !== 'practice') return;
     if (done) {
+      if (counted.current) return;
+      counted.current = true;
       courseProgress.set((p) => {
         const cur = p[lkey(course, line)] ?? {};
         return { ...p, [lkey(course, line)]: { ...cur, learned: true, practiced: (cur.practiced ?? 0) + 1, perfect: (cur.perfect ?? 0) + (wrong === 0 ? 1 : 0) } };

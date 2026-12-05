@@ -44,6 +44,8 @@ export function PuzzleSolver({
   const [failed, setFailed] = useState(false);
   const [hint, setHint] = useState(0);
   const [flash, setFlash] = useState<{ fen: string; from: string; to: string } | null>(null);
+  // an alternative mating move ends the puzzle on the user's own move, not the stored one
+  const [alt, setAlt] = useState<{ fen: string; from: string; to: string } | null>(null);
   const reported = useRef(false);
   const timers = useRef<number[]>([]);
   const later = (f: () => void, ms: number) => timers.current.push(window.setTimeout(f, ms));
@@ -64,7 +66,7 @@ export function PuzzleSolver({
   }, []);
 
   const n = puzzle.moves.length;
-  const fen = flash?.fen ?? fens[k];
+  const fen = flash?.fen ?? (alt && k >= n ? alt.fen : fens[k]);
   const lastUci = k > 0 ? puzzle.moves[k - 1] : null;
   const myTurn = state === 'playing' && k >= 1 && k < n && k % 2 === 1 && !flash;
 
@@ -74,6 +76,7 @@ export function PuzzleSolver({
     if (!ok && k === n - 1) ok = new Chess(m.fenAfter).isCheckmate(); // alternative mate is fine
     if (ok) {
       const nk = k + 1;
+      if (m.uci !== exp) setAlt({ fen: m.fenAfter, from: m.from, to: m.to });
       setK(nk);
       setHint(0);
       if (nk >= n) {
@@ -116,7 +119,7 @@ export function PuzzleSolver({
     step();
   };
 
-  const last = flash ? ([flash.from, flash.to] as [string, string]) : lastUci ? ([lastUci.slice(0, 2), lastUci.slice(2, 4)] as [string, string]) : null;
+  const last = flash ? ([flash.from, flash.to] as [string, string]) : alt && k >= n ? ([alt.from, alt.to] as [string, string]) : lastUci ? ([lastUci.slice(0, 2), lastUci.slice(2, 4)] as [string, string]) : null;
   const hl: Record<string, React.CSSProperties> = {};
   if (flash) hl[flash.to] = { backgroundColor: 'rgba(220,50,50,0.55)' };
   if (hint === 1 && myTurn) hl[puzzle.moves[k].slice(0, 2)] = { backgroundColor: 'rgba(90,169,230,0.6)' };

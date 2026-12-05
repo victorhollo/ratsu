@@ -15,6 +15,7 @@ import { useProfile } from '../lib/useProfile';
 import { puzzleStats } from '../lib/puzzles';
 import { playMoveSound } from '../lib/sound';
 import { Progress } from '../components/ui';
+import { GoalCoach } from './Goal';
 
 export function runPlan(a: PlanItem['action']) {
   switch (a.kind) {
@@ -52,12 +53,16 @@ export function PlanList({ plan }: { plan: PlanItem[] }) {
 
 export function Coach({ sub }: { sub?: string }) {
   const data = useProfile();
+  if (sub === 'tavoite') return <GoalCoach />;
   if (sub === 'virheet') return data ? <Drills drills={data.due.length ? data.due : []} all={data.drills.length} /> : <Spinner text="Ladataan…" />;
   if (!data) return <Spinner text="Ladataan profiilia…" />;
   const p = data.profile;
   return (
     <div className="page">
       <h1>Valmentaja</h1>
+      <button className="hub-item feature" onClick={() => navigate('valmentaja/tavoite')}>
+        <span className="t">🎯 Tavoitevalmentaja<small>Aseta Elo-tavoite ja saa oma viikko-ohjelma</small></span>
+      </button>
       <BatchImport />
       {p ? <ProfileView p={p} due={data.due.length} /> : (
         <Card title="Valmentaja tarvitsee pelejäsi">
@@ -81,7 +86,7 @@ export function Coach({ sub }: { sub?: string }) {
   );
 }
 
-function BatchImport() {
+export function BatchImport() {
   const s = useSettings();
   const index = useGameIndex();
   const batch = useBatch();

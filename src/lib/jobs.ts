@@ -123,11 +123,14 @@ export async function runBatch(items: { pgn: string; userColor?: Color; source?:
     try {
       await runAnalysis(it.pgn, depth, { userColor: it.userColor, source: it.source, url: it.url });
       batch = { ...batch, done: batch.done + 1 };
-    } catch {
-      if (batchCancel) break;
+    } catch (e) {
+      // cancelled, or the user started another analysis that took over the engine: stop the batch
+      if (batchCancel || (e instanceof DOMException && e.name === 'AbortError')) break;
     }
   }
-  job = null;
+  // don't wipe a single analysis the user started meanwhile
+  const mine = new Set(items.map((it) => gameId(it.pgn)));
+  if (job && mine.has(job.id)) job = null;
   emit();
   batch = null;
   bemit();

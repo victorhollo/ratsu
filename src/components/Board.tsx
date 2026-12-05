@@ -155,6 +155,7 @@ export function Board({
   const [sel, setSel] = useState<string | null>(null);
   const [promo, setPromo] = useState<{ from: string; to: string; color: 'w' | 'b' } | null>(null);
   const [selFen, setSelFen] = useState(fen);
+  const [jump, setJump] = useState(false);
   const [cap, setCap] = useState<{ sq: string; c: 'w' | 'b'; k: 'out' | 'in' } | null>(null);
   if (selFen !== fen) {
     // position changed: drop stale selection; fade out a captured piece while the capturer slides in
@@ -166,12 +167,20 @@ export function Board({
     const now = to ? pieceAt(fen, to) : '';
     const wasW = was !== '' && was === was.toUpperCase();
     let c: typeof cap = animate && played && to && was && now && wasW !== (now === now.toUpperCase()) ? { sq: to, c: wasW ? 'w' : 'b', k: 'out' } : null;
-    if (animate && !played) {
+    // en passant: the captured pawn is beside the target square
+    if (animate && played && from && to && !was && /p/i.test(now) && from[0] !== to[0]) {
+      const ep = to[0] + from[1];
+      const v = pieceAt(selFen, ep);
+      if (/p/i.test(v) && !pieceAt(fen, ep)) c = { sq: ep, c: v === 'P' ? 'w' : 'b', k: 'out' };
+    }
+    if (animate && !played && diffSquares(selFen, fen) <= 4) {
       // stepping back over a capture: fade the captured piece back in once the capturer has slid away
       const sq = changedColour(selFen, fen);
       if (sq) c = { sq, c: pieceAt(fen, sq) === pieceAt(fen, sq).toUpperCase() ? 'w' : 'b', k: 'in' };
     }
     setCap(c);
+    // jumping several moves at once (first/last, graph, move list): no sliding pieces all over the board
+    setJump(diffSquares(selFen, fen) > 4);
     setSelFen(fen);
     setSel(null);
     setPromo(null);
@@ -260,7 +269,7 @@ export function Board({
           arrows: boardArrows,
           arrowOptions: ARROWS,
           squareStyles,
-          animationDurationInMs: animate ? 210 : 0,
+          animationDurationInMs: animate && !jump ? 210 : 0,
           allowDragging: !!interactive,
           allowDrawingArrows: true,
           clearArrowsOnPositionChange: true,
@@ -318,7 +327,6 @@ export function Board({
   );
 }
 
-/** Piece letter on `sq` in a FEN ('' if empty). */
 /** The one square whose piece changed colour between two positions (a capture undone), if any. */
 function changedColour(a: string, b: string): string | null {
   let hit: string | null = null;
@@ -333,6 +341,13 @@ function changedColour(a: string, b: string): string | null {
   return hit;
 }
 
+function diffSquares(a: string, b: string): number {
+  let n = 0;
+  for (const f of 'abcdefgh') for (let r = 1; r <= 8; r++) if (pieceAt(a, f + r) !== pieceAt(b, f + r)) n++;
+  return n;
+}
+
+/** Piece letter on `sq` in a FEN ('' if empty). */
 function pieceAt(fen: string, sq: string): string {
   const rows = fen.split(' ')[0].split('/');
   const row = rows[8 - Number(sq[1])];

@@ -109,10 +109,17 @@ function gameOver(c: Chess): { over: string; result: string } | null {
   return null;
 }
 
+/** Position with full move history (needed for threefold-repetition detection). */
+function replay(startFen: string, moves: BoardMove[]): Chess {
+  const c = new Chess(startFen);
+  for (const m of moves) c.move({ from: m.from, to: m.to, promotion: m.promotion });
+  return c;
+}
+
 function Game({ initial, onNew }: { initial: GameState; onNew: () => void }) {
   const [g, setG] = useState(initial);
   const [view, setView] = useState<number | null>(null); // browsing history
-  const [hint, setHint] = useState<string | null>(null);
+  const [hintFor, setHint] = useState<{ fen: string; uci: string } | null>(null);
   const [thinking, setThinking] = useState(false);
   const engine = useRef<Engine | null>(null);
   const gen = useRef(0);
@@ -123,12 +130,9 @@ function Game({ initial, onNew }: { initial: GameState; onNew: () => void }) {
     return () => engine.current?.terminate();
   }, []);
 
-  const chess = useMemo(() => {
-    const c = new Chess(g.startFen);
-    for (const m of g.moves) c.move({ from: m.from, to: m.to, promotion: m.promotion });
-    return c;
-  }, [g]);
+  const chess = useMemo(() => replay(g.startFen, g.moves), [g]);
   const fen = chess.fen();
+  const hint = hintFor?.fen === fen ? hintFor.uci : null;
   const turn = chess.turn();
 
   // bot move
@@ -138,6 +142,8 @@ function Game({ initial, onNew }: { initial: GameState; onNew: () => void }) {
     setThinking(true);
     const bot = g.bot;
     const legal = chess.moves({ verbose: true });
+    const startFen = g.startFen;
+    const played = g.moves;
     (async () => {
       let uci: string | null = null;
       if (bot.random && Math.random() < bot.random) {
@@ -152,7 +158,7 @@ function Game({ initial, onNew }: { initial: GameState; onNew: () => void }) {
         if (spent < 400) await new Promise((res) => setTimeout(res, 400 - spent));
       }
       if (my !== gen.current || !uci) return;
-      const c = new Chess(fen);
+      const c = replay(startFen, played);
       const m = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || undefined });
       playMoveSound(c.inCheck() ? 'check' : m.captured ? 'capture' : 'move');
       const bm: BoardMove = { from: m.from, to: m.to, promotion: m.promotion, san: m.san, uci, fenAfter: c.fen() };
@@ -160,15 +166,14 @@ function Game({ initial, onNew }: { initial: GameState; onNew: () => void }) {
       setG((x) => ({ ...x, moves: [...x.moves, bm], ...(end ?? {}) }));
       setThinking(false);
     })();
-  }, [fen, g.over, g.user, g.bot, turn, chess]);
+  }, [fen, g.over, g.user, g.bot, turn, chess]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onMove = (m: BoardMove) => {
     setHint(null);
     setView(null);
-    const c = new Chess(fen);
-    c.move({ from: m.from, to: m.to, promotion: m.promotion });
-    const end = gameOver(c);
-    setG({ ...g, moves: [...g.moves, m], ...(end ?? {}) });
+    const moves = [...g.moves, m];
+    const end = gameOver(replay(g.startFen, moves));
+    setG({ ...g, moves, ...(end ?? {}) });
   };
 
   const undo = () => {
@@ -190,13 +195,16 @@ function Game({ initial, onNew }: { initial: GameState; onNew: () => void }) {
   };
 
   const getHint = async () => {
-    const r = await evalOnce(fen, 16);
-    if (r.bestmove) setHint(r.bestmove);
+    const at = fen;
+    const r = await evalOnce(at, 16);
+    if (r?.bestmove) setHint({ fen: at, uci: r.bestmove });
   };
 
   const resign = () => {
     if (!confirm('Luovutetaanko peli?')) return;
     gen.current++;
+    engine.current?.stop();
+    setThinking(false);
     setG({ ...g, over: 'Luovutit.', result: g.user === 'w' ? '0-1' : '1-0' });
   };
 
