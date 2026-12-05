@@ -7,6 +7,7 @@ import { EvalGraph } from '../components/EvalGraph';
 import { MoveList } from '../components/MoveList';
 import { EngineLines, useLiveEval } from '../components/EngineLines';
 import { CoachChat } from '../components/CoachChat';
+import { Insights } from '../components/Insights';
 import { Icon } from '../components/Icon';
 import { Card, ClsIcon, NavButtons, Spinner, useArrowKeys } from '../components/ui';
 import { CLS_INFO, CLS_ORDER, PHASE_FI, formatScore, type Cls, type GameAnalysis, type Phase } from '../lib/analysis';
@@ -24,7 +25,7 @@ const KEY = new Set<Cls>(['brilliant', 'great', 'miss', 'mistake', 'blunder']);
 const BEST_ARROW = 'rgba(94, 196, 80, 0.9)';
 const ENGINE_ARROW = 'rgba(10, 132, 255, 0.8)';
 
-type Tab = 'summary' | 'moves' | 'ai';
+type Tab = 'summary' | 'moves' | 'insights' | 'ai';
 
 interface Vari {
   base: number;
@@ -79,7 +80,7 @@ function ReviewView({ g }: { g: StoredGame }) {
   const [engineOn, setEngineOn] = useState(false);
   const [tab, setTabRaw] = useState<Tab>('summary');
   // panels stay mounted after the first visit: switching tabs (e.g. tapping a key moment) is just a visibility toggle
-  const [seen, setSeen] = useState<Record<Tab, boolean>>({ summary: true, moves: false, ai: false });
+  const [seen, setSeen] = useState<Record<Tab, boolean>>({ summary: true, moves: false, insights: false, ai: false });
   const setTab = useCallback((t: Tab | ((t: Tab) => Tab)) => {
     setTabRaw((cur) => {
       const nt = typeof t === 'function' ? t(cur) : t;
@@ -219,7 +220,7 @@ function ReviewView({ g }: { g: StoredGame }) {
   );
 
   return (
-    <div className="analysis-layout">
+    <div className="analysis-layout tall">
       <div className="board-col">
         {player(top)}
         <div className="board-row">
@@ -247,6 +248,7 @@ function ReviewView({ g }: { g: StoredGame }) {
         <div className="tabs" role="tablist">
           <button className={tab === 'summary' ? 'on' : ''} onClick={() => setTab('summary')}>Katsaus</button>
           <button className={tab === 'moves' ? 'on' : ''} onClick={() => setTab('moves')}>Siirrot</button>
+          <button className={tab === 'insights' ? 'on' : ''} onClick={() => setTab('insights')}>Oivallukset</button>
           <button className={tab === 'ai' ? 'on' : ''} onClick={() => setTab('ai')}>Valmentaja</button>
         </div>
 
@@ -351,6 +353,12 @@ function ReviewView({ g }: { g: StoredGame }) {
             <Card>
               <MoveList moves={moves} ply={listPly} onSelect={go} startColor={startTurn} startNumber={startNum} />
             </Card>
+          </div>
+        )}
+
+        {seen.insights && (
+          <div className="tabpane" hidden={tab !== 'insights'}>
+            <Insights a={a} id={g.summary.id} me={me} ply={tab === 'insights' ? sidePly : -1} onSelect={go} />
           </div>
         )}
 

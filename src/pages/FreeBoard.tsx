@@ -62,7 +62,7 @@ export function FreeBoard({ initialFen }: { initialFen?: string }) {
   const turn = fen.split(' ')[1];
 
   return (
-    <div className="analysis-layout">
+    <div className="analysis-layout compact">
       <div className="board-col">
         <div className="board-row">
           <EvalBar score={live?.lines[0]?.score} orientation={flip ? 'black' : 'white'} />
@@ -90,6 +90,7 @@ export function FreeBoard({ initialFen }: { initialFen?: string }) {
           </Card>
         )}
         <Card title="Asema">
+          <div className="col">
           <div className="row">
             <input value={fenInput} onChange={(e) => setFenInput(e.target.value)} placeholder="Liitä FEN" className="grow" />
             <button className="btn" onClick={loadFen} disabled={!fenInput.trim()}>Lataa</button>
@@ -98,6 +99,7 @@ export function FreeBoard({ initialFen }: { initialFen?: string }) {
             <button className="btn small" onClick={() => { setStartFen(START); setMoves([]); setIdx(0); }}>Alkuasema</button>
             <button className="btn small" onClick={() => navigator.clipboard?.writeText(fen)}>Kopioi FEN</button>
             <button className="btn small" onClick={() => navigate(`pelaa?fen=${encodeURIComponent(fen)}`)}>Pelaa tästä botteja vastaan</button>
+          </div>
           </div>
           <p className="muted small mono">{fen}</p>
         </Card>

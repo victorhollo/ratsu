@@ -5,7 +5,7 @@ import { ClsIcon } from './ClsIcon';
 const MARK = new Set<Cls>(['blunder', 'mistake', 'miss', 'brilliant', 'great']);
 
 /** Monotone cubic interpolation (Fritsch–Carlson) → smooth path without overshoot. */
-function monotonePath(pts: [number, number][]): string {
+export function monotonePath(pts: [number, number][]): string {
   const n = pts.length;
   if (n < 2) return '';
   const dx: number[] = [];
