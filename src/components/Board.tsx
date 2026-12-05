@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties, type JSX } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties, type JSX } from 'react';
 import { Chessboard } from 'react-chessboard';
 import { Chess, type Square } from 'chess.js';
 import { CLS_INFO, type Cls } from '../lib/analysis';
@@ -49,17 +49,69 @@ export const BOARD_THEMES: Record<string, { label: string; light: string; dark: 
 
 export const pieceUrl = (set: string, p: string) => `${import.meta.env.BASE_URL}pieces/${set}/${p}.svg`;
 const PIECE_KEYS = ['wP', 'wN', 'wB', 'wR', 'wQ', 'wK', 'bP', 'bN', 'bB', 'bR', 'bQ', 'bK'];
+
+// Pieces are inlined as SVG markup once loaded: an <img> that changes src (every move
+// lands a "new" piece on its square) can flash blank for a frame, especially on iOS.
+const svgSets = new Map<string, Record<string, string>>();
+const loading = new Map<string, Promise<void>>();
+const svgSubs = new Set<() => void>();
+function loadSet(set: string) {
+  if (svgSets.has(set)) return Promise.resolve();
+  let pr = loading.get(set);
+  if (!pr) {
+    pr = Promise.all(
+      PIECE_KEYS.map(async (k) => {
+        const txt = await (await fetch(pieceUrl(set, k))).text();
+        const pre = `${set}-${k}-`;
+        // make ids unique per piece so defs (filters, gradients) don't collide on the page
+        return [
+          k,
+          txt
+            .replace(/<\?xml[^>]*>/, '')
+            .replace(/\sid="([^"]+)"/g, ` id="${pre}$1"`)
+            .replace(/url\(#([^)]+)\)/g, `url(#${pre}$1)`)
+            .replace(/href="#([^"]+)"/g, `href="#${pre}$1"`),
+        ] as const;
+      }),
+    )
+      .then((entries) => {
+        svgSets.set(set, Object.fromEntries(entries));
+        svgSubs.forEach((f) => f());
+      })
+      .catch(() => {
+        loading.delete(set);
+      });
+    loading.set(set, pr);
+  }
+  return pr;
+}
+function useSvgSet(set: string) {
+  const [, force] = useState(0);
+  useEffect(() => {
+    const f = () => force((n) => n + 1);
+    svgSubs.add(f);
+    loadSet(set);
+    return () => {
+      svgSubs.delete(f);
+    };
+  }, [set]);
+  return svgSets.get(set);
+}
+
 const pieceCache = new Map<string, Record<string, () => JSX.Element>>();
-function piecesFor(set: string) {
-  let r = pieceCache.get(set);
+function piecesFor(set: string, svgs?: Record<string, string>) {
+  const ck = set + (svgs ? ':svg' : ':img');
+  let r = pieceCache.get(ck);
   if (!r) {
     r = Object.fromEntries(
       PIECE_KEYS.map((k) => [
         k,
-        () => <img src={pieceUrl(set, k)} alt="" draggable={false} style={{ width: '100%', height: '100%', display: 'block' }} />,
+        svgs
+          ? () => <span className="pc" dangerouslySetInnerHTML={{ __html: svgs[k] }} />
+          : () => <img src={pieceUrl(set, k)} alt="" draggable={false} className="pc" />,
       ]),
     );
-    pieceCache.set(set, r);
+    pieceCache.set(ck, r);
   }
   return r;
 }
@@ -96,15 +148,24 @@ export function Board({
 }: Props) {
   const { pieceSet, boardTheme } = useSettings();
   const theme = BOARD_THEMES[boardTheme] ?? BOARD_THEMES.sini;
+  const svgs = useSvgSet(pieceSet);
   const [sel, setSel] = useState<string | null>(null);
   const [promo, setPromo] = useState<{ from: string; to: string; color: 'w' | 'b' } | null>(null);
   const [selFen, setSelFen] = useState(fen);
+  const [capSq, setCapSq] = useState<string | null>(null);
   if (selFen !== fen) {
-    // position changed: drop stale selection
+    // position changed: drop stale selection; fade out a captured piece while the capturer slides in
+    const to = lastMove?.[1];
+    setCapSq(animate && to && pieceAt(selFen, to) && pieceAt(selFen, to) !== pieceAt(fen, to) ? to : null);
     setSelFen(fen);
     setSel(null);
     setPromo(null);
   }
+  useEffect(() => {
+    if (!capSq) return;
+    const t = setTimeout(() => setCapSq(null), 260);
+    return () => clearTimeout(t);
+  }, [capSq, fen]);
 
   const chess = useMemo(() => {
     try {
@@ -180,11 +241,11 @@ export function Board({
           id: 'ratsu',
           position: fen,
           boardOrientation: orientation,
-          pieces: piecesFor(pieceSet),
+          pieces: piecesFor(pieceSet, svgs),
           arrows: boardArrows,
           arrowOptions: ARROWS,
           squareStyles,
-          animationDurationInMs: animate ? 170 : 0,
+          animationDurationInMs: animate ? 210 : 0,
           allowDragging: !!interactive,
           allowDrawingArrows: true,
           clearArrowsOnPositionChange: true,
@@ -211,9 +272,10 @@ export function Board({
           },
           squareRenderer: ({ square, children }) => (
             <div
+              className={capSq === square ? 'capturing' : undefined}
               style={{
                 width: '100%', height: '100%', position: 'relative', ...squareStyles[square],
-                ...(badge?.square === square ? { zIndex: 20 } : null),
+                ...(badge?.square === square ? { zIndex: 5 } : null),
               }}
             >
               {children}
@@ -239,6 +301,20 @@ export function Board({
       )}
     </div>
   );
+}
+
+/** Piece letter on `sq` in a FEN ('' if empty). */
+function pieceAt(fen: string, sq: string): string {
+  const rows = fen.split(' ')[0].split('/');
+  const row = rows[8 - Number(sq[1])];
+  if (!row) return '';
+  let f = 0;
+  for (const ch of row) {
+    if (/\d/.test(ch)) f += Number(ch);
+    else if (f++ === sq.charCodeAt(0) - 97) return ch;
+    if (f > sq.charCodeAt(0) - 97) return '';
+  }
+  return '';
 }
 
 /** Convert a UCI move to an arrow. */
