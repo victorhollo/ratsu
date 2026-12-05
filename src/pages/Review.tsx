@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { ARROW_RGBA, baseArrows, cachedExplanation, explainMove, type Explanation } from '../lib/explain';
 import { Chess } from 'chess.js';
 import { Board, uciArrow, type BoardMove } from '../components/Board';
@@ -77,7 +77,16 @@ function ReviewView({ g }: { g: StoredGame }) {
   const [vari, setVari] = useState<Vari | null>(null);
   const [flip, setFlip] = useState(me === 'b');
   const [engineOn, setEngineOn] = useState(false);
-  const [tab, setTab] = useState<Tab>('summary');
+  const [tab, setTabRaw] = useState<Tab>('summary');
+  // panels stay mounted after the first visit: switching tabs (e.g. tapping a key moment) is just a visibility toggle
+  const [seen, setSeen] = useState<Record<Tab, boolean>>({ summary: true, moves: false, ai: false });
+  const setTab = useCallback((t: Tab | ((t: Tab) => Tab)) => {
+    setTabRaw((cur) => {
+      const nt = typeof t === 'function' ? t(cur) : t;
+      setSeen((s) => (s[nt] ? s : { ...s, [nt]: true }));
+      return nt;
+    });
+  }, []);
 
   const settings = useSettings();
   // explanations cost API quota: only fetch when the user taps "Selitä" for this move (cached ones show for free)
@@ -107,14 +116,20 @@ function ReviewView({ g }: { g: StoredGame }) {
   const stored = !vari ? a.positions[ply]?.lines[0]?.s : undefined;
   const evalScore: Score | undefined = live?.lines[0]?.score ?? stored;
 
-  const go = (k: number) => {
-    setVari(null);
-    setPly(Math.max(0, Math.min(n, k)));
-  };
-  const goMove = (k: number) => {
-    go(k);
-    setTab('moves');
-  };
+  const go = useCallback(
+    (k: number) => {
+      setVari(null);
+      setPly(Math.max(0, Math.min(n, k)));
+    },
+    [n],
+  );
+  const goMove = useCallback(
+    (k: number) => {
+      go(k);
+      setTab('moves');
+    },
+    [go, setTab],
+  );
   const prev = () => {
     if (vari) {
       if (vari.idx > 1) setVari({ ...vari, idx: vari.idx - 1 });
@@ -187,6 +202,9 @@ function ReviewView({ g }: { g: StoredGame }) {
   const startTurn = a.startFen.split(' ')[1] as 'w' | 'b';
   const startNum = +a.startFen.split(' ')[5] || 1;
   const curPly = vari ? vari.base : ply;
+  // the board updates first; the graph and move list follow in a lower-priority render
+  const sidePly = useDeferredValue(curPly);
+  const listPly = useDeferredValue(vari ? -1 : ply);
 
   const engineCard = (
     <Card>
@@ -222,7 +240,7 @@ function ReviewView({ g }: { g: StoredGame }) {
             <Icon name="flip" />
           </button>
         </NavButtons>
-        {tab !== 'summary' && <EvalGraph a={a} ply={curPly} onSelect={go} compact />}
+        {tab !== 'summary' && <EvalGraph a={a} ply={sidePly} onSelect={go} compact />}
       </div>
 
       <div className="side-col">
@@ -232,19 +250,12 @@ function ReviewView({ g }: { g: StoredGame }) {
           <button className={tab === 'ai' ? 'on' : ''} onClick={() => setTab('ai')}>Valmentaja</button>
         </div>
 
-        {tab === 'summary' && (
-          <Summary
-            a={a}
-            me={me}
-            ply={curPly}
-            onGraph={go}
-            onMoment={goMove}
-            onStart={() => goMove(Math.max(1, ply))}
-          />
-        )}
+        <div className="tabpane" hidden={tab !== 'summary'}>
+          <Summary a={a} me={me} ply={tab === 'summary' ? sidePly : -1} onGraph={go} onMoment={goMove} />
+        </div>
 
-        {tab === 'moves' && (
-          <>
+        {seen.moves && (
+          <div className="tabpane" hidden={tab !== 'moves'}>
             {vari ? (
               <Card title="Oma muunnelma" actions={<button className="btn small" onClick={() => go(vari.base)}>Palaa peliin</button>}>
                 <p className="vari-line">
@@ -338,13 +349,13 @@ function ReviewView({ g }: { g: StoredGame }) {
             )}
             {engineCard}
             <Card>
-              <MoveList moves={moves} ply={vari ? -1 : ply} onSelect={go} startColor={startTurn} startNumber={startNum} />
+              <MoveList moves={moves} ply={listPly} onSelect={go} startColor={startTurn} startNumber={startNum} />
             </Card>
-          </>
+          </div>
         )}
 
-        {tab === 'ai' && (
-          <Card>
+        {seen.ai && (
+          <Card className={tab === 'ai' ? undefined : 'hidden'}>
             <CoachChat
               context={() => gameContext(a, me, vari ? undefined : ply)}
               resetKey={g.summary.id}
@@ -362,16 +373,16 @@ function ReviewView({ g }: { g: StoredGame }) {
   );
 }
 
-function Summary({
-  a, me, ply, onGraph, onMoment, onStart,
+const Summary = memo(function Summary({
+  a, me, ply, onGraph, onMoment,
 }: {
   a: GameAnalysis;
   me?: 'w' | 'b';
   ply: number;
   onGraph: (k: number) => void;
   onMoment: (k: number) => void;
-  onStart: () => void;
 }) {
+  const onStart = () => onMoment(Math.max(1, ply));
   const cid = a.opening ? courseForOpening(a.opening.name) : undefined;
   const moments = a.plies.filter((x) => KEY.has(x.cls) && (!me || x.color === me || x.cls === 'blunder' || x.cls === 'brilliant')).slice(0, 10);
   const side = (c: 'w' | 'b') => (
@@ -475,7 +486,7 @@ function Summary({
       </Card>
     </>
   );
-}
+});
 
 function PhaseIc({ acc }: { acc?: number }) {
   if (acc === undefined) return <span className="muted">–</span>;

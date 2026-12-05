@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CLS_INFO, formatScore, winPctWhite, type Cls, type GameAnalysis } from '../lib/analysis';
 import { ClsIcon } from './ClsIcon';
 
@@ -29,7 +29,7 @@ function monotonePath(pts: [number, number][]): string {
 }
 
 /** Advantage chart: white area = White is better, dark = Black. Click or drag to jump to a move. */
-export function EvalGraph({
+export const EvalGraph = memo(function EvalGraph({
   a, ply, onSelect, compact = false,
 }: { a: GameAnalysis; ply: number; onSelect: (ply: number) => void; compact?: boolean }) {
   const wrap = useRef<HTMLDivElement>(null);
@@ -139,4 +139,4 @@ export function EvalGraph({
       )}
     </div>
   );
-}
+});

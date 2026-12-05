@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties, type JSX } from 'react';
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type JSX } from 'react';
 import { Chessboard } from 'react-chessboard';
 import { Chess, type Square } from 'chess.js';
 import { CLS_INFO, type Cls } from '../lib/analysis';
@@ -99,6 +99,14 @@ function useSvgSet(set: string) {
   return svgSets.get(set);
 }
 
+/** Inline SVG piece with ids unique to this element (duplicate ids make Safari blank gradient fills).
+ * The id is per component instance, so the markup is stable and only parsed once – not on every move. */
+function SvgPiece({ svg }: { svg: string }) {
+  const uid = 'p' + useId().replace(/[^a-zA-Z0-9]/g, '') + '-';
+  const html = useMemo(() => ({ __html: svg.replaceAll('__PID__', uid) }), [svg, uid]);
+  return <span className="pc" dangerouslySetInnerHTML={html} />;
+}
+
 const pieceCache = new Map<string, Record<string, (p?: { square?: string }) => JSX.Element>>();
 function piecesFor(set: string, svgs?: Record<string, string>) {
   const ck = set + (svgs ? ':svg' : ':img');
@@ -108,9 +116,7 @@ function piecesFor(set: string, svgs?: Record<string, string>) {
       PIECE_KEYS.map((k) => [
         k,
         svgs
-          ? (p?: { square?: string }) => (
-              <span className="pc" dangerouslySetInnerHTML={{ __html: svgs[k].replaceAll('__PID__', `${set}-${k}-${p?.square ?? 'x'}-`) }} />
-            )
+          ? () => <SvgPiece svg={svgs[k]} />
           : () => <img src={pieceUrl(set, k)} alt="" draggable={false} className="pc" />,
       ]),
     );
@@ -146,7 +152,24 @@ const notation = (color: string): CSSProperties => ({
   fontFamily: 'var(--font-text)',
 });
 
-export function Board({
+const same = (x: unknown, y: unknown) => x === y || JSON.stringify(x) === JSON.stringify(y);
+const BoardMemo = memo(BoardImpl, (a, b) =>
+  (Object.keys({ ...a, ...b }) as (keyof Props)[]).every((k) =>
+    k === 'lastMove' || k === 'arrows' || k === 'badge' || k === 'highlights' ? same(a[k], b[k]) : a[k] === b[k],
+  ),
+);
+
+/** Skips re-rendering the (expensive) board when the parent re-renders with equal props, e.g. on every live-engine update. */
+export function Board(p: Props) {
+  const cbRef = useRef(p.onMove);
+  useLayoutEffect(() => {
+    cbRef.current = p.onMove;
+  });
+  const onMove = useCallback((m: BoardMove) => cbRef.current?.(m), []);
+  return <BoardMemo {...p} onMove={p.onMove ? onMove : undefined} />;
+}
+
+function BoardImpl({
   fen, orientation = 'white', interactive = false, onMove, lastMove, arrows, badge, highlights, animate = true,
 }: Props) {
   const { pieceSet, boardTheme } = useSettings();
@@ -178,9 +201,11 @@ export function Board({
       const sq = changedColour(selFen, fen);
       if (sq) c = { sq, c: pieceAt(fen, sq) === pieceAt(fen, sq).toUpperCase() ? 'w' : 'b', k: 'in' };
     }
-    setCap(c);
-    // jumping several moves at once (first/last, graph, move list): no sliding pieces all over the board
-    setJump(diffSquares(selFen, fen) > 4);
+    // jumping several moves at once (first/last, graph, move list, key moments): no sliding pieces,
+    // only a single move forwards or back animates
+    const isJump = diffSquares(selFen, fen) > 4 || !oneMoveApart(selFen, fen);
+    setCap(isJump ? null : c);
+    setJump(isJump);
     setSelFen(fen);
     setSel(null);
     setPromo(null);
@@ -341,10 +366,30 @@ function changedColour(a: string, b: string): string | null {
   return hit;
 }
 
+/** 64-char board string ('.' = empty) from a FEN's placement field. */
+function expand(fen: string): string {
+  return fen.split(' ')[0].replace(/\//g, '').replace(/\d/g, (d) => '.'.repeat(+d));
+}
+
 function diffSquares(a: string, b: string): number {
+  const x = expand(a);
+  const y = expand(b);
   let n = 0;
-  for (const f of 'abcdefgh') for (let r = 1; r <= 8; r++) if (pieceAt(a, f + r) !== pieceAt(b, f + r)) n++;
+  for (let i = 0; i < 64; i++) if (x[i] !== y[i]) n++;
   return n;
+}
+
+/** True if `b` is reached from `a` by one legal move (or `a` from `b`, i.e. a step back). */
+function oneMoveApart(a: string, b: string): boolean {
+  const test = (from: string, to: string) => {
+    try {
+      const target = to.split(' ')[0];
+      return new Chess(from).moves({ verbose: true }).some((m) => m.after.split(' ')[0] === target);
+    } catch {
+      return false;
+    }
+  };
+  return test(a, b) || test(b, a);
 }
 
 /** Piece letter on `sq` in a FEN ('' if empty). */

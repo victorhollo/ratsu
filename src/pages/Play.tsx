@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import { Board, uciArrow, type BoardMove } from '../components/Board';
 import { MoveList } from '../components/MoveList';
@@ -119,6 +119,8 @@ function replay(startFen: string, moves: BoardMove[]): Chess {
 function Game({ initial, onNew }: { initial: GameState; onNew: () => void }) {
   const [g, setG] = useState(initial);
   const [view, setView] = useState<number | null>(null); // browsing history
+  const nMoves = g.moves.length;
+  const selectView = useCallback((k: number) => setView(k === nMoves ? null : k), [nMoves]);
   const [hintFor, setHint] = useState<{ fen: string; uci: string } | null>(null);
   const [thinking, setThinking] = useState(false);
   const engine = useRef<Engine | null>(null);
@@ -281,7 +283,7 @@ function Game({ initial, onNew }: { initial: GameState; onNew: () => void }) {
             <MoveList
               moves={g.moves}
               ply={view ?? g.moves.length}
-              onSelect={(k) => setView(k === g.moves.length ? null : k)}
+              onSelect={selectView}
               startColor={startTurn}
               startNumber={+g.startFen.split(' ')[5] || 1}
             />
