@@ -1,6 +1,6 @@
 import { clear, createStore, del, get, set } from 'idb-keyval';
 import { useSyncExternalStore } from 'react';
-import type { GameAnalysis } from './analysis';
+import { ANALYSIS_VERSION, reclassify, type GameAnalysis } from './analysis';
 import type { Color } from './chessutil';
 
 // ---------------------------------------------------------------- settings (localStorage)
@@ -162,7 +162,17 @@ export async function saveGame(g: StoredGame) {
 }
 
 export async function loadGame(id: string): Promise<StoredGame | undefined> {
-  return get<StoredGame>('game:' + id, store);
+  const g = await get<StoredGame>('game:' + id, store);
+  if (g && (g.analysis.version ?? 1) < ANALYSIS_VERSION) {
+    try {
+      g.analysis = await reclassify(g.pgn, g.analysis);
+      g.summary = { ...g.summary, accW: g.analysis.accuracy.w, accB: g.analysis.accuracy.b };
+      await set('game:' + id, g, store);
+    } catch {
+      /* keep the old classification */
+    }
+  }
+  return g;
 }
 
 export async function deleteGame(id: string) {

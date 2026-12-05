@@ -78,7 +78,7 @@ export interface GameMeta {
 }
 
 export interface GameAnalysis {
-  version: 1;
+  version: number;
   depth: number;
   meta: GameMeta;
   startFen: string;
@@ -311,6 +311,15 @@ export async function analyzeGame(
   return buildAnalysis(g, positions, depth);
 }
 
+/** Bump when move classification changes: stored games are re-classified from their saved evals. */
+export const ANALYSIS_VERSION = 2;
+
+/** Re-run classification on a stored analysis (no engine work: the saved evals are reused). */
+export async function reclassify(pgn: string, a: GameAnalysis): Promise<GameAnalysis> {
+  await loadOpenings();
+  return buildAnalysis(parsePgn(pgn), a.positions, a.depth);
+}
+
 export function buildAnalysis(g: ParsedGame, positions: PositionEval[], depth: number): GameAnalysis {
   const plies: PlyAnalysis[] = [];
   const wpsWhite = positions.map((p) => winPctWhite(normScore(p)));
@@ -353,13 +362,17 @@ export function buildAnalysis(g: ParsedGame, positions: PositionEval[], depth: n
       else if (loss < 20) cls = 'mistake';
       else cls = 'blunder';
 
-      // Miss: opponent just erred, we had a big chance and let it slip (but didn't collapse)
+      // Miss: the opponent just handed us a chance and we gave it back. It is a miss (not a
+      // mistake/blunder) as long as we didn't end up clearly worse than before their error.
       const prev = plies[i - 1];
-      if (
-        (cls === 'inaccuracy' || cls === 'mistake' || cls === 'blunder') && loss >= 10 &&
-        prev && (prev.cls === 'mistake' || prev.cls === 'blunder' || prev.cls === 'miss') &&
-        wpBefore >= 65 && wpAfter >= 35
-      ) cls = 'miss';
+      if (loss >= 10 && prev && i >= 1) {
+        const wpBeforeGift = winPct(normScore(positions[i - 1]), me);
+        const gift = wpBefore - wpBeforeGift;
+        if (
+          (gift >= 10 && wpAfter >= wpBeforeGift - 8) ||
+          ((prev.cls === 'mistake' || prev.cls === 'blunder' || prev.cls === 'miss') && wpBefore >= 65 && wpAfter >= 35)
+        ) cls = 'miss';
+      }
 
       if (cls === 'best' || cls === 'excellent') {
         const afterPv = after.lines[0]?.pv ?? [];
@@ -415,7 +428,7 @@ export function buildAnalysis(g: ParsedGame, positions: PositionEval[], depth: n
     b: estimateRating(accuracy.b, counts.b.blunder ?? 0, counts.b.mistake ?? 0),
   };
   return {
-    version: 1, depth, meta: g.meta, startFen: g.startFen, positions, plies, accuracy, rating, counts, phaseAcc,
+    version: ANALYSIS_VERSION, depth, meta: g.meta, startFen: g.startFen, positions, plies, accuracy, rating, counts, phaseAcc,
     opening: openingName ? { eco: openingName.eco, name: fiOpeningName(openingName.name) } : undefined,
   };
 }
