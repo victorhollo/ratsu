@@ -11,6 +11,12 @@ export const AI_MODELS = [
   { id: 'claude-haiku-5-5', name: 'Claude Haiku 5.5', desc: 'Nopein ja halvin', price: '$0.10 / $0.50', fallbacks: false },
 ] as const;
 
+export const GROQ_MODELS = [
+  { id: 'openai/gpt-oss-120b', name: 'GPT-OSS 120B', desc: 'Paras ilmainen vaihtoehto, päättelee ennen vastausta' },
+  { id: 'llama-3.3-70b-versatile', name: 'Llama 3.3 70B', desc: 'Nopea, väljemmät käyttörajat' },
+  { id: 'openai/gpt-oss-20b', name: 'GPT-OSS 20B', desc: 'Nopein, kevyempi laatu' },
+] as const;
+
 export interface ChatMsg {
   role: 'user' | 'assistant';
   content: string;
@@ -134,4 +140,89 @@ export async function askCoach(opts: {
     }
     throw e;
   }
+}
+
+/** Groq (free tier, OpenAI-compatible) – streamed straight from the browser. */
+export async function askGroq(opts: {
+  apiKey: string;
+  model: string;
+  effort: 'low' | 'medium';
+  context: string;
+  messages: ChatMsg[];
+  onText: (delta: string) => void;
+  signal?: AbortSignal;
+}): Promise<string> {
+  if (!opts.apiKey) throw new CoachError('Lisää ilmainen Groq-avain asetuksiin, niin AI-valmentaja on käytössä.');
+  const model = GROQ_MODELS.find((m) => m.id === opts.model)?.id ?? GROQ_MODELS[0].id;
+  const oss = model.startsWith('openai/');
+  let res: Response;
+  try {
+    res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${opts.apiKey}` },
+      signal: opts.signal,
+      body: JSON.stringify({
+        model,
+        stream: true,
+        max_completion_tokens: 4096,
+        messages: [{ role: 'system', content: `${SYSTEM_BASE}\n\n${opts.context}` }, ...opts.messages],
+        ...(oss ? { reasoning_effort: opts.effort, include_reasoning: false } : { temperature: 0.4 }),
+      }),
+    });
+  } catch (e) {
+    if ((e as Error).name === 'AbortError') throw new CoachError('Keskeytetty.');
+    throw new CoachError('Yhteys Groqin palvelimeen epäonnistui. Tarkista verkkoyhteys.');
+  }
+  if (!res.ok) {
+    const body = await res.text().catch(() => '');
+    let msg = body;
+    try {
+      msg = JSON.parse(body).error?.message ?? body;
+    } catch { /* not json */ }
+    if (res.status === 401) throw new CoachError('Groq-avain ei kelpaa. Tarkista avain asetuksista.');
+    if (res.status === 429)
+      throw new CoachError(/tokens per (day|minute)|TPD|TPM/i.test(msg) && /request too large|too large/i.test(msg)
+        ? 'Kysymys ja peli ovat liian pitkiä tämän mallin ilmaiselle rajalle. Kokeile Llama 3.3 -mallia asetuksista.'
+        : 'Ilmaisen tason käyttöraja tuli vastaan. Odota hetki (tai huomiseen) tai vaihda mallia asetuksista.');
+    if (res.status === 413) throw new CoachError('Kysymys ja peli ovat liian pitkiä tälle mallille. Kokeile toista mallia asetuksista.');
+    throw new CoachError(`Virhe AI-palvelussa (${res.status}): ${msg.slice(0, 200)}`);
+  }
+  const reader = res.body!.getReader();
+  const dec = new TextDecoder();
+  let buf = '';
+  let text = '';
+  let finish = '';
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const lines = buf.split('\n');
+      buf = lines.pop()!;
+      for (const line of lines) {
+        const d = line.trim();
+        if (!d.startsWith('data:')) continue;
+        const payload = d.slice(5).trim();
+        if (payload === '[DONE]') continue;
+        try {
+          const j = JSON.parse(payload);
+          if (j.error) throw new CoachError(`Virhe AI-palvelussa: ${j.error.message ?? ''}`);
+          const ch = j.choices?.[0];
+          const delta: string = ch?.delta?.content ?? '';
+          if (delta) {
+            text += delta;
+            opts.onText(delta);
+          }
+          if (ch?.finish_reason) finish = ch.finish_reason;
+        } catch (e) {
+          if (e instanceof CoachError) throw e;
+        }
+      }
+    }
+  } catch (e) {
+    if (e instanceof CoachError) throw e;
+    if ((e as Error).name === 'AbortError') throw new CoachError('Keskeytetty.');
+    throw e;
+  }
+  return finish === 'length' ? text + '\n\n(Vastaus katkesi pituusrajaan.)' : text;
 }

@@ -1,18 +1,22 @@
 import { useState } from 'react';
 import { BOARD_THEMES, PIECE_SETS, pieceUrl } from '../components/Board';
 import { Card } from '../components/ui';
-import { AI_MODELS } from '../lib/ai';
+import { AI_MODELS, GROQ_MODELS } from '../lib/ai';
 import { clearAllGames, saveSettings, useSettings } from '../lib/storage';
 import { DEPTHS } from './Analyze';
 
 export function Settings() {
   const s = useSettings();
-  const [key, setKey] = useState(s.apiKey);
+  const groq = s.aiProvider === 'groq';
+  const curKey = groq ? s.groqKey : s.apiKey;
+  const [keys, setKeys] = useState({ groq: s.groqKey, anthropic: s.apiKey });
+  const key = groq ? keys.groq : keys.anthropic;
+  const setKey = (v: string) => setKeys((k) => ({ ...k, [groq ? 'groq' : 'anthropic']: v }));
   const [show, setShow] = useState(false);
   const [saved, setSaved] = useState(false);
 
   const saveKey = () => {
-    saveSettings({ apiKey: key.trim() });
+    saveSettings(groq ? { groqKey: key.trim() } : { apiKey: key.trim() });
     setSaved(true);
     setTimeout(() => setSaved(false), 1500);
   };
@@ -89,14 +93,31 @@ export function Settings() {
 
       <Card title="AI-valmentaja (valinnainen)">
         <p className="small">
-          Sääntöpohjainen valmentaja, analyysi, tehtävät ja avauskurssit toimivat ilmaiseksi ilman avainta. Jos haluat keskustella
-          pelistäsi tekoälyvalmentajan kanssa, lisää oma{' '}
-          <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer">Anthropic API -avain</a>. Maksat
-          vain käyttämästäsi määrästä, tyypillisesti senttejä kysymykseltä.
+          Sääntöpohjainen valmentaja, analyysi, tehtävät ja avauskurssit toimivat ilman avainta. Tekoälyvalmentajan kanssa voit
+          keskustella peleistäsi, kun lisäät avaimen.
         </p>
+        <div className="seg">
+          <button className={groq ? 'on' : ''} onClick={() => saveSettings({ aiProvider: 'groq' })}>Groq · ilmainen</button>
+          <button className={!groq ? 'on' : ''} onClick={() => saveSettings({ aiProvider: 'anthropic' })}>Claude · maksullinen</button>
+        </div>
+        {groq ? (
+          <ol className="small steps">
+            <li>
+              Avaa <a href="https://console.groq.com/keys" target="_blank" rel="noreferrer">console.groq.com/keys</a> ja kirjaudu
+              (esim. Google-tilillä). Luottokorttia ei tarvita.
+            </li>
+            <li>Paina <strong>Create API Key</strong>, anna sille nimi (esim. Ratsu) ja kopioi avain.</li>
+            <li>Liitä avain alle ja paina Tallenna.</li>
+          </ol>
+        ) : (
+          <p className="small">
+            Lisää oma{' '}
+            <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer">Anthropic API -avain</a>. Maksat
+            vain käytöstä, tyypillisesti senttejä kysymykseltä. Paras valmennuslaatu.
+          </p>
+        )}
         <p className="muted small">
-          Avain tallennetaan vain tämän selaimen paikalliseen muistiin ja lähetetään ainoastaan Anthropicille. Älä käytä sovellusta
-          jaetulla koneella, jos avain on tallennettuna.
+          Avain tallennetaan vain tämän selaimen paikalliseen muistiin ja lähetetään ainoastaan {groq ? 'Groqille' : 'Anthropicille'}.
         </p>
         <div className="row">
           <input
@@ -104,32 +125,45 @@ export function Settings() {
             type={show ? 'text' : 'password'}
             value={key}
             onChange={(e) => setKey(e.target.value)}
-            placeholder="sk-ant-..."
+            placeholder={groq ? 'gsk_...' : 'sk-ant-...'}
             autoComplete="off"
           />
           <button className="btn small ghost" onClick={() => setShow(!show)}>{show ? 'Piilota' : 'Näytä'}</button>
-          <button className="btn small primary" onClick={saveKey} disabled={key.trim() === s.apiKey}>Tallenna</button>
+          <button className="btn small primary" onClick={saveKey} disabled={key.trim() === curKey}>Tallenna</button>
         </div>
         {saved && <p className="ok-text small">Tallennettu.</p>}
-        {s.apiKey && (
-          <button className="btn small ghost" onClick={() => { setKey(''); saveSettings({ apiKey: '' }); }}>Poista avain</button>
+        {curKey && (
+          <button className="btn small ghost" onClick={() => { setKey(''); saveSettings(groq ? { groqKey: '' } : { apiKey: '' }); }}>Poista avain</button>
         )}
 
         <h3 className="sec-h">Malli</h3>
         <div className="model-list">
-          {AI_MODELS.map((m) => (
-            <label key={m.id} className={`model ${s.model === m.id ? 'on' : ''}`}>
-              <input type="radio" name="model" checked={s.model === m.id} onChange={() => saveSettings({ model: m.id })} />
-              <span className="grow">
-                <strong>{m.name}</strong>
-                <span className="muted small block">{m.desc}</span>
-              </span>
-              <span className="muted small">{m.price} / milj. tok.</span>
-            </label>
-          ))}
+          {groq
+            ? GROQ_MODELS.map((m) => (
+                <label key={m.id} className={`model ${s.groqModel === m.id ? 'on' : ''}`}>
+                  <input type="radio" name="gmodel" checked={s.groqModel === m.id} onChange={() => saveSettings({ groqModel: m.id })} />
+                  <span className="grow">
+                    <strong>{m.name}</strong>
+                    <span className="muted small block">{m.desc}</span>
+                  </span>
+                  <span className="muted small">Ilmainen</span>
+                </label>
+              ))
+            : AI_MODELS.map((m) => (
+                <label key={m.id} className={`model ${s.model === m.id ? 'on' : ''}`}>
+                  <input type="radio" name="model" checked={s.model === m.id} onChange={() => saveSettings({ model: m.id })} />
+                  <span className="grow">
+                    <strong>{m.name}</strong>
+                    <span className="muted small block">{m.desc}</span>
+                  </span>
+                  <span className="muted small">{m.price} / milj. tok.</span>
+                </label>
+              ))}
         </div>
         <p className="muted small">
-          Jos valittu malli on ruuhkautunut, Opus ja Sonnet vaihtavat automaattisesti varamalliin, jotta vastaus tulee silti.
+          {groq
+            ? 'Ilmaisessa tasossa on minuutti- ja päiväkohtaiset käyttörajat. Jos raja tulee vastaan, odota hetki tai vaihda mallia.'
+            : 'Jos valittu malli on ruuhkautunut, Opus ja Sonnet vaihtavat automaattisesti varamalliin, jotta vastaus tulee silti.'}
         </p>
 
         <h3 className="sec-h">Vastausten perusteellisuus</h3>

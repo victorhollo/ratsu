@@ -8,8 +8,11 @@ import type { Color } from './chessutil';
 export interface Settings {
   chesscom: string;
   lichess: string;
+  aiProvider: 'groq' | 'anthropic';
   apiKey: string;
   model: string;
+  groqKey: string;
+  groqModel: string;
   depth: number;
   coachEffort: 'low' | 'medium';
   sound: boolean;
@@ -21,8 +24,11 @@ const SKEY = 'ratsu.settings';
 const DEFAULTS: Settings = {
   chesscom: '',
   lichess: '',
+  aiProvider: 'groq',
   apiKey: '',
   model: 'claude-opus-5-5',
+  groqKey: '',
+  groqModel: 'openai/gpt-oss-120b',
   depth: 16,
   coachEffort: 'low',
   sound: true,

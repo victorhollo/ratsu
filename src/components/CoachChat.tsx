@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { askCoach, CoachError, type ChatMsg } from '../lib/ai';
+import { askCoach, askGroq, CoachError, type ChatMsg } from '../lib/ai';
 import { useSettings } from '../lib/storage';
 import { navigate } from '../lib/router';
 import { Markdown } from './ui';
@@ -20,14 +20,17 @@ export function CoachChat({ context, suggestions, resetKey }: { context: () => s
     ctrl.current?.abort();
   }, [resetKey]);
   useEffect(() => () => ctrl.current?.abort(), []);
-  useEffect(() => end.current?.scrollIntoView({ block: 'nearest' }), [msgs]);
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: 'nearest' });
+  }, [msgs]);
 
-  if (!s.apiKey) {
+  const groq = s.aiProvider === 'groq';
+  if (!(groq ? s.groqKey : s.apiKey)) {
     return (
       <div className="chat-off">
         <p>
           <strong>AI-valmentaja</strong> vastaa vapaisiin kysymyksiin peleistäsi (esim. "Miksi tämä siirto oli virhe?" tai "Mitä minun pitäisi harjoitella?").
-          Se toimii omalla Anthropic API -avaimellasi: maksat vain käytöstä, tyypillisesti muutamia senttejä kysymykseltä.
+          Se toimii ilmaisella Groq-avaimella (tai halutessasi maksullisella Claude-avaimella). Avaimen saa minuutissa.
         </p>
         <button className="btn" onClick={() => navigate('asetukset')}>Lisää API-avain asetuksissa</button>
       </div>
@@ -44,9 +47,9 @@ export function CoachChat({ context, suggestions, resetKey }: { context: () => s
     setBusy(true);
     ctrl.current = new AbortController();
     try {
-      const full = await askCoach({
-        apiKey: s.apiKey,
-        model: s.model,
+      const full = await (groq ? askGroq : askCoach)({
+        apiKey: groq ? s.groqKey : s.apiKey,
+        model: groq ? s.groqModel : s.model,
         effort: s.coachEffort,
         context: context(),
         messages: history,
