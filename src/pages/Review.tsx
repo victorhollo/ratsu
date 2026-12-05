@@ -1,5 +1,5 @@
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
-import { ARROW_RGBA, baseArrows, cachedExplanation, explainMove, type Explanation } from '../lib/explain';
+import { ARROW_RGBA, baseArrows, cachedExplanation, explainMove, refTone, resolveRef, type ExplainPart } from '../lib/explain';
 import { Chess } from 'chess.js';
 import { Board, uciArrow, type BoardMove } from '../components/Board';
 import { EvalBar } from '../components/EvalBar';
@@ -92,7 +92,7 @@ function ReviewView({ g }: { g: StoredGame }) {
   const settings = useSettings();
   // explanations cost API quota: only fetch when the user taps "Selitä" for this move (cached ones show for free)
   const [ask, setAsk] = useState<{ key: string; n: number } | null>(null);
-  const [ex, setEx] = useState<{ key: string; state: 'loading' | 'done' | 'error' | 'nokey'; e?: Explanation; err?: string } | null>(null);
+  const [ex, setEx] = useState<{ key: string; state: 'loading' | 'done' | 'error' | 'nokey'; e?: ExplainPart[]; err?: string } | null>(null);
   const p = ply > 0 && !vari ? a.plies[ply - 1] : null;
   const exKey = `${g.summary.id}:${ply}`;
   const hasKey = settings.aiProvider === 'groq' ? !!settings.groqKey : !!settings.apiKey;
@@ -104,7 +104,7 @@ function ReviewView({ g }: { g: StoredGame }) {
     if (!hasKey) return setEx({ key: exKey, state: 'nokey' });
     setEx({ key: exKey, state: 'loading' });
     const ctrl = new AbortController();
-    explainMove(settings, a, ply, exKey, ctrl.signal)
+    explainMove(settings, a, ply, exKey, me, ctrl.signal)
       .then((e) => setEx({ key: exKey, state: 'done', e }))
       .catch((e) => {
         if (!ctrl.signal.aborted) setEx({ key: exKey, state: 'error', err: e instanceof CoachError ? e.message : 'Selitys epäonnistui.' });
@@ -112,6 +112,12 @@ function ReviewView({ g }: { g: StoredGame }) {
     return () => ctrl.abort();
   }, [ask, exKey, tab, hasKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const exNow = p && ex?.key === exKey ? ex : null;
+  // linked phrases in the explanation: hover (mouse) previews, click/tap pins the position on the board
+  const [refHover, setRefHover] = useState<string | null>(null);
+  const [refPin, setRefPin] = useState<{ key: string; ref: string } | null>(null);
+  useEffect(() => setRefHover(null), [exKey]);
+  const refNow = exNow?.state === 'done' && !vari ? (refHover ?? (refPin?.key === exKey ? refPin.ref : null)) : null;
+  const refView = useMemo(() => (refNow ? resolveRef(a, ply, refNow) : null), [a, ply, refNow]);
   const fen = vari ? (vari.idx > 0 ? vari.moves[vari.idx - 1].fenAfter : a.positions[vari.base].fen) : a.positions[ply].fen;
   const live = useLiveEval(vari || engineOn ? fen : null, 22, 3);
   const stored = !vari ? a.positions[ply]?.lines[0]?.s : undefined;
@@ -171,7 +177,10 @@ function ReviewView({ g }: { g: StoredGame }) {
   let lastMove: [string, string] | null = null;
   let arrows = [] as ReturnType<typeof uciArrow>;
   let badge = null as { square: string; cls: Cls } | null;
-  if (vari) {
+  if (refView) {
+    lastMove = [refView.from, refView.to];
+    arrows = [{ from: refView.from, to: refView.to, color: refView.color }];
+  } else if (vari) {
     const m = vari.moves[vari.idx - 1];
     if (m) lastMove = [m.from, m.to];
     if (live?.bestmove) arrows = uciArrow(live.bestmove, ENGINE_ARROW);
@@ -179,7 +188,7 @@ function ReviewView({ g }: { g: StoredGame }) {
     lastMove = [p.uci.slice(0, 2), p.uci.slice(2, 4)];
     badge = { square: p.uci.slice(2, 4), cls: p.cls };
     if (exNow) {
-      const all = [...(exNow.e?.arrows ?? []), ...baseArrows(a, ply)];
+      const all = baseArrows(a, ply);
       const seen = new Set<string>();
       arrows = all
         .filter((x) => !seen.has(x.from + x.to) && seen.add(x.from + x.to))
@@ -226,9 +235,9 @@ function ReviewView({ g }: { g: StoredGame }) {
         <div className="board-row">
           <EvalBar score={evalScore} orientation={flip ? 'black' : 'white'} />
           <Board
-            fen={fen}
+            fen={refView?.fen ?? fen}
             orientation={flip ? 'black' : 'white'}
-            interactive="both"
+            interactive={refView ? false : 'both'}
             onMove={onMove}
             lastMove={lastMove}
             arrows={arrows}
@@ -299,7 +308,28 @@ function ReviewView({ g }: { g: StoredGame }) {
                       <Icon name="spark" /> Valmentaja
                     </div>
                     {exNow.state === 'loading' && <p className="typing">Valmentaja miettii…</p>}
-                    {exNow.state === 'done' && <p>{exNow.e!.text}</p>}
+                    {exNow.state === 'done' && (
+                      <p className="ex-text">
+                        {exNow.e!.map((x, i) =>
+                          x.ref ? (
+                            <span
+                              key={i}
+                              role="button"
+                              tabIndex={0}
+                              className={`ex-ref ${refTone(a, ply, x.ref)} ${refNow === x.ref ? 'on' : ''}`}
+                              onPointerEnter={(e) => e.pointerType === 'mouse' && setRefHover(x.ref!)}
+                              onPointerLeave={(e) => e.pointerType === 'mouse' && setRefHover(null)}
+                              onClick={() => setRefPin((r) => (r?.key === exKey && r.ref === x.ref ? null : { key: exKey, ref: x.ref! }))}
+                              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), e.currentTarget.click())}
+                            >
+                              {x.t}
+                            </span>
+                          ) : (
+                            <span key={i}>{x.t}</span>
+                          ),
+                        )}
+                      </p>
+                    )}
                     {exNow.state === 'error' && <p className="error-text">{exNow.err}</p>}
                     {exNow.state === 'nokey' && (
                       <p className="small">
@@ -307,10 +337,16 @@ function ReviewView({ g }: { g: StoredGame }) {
                         ilmaisen avaimen <a href="#/asetukset">asetuksissa</a>.
                       </p>
                     )}
-                    <div className="explain-legend">
-                      <span><i style={{ background: ARROW_RGBA.green }} /> parempi</span>
-                      <span><i style={{ background: ARROW_RGBA.red }} /> uhka / vastaisku</span>
-                    </div>
+                    {exNow.state === 'done' && exNow.e!.some((x) => x.ref) ? (
+                      <div className="explain-legend">
+                        Osoita tai napauta alleviivattua kohtaa – lauta näyttää, mihin se johtaa.
+                      </div>
+                    ) : (
+                      <div className="explain-legend">
+                        <span><i style={{ background: ARROW_RGBA.green }} /> parempi</span>
+                        <span><i style={{ background: ARROW_RGBA.red }} /> uhka / vastaisku</span>
+                      </div>
+                    )}
                   </div>
                 )}
                 <div className="move-actions">
