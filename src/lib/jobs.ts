@@ -9,6 +9,7 @@ export interface Job {
   label: string;
   done: number;
   total: number;
+  startedAt: number;
   error?: string;
   finished?: boolean;
 }
@@ -42,7 +43,7 @@ export async function runAnalysis(
   ctrl?.abort();
   ctrl = new AbortController();
   const id = gameId(pgn);
-  job = { id, label: 'Analysoidaan…', done: 0, total: 1 };
+  job = { id, label: 'Analysoidaan…', done: 0, total: 0, startedAt: Date.now() };
   emit();
   try {
     const a = await analyzeGame(

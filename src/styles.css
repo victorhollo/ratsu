@@ -244,7 +244,7 @@ tr:last-child td { border-bottom: 0; }
 
 .cls-icon { display: inline-block; flex: 0 0 auto; vertical-align: middle; }
 .cls-icon svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.progress { position: relative; height: 0.5rem; background: var(--card2); border-radius: 99px; overflow: hidden; flex: 1; }
+.progress { position: relative; height: 0.5rem; background: var(--card2); border-radius: 99px; overflow: hidden; flex: 1 1 auto; }
 .progress-fill { height: 100%; background: var(--accent); border-radius: 99px; transition: width 0.3s; }
 .progress.labeled { height: 1.2rem; }
 .progress-label { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 800; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); font-family: var(--font); }
@@ -490,3 +490,17 @@ tr:last-child td { border-bottom: 0; }
 .course-body .progress { margin-top: 0.35rem; flex: none; }
 @media (max-width: 500px) { .course-grid { grid-template-columns: 1fr 1fr; gap: 0.6rem; } .course { padding: 0.55rem; } }
 .hub-num { font-family: var(--font); font-weight: 800; font-size: 1.35rem; margin-left: auto; padding-right: 0.2rem; }
+
+/* Analysis progress */
+.job { gap: 0.75rem; }
+.job-row { display: flex; align-items: center; gap: 0.8rem; }
+.job-t { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.job-t strong { font-family: var(--font); font-size: 1.02rem; }
+.job-t small { color: var(--muted); font-size: 0.82rem; }
+.job-pct { font-family: var(--font); font-size: 1.5rem; font-weight: 800; color: var(--blue); font-variant-numeric: tabular-nums; }
+.job-spin { width: 26px; height: 26px; border-radius: 50%; border: 3px solid rgba(10,132,255,.25); border-top-color: var(--blue); animation: jobspin .8s linear infinite; flex: none; }
+@keyframes jobspin { to { transform: rotate(360deg); } }
+.job-bar { height: 8px; border-radius: 99px; background: var(--card2); overflow: hidden; flex: none; }
+.job-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #0a84ff, #64d2ff); transition: width .3s ease; }
+.job .btn { align-self: flex-start; }
+.job .progress { flex: none; }

@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Card, Progress } from '../components/ui';
+import { useEffect, useState } from 'react';
+import { Card } from '../components/ui';
 import { fetchChessCom, fetchLichess, splitPgns, timeClassFi, type RemoteGame } from '../lib/import';
 import { cancelJob, runAnalysis, useJob } from '../lib/jobs';
 import { navigate } from '../lib/router';
@@ -30,10 +30,32 @@ export function JobBanner() {
         Analyysi valmis. <button className="btn small primary" onClick={() => { cancelJob(); navigate(`peli/${job.id}`); }}>Avaa katsaus</button>
       </div>
     );
+  return <JobProgress done={job.done} total={job.total} startedAt={job.startedAt} id={job.id} />;
+}
+
+function JobProgress({ done, total, startedAt, id }: { done: number; total: number; startedAt: number; id: string }) {
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [id]);
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  const el = (Date.now() - startedAt) / 1000;
+  const left = done > 2 && total ? Math.max(1, Math.round((el / done) * (total - done))) : null;
   return (
-    <div className="job">
-      <Progress value={job.done} max={job.total} label={`Analysoidaan… ${job.done}/${job.total} asemaa`} />
-      <button className="btn small" onClick={cancelJob}>Peruuta</button>
+    <div className="job" role="status" aria-live="polite">
+      <div className="job-row">
+        <span className="job-spin" aria-hidden="true" />
+        <span className="job-t">
+          <strong>Analysoidaan peliä</strong>
+          <small>
+            {!total ? 'Käynnistetään moottoria…' : `${done}/${total} asemaa${left !== null ? ` · noin ${left} s jäljellä` : ''}`}
+          </small>
+        </span>
+        <b className="job-pct">{pct}%</b>
+      </div>
+      <div className="job-bar">
+        <i style={{ width: `${pct}%` }} />
+      </div>
+      <button className="btn small ghost" onClick={cancelJob}>Peruuta</button>
     </div>
   );
 }
@@ -89,8 +111,7 @@ export function Analyze() {
 
   return (
     <div className="page">
-      <h1>Analyysi</h1>
-      <JobBanner />
+      <h1 className="large-title">Analyysi</h1>
       <Card
         title="Tuo peli"
         actions={
