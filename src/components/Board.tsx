@@ -42,6 +42,7 @@ export const PIECE_SETS = [
   { id: 'cburnett', label: 'Klassinen' },
 ];
 export const BOARD_THEMES: Record<string, { label: string; light: string; dark: string }> = {
+  kivi: { label: 'Kivi', light: '#ede7df', dark: '#a99c90' },
   sini: { label: 'Sininen', light: '#dfe4ea', dark: '#8597ab' },
   vihrea: { label: 'Vihreä', light: '#eeeed2', dark: '#769656' },
   puu: { label: 'Puu', light: '#f0d9b5', dark: '#b58863' },
@@ -126,19 +127,19 @@ function piecesFor(set: string, svgs?: Record<string, string>) {
   return r;
 }
 
-const LAST = 'rgba(255, 213, 64, 0.5)';
-const SEL = 'rgba(90, 170, 255, 0.55)';
+const LAST = 'rgba(240, 176, 48, 0.5)';
+const SEL = 'rgba(240, 160, 40, 0.7)';
 const DOT = 'radial-gradient(circle, rgba(10,20,30,0.28) 22%, transparent 23.5%)';
 const RING = 'radial-gradient(circle, transparent 66%, rgba(10,20,30,0.28) 67.5%)';
 const CHECK = 'radial-gradient(circle, rgba(255,50,40,0.95) 0%, rgba(240,30,20,0.55) 38%, transparent 72%)';
 
 const NO_ARROWS: never[] = [];
-const ARROW_GREEN = 'rgb(98, 186, 74)';
+const ARROW_GREEN = 'rgb(62, 138, 48)';
 const ARROWS = {
-  colors: { default: '#ff9f0a', shift: '#5ec450', ctrl: '#ff453a', alt: '#0a84ff', meta: '#ffd60a' },
-  color: '#ff9f0a',
-  secondaryColor: '#4caf50',
-  tertiaryColor: '#f44336',
+  colors: { default: '#e9501f', shift: '#3e8a30', ctrl: '#d63a2e', alt: '#3462a3', meta: '#c98a14' },
+  color: '#e9501f',
+  secondaryColor: '#3e8a30',
+  tertiaryColor: '#d63a2e',
   arrowLengthReducerDenominator: 7,
   sameTargetArrowLengthReducerDenominator: 4,
   arrowWidthDenominator: 6,
@@ -177,7 +178,7 @@ function BoardImpl({
   fen, orientation = 'white', interactive = false, onMove, lastMove, arrows, badge, highlights, animate = true,
 }: Props) {
   const { pieceSet, boardTheme } = useSettings();
-  const theme = BOARD_THEMES[boardTheme] ?? BOARD_THEMES.sini;
+  const theme = BOARD_THEMES[boardTheme] ?? BOARD_THEMES.kivi;
   const svgs = useSvgSet(pieceSet);
   const [sel, setSel] = useState<string | null>(null);
   const [promo, setPromo] = useState<{ from: string; to: string; color: 'w' | 'b' } | null>(null);
@@ -439,7 +440,7 @@ export const uciArrow = (uci: string | undefined, color?: string): BoardArrow[] 
 /** Static, lightweight board picture (no interaction) for tiles and previews. */
 export function MiniBoard({ fen, orientation = 'white' }: { fen: string; orientation?: 'white' | 'black' }) {
   const { pieceSet, boardTheme } = useSettings();
-  const t = BOARD_THEMES[boardTheme] ?? BOARD_THEMES.sini;
+  const t = BOARD_THEMES[boardTheme] ?? BOARD_THEMES.kivi;
   const rows = fen.split(' ')[0].split('/').map((r) => r.replace(/\d/g, (d) => '.'.repeat(+d)).split(''));
   const grid = orientation === 'white' ? rows : rows.map((r) => [...r].reverse()).reverse();
   return (

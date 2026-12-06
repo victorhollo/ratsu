@@ -1,4 +1,5 @@
 // "Where you stand": one game's numbers compared with typical players of the same rating, or with your own games.
+import { n1 } from './storage';
 import type { GameAnalysis, Phase } from './analysis';
 import type { Color } from './chessutil';
 import { bench } from './goal';
@@ -85,7 +86,7 @@ function raw(a: GameAnalysis, side: Color): Raw {
 const MIN_PHASE_MOVES = 3;
 
 function metricsFrom(r: Raw, q: (k: MetricKey, v: number) => number): Metric[] {
-  const out: Metric[] = [{ key: 'acc', label: METRIC_LABEL.acc, value: r.acc.toFixed(1), q: q('acc', r.acc) }];
+  const out: Metric[] = [{ key: 'acc', label: METRIC_LABEL.acc, value: n1(r.acc), q: q('acc', r.acc) }];
   for (const ph of PHASES) {
     const v = r.phase[ph];
     if (v === undefined || (r.phaseMoves[ph] ?? 0) < MIN_PHASE_MOVES) continue;

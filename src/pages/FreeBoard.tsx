@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { ARROW_RGBA } from '../lib/explain';
 import { Chess } from 'chess.js';
 import { Board, uciArrow, type BoardMove } from '../components/Board';
 import { EvalBar } from '../components/EvalBar';
 import { EngineLines, useLiveEval } from '../components/EngineLines';
 import { MoveList } from '../components/MoveList';
+import { Icon } from '../components/Icon';
 import { Card, NavButtons, useArrowKeys } from '../components/ui';
 import { navigate } from '../lib/router';
 
@@ -66,10 +68,10 @@ export function FreeBoard({ initialFen }: { initialFen?: string }) {
       <div className="board-col">
         <div className="board-row">
           <EvalBar score={live?.lines[0]?.score} orientation={flip ? 'black' : 'white'} />
-          <Board fen={fen} orientation={flip ? 'black' : 'white'} interactive="both" onMove={onMove} lastMove={last ? [last.from, last.to] : null} arrows={uciArrow(live?.bestmove ?? undefined, 'rgba(90,169,230,0.8)')} />
+          <Board fen={fen} orientation={flip ? 'black' : 'white'} interactive="both" onMove={onMove} lastMove={last ? [last.from, last.to] : null} arrows={uciArrow(live?.bestmove ?? undefined, ARROW_RGBA.blue)} />
         </div>
         <NavButtons onFirst={() => setIdx(0)} onPrev={() => setIdx(Math.max(0, idx - 1))} onNext={() => setIdx(Math.min(moves.length, idx + 1))} onLast={() => setIdx(moves.length)}>
-          <button onClick={() => setFlip(!flip)} aria-label="Käännä lauta" title="Käännä lauta">⇅</button>
+          <button onClick={() => setFlip(!flip)} aria-label="Käännä lauta" title="Käännä lauta"><Icon name="flip" /></button>
         </NavButtons>
       </div>
       <div className="side-col">
@@ -101,7 +103,7 @@ export function FreeBoard({ initialFen }: { initialFen?: string }) {
             <button className="btn small" onClick={() => navigate(`pelaa?fen=${encodeURIComponent(fen)}`)}>Pelaa tästä botteja vastaan</button>
           </div>
           </div>
-          <p className="muted small mono">{fen}</p>
+          <p className="muted small mono fen">{fen}</p>
         </Card>
       </div>
     </div>

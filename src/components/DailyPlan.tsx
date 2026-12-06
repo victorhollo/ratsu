@@ -1,50 +1,40 @@
-import { focusText } from '../lib/daily';
+import { focusText, type DailyItem } from '../lib/daily';
 import { navigate } from '../lib/router';
-import { toggleManual, useDaily } from '../lib/useDaily';
+import { toggleManual, useDaily, type DailyState } from '../lib/useDaily';
 import type { SkillProfile } from '../lib/skills';
 import type { ProfileData } from '../lib/useProfile';
 import { runPlan } from '../pages/Coach';
 import { Icon } from './Icon';
-import { Card, Spinner } from './ui';
+import { Art, Card, Spinner, type ArtName } from './ui';
 
 const DAYS = ['ma', 'ti', 'ke', 'to', 'pe', 'la', 'su'];
 /** actions the app cannot see being done: ticked by hand */
 const MANUAL = new Set(['lesson']);
 
-function Ring({ v, n, done }: { v: number; n: number; done: boolean }) {
-  const r = 17;
-  const c = 2 * Math.PI * r;
-  return (
-    <span className={`dp-ring ${done ? 'done' : ''}`} aria-hidden>
-      <svg className="dp-arc" viewBox="0 0 40 40">
-        <circle cx="20" cy="20" r={r} className="bg" />
-        {!done && v > 0 && <circle cx="20" cy="20" r={r} className="fg" strokeDasharray={`${c * v} ${c}`} />}
-      </svg>
-      {done ? <Icon name="check" /> : <b>{n}</b>}
-    </span>
-  );
-}
+/** First exercise of the day that is not done yet. */
+export const nextItem = (d: DailyState | null): DailyItem | undefined => d?.plan.items.find((it, i) => d.progress[i] < it.target);
 
 export function DailyPlan({ data, skills }: { data: ProfileData | null; skills: SkillProfile | null }) {
-  const d = useDaily(data, skills);
-  if (!d) return <Card className="daily-card"><Spinner /></Card>;
+  return <PlanCard d={useDaily(data, skills)} />;
+}
+
+/** The day's exercises. `arrow` marks the next one with the orange button, `art` is a piece standing on the card. */
+export function PlanCard({ d, className = '', arrow, art }: { d: DailyState | null; className?: string; arrow?: boolean; art?: ArtName }) {
+  if (!d) return <Card className={`daily-card ${className}`}><Spinner text="Ladataan päivän suunnitelmaa…" /></Card>;
   const { plan, progress, done, minutes, streak, week } = d;
   const total = plan.items.length;
   const all = total > 0 && done === total;
   const today = (new Date().getDay() + 6) % 7;
   const focus = focusText(plan);
   const h = plan.headline;
+  const next = nextItem(d);
   return (
-    <Card className={`daily-card ${all ? 'all-done' : ''}`}>
+    <Card className={`daily-card ${className}`}>
+      {art && <Art name={art} />}
       <div className="dp-head">
-        <div className="coach-who">
-          <i>
-            <Icon name="spark" />
-          </i>
-          <span>
-            Päivän suunnitelma
-            <small>{all ? 'Kaikki tehty' : `${done}/${total} tehty · noin ${minutes} min`}</small>
-          </span>
+        <div>
+          <h2>Päivän suunnitelma</h2>
+          <small>{all ? 'Kaikki tehty' : `${done}/${total} tehty · noin ${minutes} min`}</small>
         </div>
         <div className="dp-streak" title={streak ? `${streak} päivän putki – harjoittelit ${streak === 1 ? 'tänään tai eilen' : `${streak} päivänä peräkkäin`}` : 'Tee yksikin harjoitus, niin putki alkaa'}>
           <span className={`dp-flame ${streak ? 'on' : ''}`}>
@@ -64,10 +54,10 @@ export function DailyPlan({ data, skills }: { data: ProfileData | null; skills: 
       {h && (
         <p className="dp-line">
           {h.text}
-          {focus && !d.fromGoal && <> {focus}</>}
+          {focus && !d.fromGoal && <> {focus}</>}{' '}
           {h.gameId && (
             <button className="dp-link" onClick={() => navigate(`peli/${h.gameId}${h.ply ? `?siirto=${h.ply}` : ''}`)}>
-              {h.ply ? 'Katso siirto' : 'Avaa peli'} <Icon name="chev" />
+              {h.ply ? 'Katso siirto' : 'Avaa peli'}
             </button>
           )}
         </p>
@@ -77,15 +67,15 @@ export function DailyPlan({ data, skills }: { data: ProfileData | null; skills: 
         {plan.items.map((it, i) => {
           const p = progress[i];
           const ok = p >= it.target;
-          const manual = MANUAL.has(it.action.kind);
+          const num = <span className={`dp-n ${ok ? 'done' : ''}`}>{ok ? <Icon name="check" /> : MANUAL.has(it.action.kind) ? i + 1 : `0${i + 1}`}</span>;
           return (
-            <div key={it.id} className={`dp-item ${ok ? 'done' : ''}`}>
-              {manual ? (
+            <div key={it.id} className={`dp-item ${ok ? 'done' : ''} ${it === next ? 'next' : ''}`}>
+              {MANUAL.has(it.action.kind) ? (
                 <button className="dp-tick" onClick={() => toggleManual(it.id)} aria-label={ok ? 'Merkitse tekemättömäksi' : 'Merkitse tehdyksi'}>
-                  <Ring v={0} n={i + 1} done={ok} />
+                  {num}
                 </button>
               ) : (
-                <Ring v={p / it.target} n={i + 1} done={ok} />
+                num
               )}
               <button className="dp-main" onClick={() => runPlan(it.action)}>
                 <span className="dp-text">
@@ -94,7 +84,7 @@ export function DailyPlan({ data, skills }: { data: ProfileData | null; skills: 
                 </span>
                 <span className="dp-meta">
                   {ok ? (
-                    <b className="ok">Tehty</b>
+                    <b>Tehty</b>
                   ) : it.target > 1 ? (
                     <>
                       <b>
@@ -109,18 +99,18 @@ export function DailyPlan({ data, skills }: { data: ProfileData | null; skills: 
                     </>
                   )}
                 </span>
-                <Icon name="chev" />
+                {arrow && it === next && (
+                  <i className="go-arr">
+                    <Icon name="arrow" />
+                  </i>
+                )}
               </button>
             </div>
           );
         })}
       </div>
 
-      {all && (
-        <p className="dp-done">
-          <Icon name="flame" /> Päivän suunnitelma tehty{streak > 1 ? ` – putki jatkuu: ${streak} päivää` : ''}. Huomenna uudet harjoitukset.
-        </p>
-      )}
+      {all && <p className="dp-done">Päivän suunnitelma tehty{streak > 1 ? ` – putki jatkuu: ${streak} päivää` : ''}. Huomenna uudet harjoitukset.</p>}
     </Card>
   );
 }

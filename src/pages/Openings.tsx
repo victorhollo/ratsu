@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import { Board, MiniBoard, uciArrow, type BoardMove } from '../components/Board';
-import { Card, NavButtons, Progress, useArrowKeys } from '../components/ui';
+import { Back, Card, NavButtons, PageHead, Progress, useArrowKeys } from '../components/ui';
 import { COURSES, courseById, parseLine, type Course, type CourseLine } from '../data/openingCourses';
 import { logActivity } from '../lib/activity';
 import { createLocalStore } from '../lib/storage';
@@ -46,11 +46,10 @@ export function Openings({ id, lineId }: { id?: string; lineId?: string }) {
   ];
   return (
     <div className="page">
-      <h1 className="large-title">Avaukset</h1>
-      <p className="muted" style={{ marginTop: 0 }}>Jokaisessa kurssissa on avauksen ideat ja pääjatkot. Käy linja ensin läpi <strong>Opettele</strong>-tilassa ja harjoittele se sitten <strong>Harjoittele</strong>-tilassa omilla siirroillasi.</p>
+      <PageHead title="Avaukset." grey="Ensimmäiset siirrot kuntoon." sub="Katso linja ja toista se itse." art="pawns" />
       {groups.map(([title, list]) => (
         <section key={title}>
-          <h3 className="sec-h">{title}</h3>
+          <h2 className="sec-h">{title}</h2>
           <div className="course-grid">
             {list.map((c) => {
               const d = courseDone(c, prog);
@@ -80,14 +79,11 @@ function CourseView({ course, lineId }: { course: Course; lineId?: string }) {
   if (line) return <LineTrainer key={line.id} course={course} line={line} />;
   return (
     <div className="page">
-      <a href="#/avaukset" className="back">‹ Avaukset</a>
-      <h1>{course.name}</h1>
-      <p className="muted">
-        {course.side === 'w' ? 'Valkeilla' : 'Mustilla'} · {course.level}
-      </p>
+      <Back to="avaukset">Avaukset</Back>
+      <PageHead title={`${course.name}.`} grey={`${course.side === 'w' ? 'Valkeilla' : 'Mustilla'}, ${course.level.toLowerCase()}.`} />
       <Card>
         <p>{course.intro}</p>
-        <h4>Keskeiset ideat</h4>
+        <h3>Keskeiset ideat</h3>
         <ul>
           {course.ideas.map((x, i) => (
             <li key={i}>{x}</li>
@@ -106,13 +102,12 @@ function CourseView({ course, lineId }: { course: Course; lineId?: string }) {
                   <span className="muted small block">{parseLine(l.pgn).moves.slice(0, 8).join(' ')}…</span>
                 </span>
                 <span className="line-status">
-                  {p?.perfect ? '★' : p?.practiced ? '✓' : p?.learned ? '◐' : ''}
+                  {p?.perfect ? 'Virheetön' : p?.practiced ? 'Harjoiteltu' : p?.learned ? 'Opeteltu' : ''}
                 </span>
               </button>
             );
           })}
         </div>
-        <p className="muted small">◐ opeteltu · ✓ harjoiteltu · ★ harjoiteltu virheettä</p>
       </Card>
     </div>
   );
@@ -232,29 +227,25 @@ function LineTrainer({ course, line }: { course: Course; line: CourseLine }) {
           interactive={mode === 'learn' ? (done ? false : moverOf(i)) : myTurn && !flash ? side : false}
           onMove={onMove}
           lastMove={last}
-          arrows={showHint && steps[i] ? uciArrow(steps[i].uci, mode === 'learn' ? 'rgba(90,169,230,0.75)' : 'rgba(110,190,80,0.85)') : []}
-          highlights={flash ? { [flash.to]: { backgroundColor: 'rgba(220,50,50,0.5)' } } : undefined}
+          arrows={showHint && steps[i] ? uciArrow(steps[i].uci, 'rgba(233, 80, 31, 0.85)') : []}
+          highlights={flash ? { [flash.to]: { backgroundColor: 'rgba(214,58,46,0.6)' } } : undefined}
         />
         {mode === 'learn' && (
           <NavButtons onFirst={() => setI(0)} onPrev={() => setI(Math.max(0, i - 1))} onNext={() => setI(Math.min(steps.length, i + 1))} onLast={() => setI(steps.length)} />
         )}
       </div>
       <div className="side-col">
-        <a href={`#/avaukset/${course.id}`} className="back">‹ {course.name}</a>
-        <Card
-          title={line.name}
-          actions={
-            <div className="seg">
-              <button className={mode === 'learn' ? 'on' : ''} onClick={() => restart('learn')}>Opettele</button>
-              <button className={mode === 'practice' ? 'on' : ''} onClick={() => restart('practice')}>Harjoittele</button>
-            </div>
-          }
-        >
+        <Back to={`avaukset/${course.id}`}>{course.name}</Back>
+        <Card title={line.name}>
+          <div className="seg seg-row">
+            <button className={mode === 'learn' ? 'on' : ''} onClick={() => restart('learn')}>Opettele</button>
+            <button className={mode === 'practice' ? 'on' : ''} onClick={() => restart('practice')}>Harjoittele</button>
+          </div>
           <Progress value={i} max={steps.length} label={`${i}/${steps.length}`} />
           {mode === 'learn' ? (
             <>
               {i === 0 ? (
-                <p>Paina <strong>Seuraava</strong> (tai →) tai tee nuolen näyttämä siirto laudalla.</p>
+                <p>Tee nuolen näyttämä siirto laudalla tai selaa laudan alla olevilla napeilla.</p>
               ) : (
                 <p className="opening-move">
                   <strong>
@@ -274,15 +265,15 @@ function LineTrainer({ course, line }: { course: Course; line: CourseLine }) {
             </>
           ) : (
             <>
-              <p>{done ? '' : myTurn ? `Sinun siirtosi (${side === 'w' ? 'valkea' : 'musta'}).` : 'Vastustaja siirtää…'}</p>
-              {comment && !flash && <p className="opening-move muted">{steps[i - 1].san}: {comment}</p>}
+              {!done && <p>{myTurn ? `Sinun siirtosi (${side === 'w' ? 'valkea' : 'musta'}).` : 'Vastustaja siirtää…'}</p>}
+              {comment && !flash && <p className="muted">{steps[i - 1].san}: {comment}</p>}
               {done && (
                 <div className="col">
-                  <p className="ok-text">{wrong === 0 ? 'Täydellinen suoritus! ★' : `Linja valmis – ${wrong} virhettä.`}</p>
+                  <p className="ok-text">{wrong === 0 ? 'Täydellinen suoritus!' : `Linja valmis – ${wrong} virhettä.`}</p>
                   <div className="row wrap">
                     <button className="btn" onClick={() => restart('practice')}>Uudelleen</button>
                     {nextLine && (
-                      <button className="btn primary" onClick={() => navigate(`avaukset/${course.id}/${nextLine.id}`)}>Seuraava linja ›</button>
+                      <button className="btn primary" onClick={() => navigate(`avaukset/${course.id}/${nextLine.id}`)}>Seuraava linja</button>
                     )}
                   </div>
                 </div>

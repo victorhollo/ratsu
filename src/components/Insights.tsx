@@ -3,7 +3,7 @@ import { CLS_INFO, type Cls, type GameAnalysis } from '../lib/analysis';
 import type { Color } from '../lib/chessutil';
 import { bandOf, bandRating, coachLine, ownComparable, trainingFor, verdict, vsBand, vsOwn, type Metric } from '../lib/insights';
 import { navigate } from '../lib/router';
-import { loadAllGames, useGameIndex, type StoredGame } from '../lib/storage';
+import { n1, loadAllGames, useGameIndex, type StoredGame } from '../lib/storage';
 import { monotonePath } from './EvalGraph';
 import { Icon } from './Icon';
 import { Card } from './ui';
@@ -102,8 +102,8 @@ export const Insights = memo(function Insights({
           <span>
             <i className="me" /> {name(side)}
           </span>
-          <b className="me">{a.accuracy[side].toFixed(1)}</b>
-          <b>{a.accuracy[side === 'w' ? 'b' : 'w'].toFixed(1)}</b>
+          <b className="me">{n1(a.accuracy[side])}</b>
+          <b>{n1(a.accuracy[side === 'w' ? 'b' : 'w'])}</b>
           <span>
             {name(side === 'w' ? 'b' : 'w')} <i />
           </span>
@@ -183,14 +183,14 @@ function AccuracyChart({ a, side, ply, onSelect }: { a: GameAnalysis; side: Colo
     >
       <svg width={W} height={H} style={{ display: 'block' }}>
         {[50, 100].map((v) => (
-          <line key={v} x1={0} x2={W} y1={y(v)} y2={y(v)} stroke="rgba(142,142,147,.25)" strokeWidth={1} strokeDasharray={v === 50 ? '3 4' : undefined} />
+          <line key={v} x1={0} x2={W} y1={y(v)} y2={y(v)} stroke="rgba(150,140,130,.25)" strokeWidth={1} strokeDasharray={v === 50 ? '3 4' : undefined} />
         ))}
-        <path d={paths.opp} fill="none" stroke="#8e8e93" strokeWidth={1.6} opacity={0.75} />
-        <path d={paths.me} fill="none" stroke="#0a84ff" strokeWidth={2.4} />
-        {cur && <line x1={x(cur)} x2={x(cur)} y1={0} y2={H} stroke="rgba(255,255,255,.55)" strokeWidth={1.5} />}
+        <path d={paths.opp} fill="none" stroke="#a59d95" strokeWidth={1.6} />
+        <path d={paths.me} fill="none" stroke="var(--text)" strokeWidth={2.4} />
+        {cur && <line x1={x(cur)} x2={x(cur)} y1={0} y2={H} stroke="#e9501f" strokeWidth={1.5} />}
         {a.plies.map((p) =>
           p.color === side && MARK.has(p.cls) ? (
-            <circle key={p.ply} cx={x(p.ply)} cy={y(p.accuracy)} r={p.ply === cur ? 6 : 4.5} fill={CLS_INFO[p.cls].color} stroke="#1c1c1e" strokeWidth={1.5} />
+            <circle key={p.ply} cx={x(p.ply)} cy={y(p.accuracy)} r={p.ply === cur ? 6 : 4.5} fill={CLS_INFO[p.cls].color} stroke="var(--card2)" strokeWidth={1.5} />
           ) : null,
         )}
       </svg>

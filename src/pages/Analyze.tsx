@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Card } from '../components/ui';
+import { Icon } from '../components/Icon';
+import { Card, PageHead } from '../components/ui';
 import { fetchChessCom, fetchLichess, splitPgns, timeClassFi, type RemoteGame } from '../lib/import';
 import { cancelJob, runAnalysis, useJob } from '../lib/jobs';
 import { navigate } from '../lib/router';
-import { deleteGame, gameId, saveSettings, useGameIndex, useSettings, type GameSummary } from '../lib/storage';
+import { deleteGame, gameId, saveSettings, shortDate, useGameIndex, useSettings, type GameSummary } from '../lib/storage';
 
 export const DEPTHS = [
   { d: 12, label: 'Nopea', desc: 'n. 10–20 s' },
@@ -13,7 +14,18 @@ export const DEPTHS = [
 
 const resultFor = (r: string, c: 'w' | 'b') =>
   r === '1/2-1/2' ? 'd' : (r === '1-0') === (c === 'w') ? 'w' : r === '*' ? '' : 'l';
-const RES_FI: Record<string, string> = { w: 'Voitto', d: 'Tasapeli', l: 'Tappio', '': '' };
+const RES_FI: Record<string, string> = { w: 'Voitto', d: 'Tasapeli', l: 'Häviö', '': '' };
+
+/** Result mark: the word, or only its first letter on a phone. */
+function Res({ r }: { r: string }) {
+  const word = RES_FI[r];
+  return (
+    <span className={`res ${r}`}>
+      {word.slice(0, 1)}
+      <span>{word.slice(1)}</span>
+    </span>
+  );
+}
 
 export function JobBanner() {
   const job = useJob();
@@ -112,16 +124,12 @@ export function Analyze() {
   return (
     <div className="page analyze">
       <JobBanner />
-      <h1 className="large-title">Analyysi</h1>
-      <Card
-        title="Tuo peli"
-        actions={
-          <div className="seg">
-            <button className={mode === 'fetch' ? 'on' : ''} onClick={() => setMode('fetch')}>Hae pelit</button>
-            <button className={mode === 'pgn' ? 'on' : ''} onClick={() => setMode('pgn')}>Liitä PGN</button>
-          </div>
-        }
-      >
+      <PageHead title="Analyysi." grey="Katso, missä peli ratkesi." art="queen" />
+      <Card title="Tuo peli">
+        <div className="seg seg-row">
+          <button className={mode === 'fetch' ? 'on' : ''} onClick={() => setMode('fetch')}>Hae pelit</button>
+          <button className={mode === 'pgn' ? 'on' : ''} onClick={() => setMode('pgn')}>Liitä PGN</button>
+        </div>
         {mode === 'fetch' ? (
           <form
             className="form-grid"
@@ -157,7 +165,7 @@ export function Analyze() {
               </button>
             ))}
           </div>
-          <a href="#/lauta" className="small">Tyhjä analyysilauta ›</a>
+          <a href="#/lauta" className="tlink">Tyhjä analyysilauta</a>
         </div>
         {err && <p className="error-text">{err}</p>}
       </Card>
@@ -172,9 +180,13 @@ export function Analyze() {
               const res = resultFor(r.result, r.userColor);
               return (
                 <div key={r.url ?? id} className="game-row">
-                  <span className={`res ${res}`}>{RES_FI[res]}</span>
+                  <Res r={res} />
                   <span className="g-main">
-                    <span className={`pdot ${r.userColor}`} /> vs <strong>{opp}</strong> {oppElo ? <span className="muted">({oppElo})</span> : null}
+                    <span className="g-name">
+                      <span className={`pdot ${r.userColor}`} />
+                      <strong>{opp}</strong>
+                      {oppElo ? <span className="muted small">({oppElo})</span> : null}
+                    </span>
                     <span className="muted small block">
                       {timeClassFi(r.timeClass)} · {new Date(r.end).toLocaleDateString('fi-FI')} · {r.source}
                     </span>
@@ -208,11 +220,20 @@ export function GameList({ games, limit }: { games: GameSummary[]; limit?: numbe
         const res = me ? resultFor(g.result, me) : '';
         return (
           <div key={g.id} className="game-row clickable" onClick={() => navigate(`peli/${g.id}`)}>
-            <span className={`res ${res}`}>{me ? RES_FI[res] : g.result}</span>
+            {me ? <Res r={res} /> : <span className="res">{g.result}</span>}
             <span className="g-main">
-              <strong>{g.white}</strong> – <strong>{g.black}</strong>
+              {me ? (
+                <span className="g-name">
+                  <span className={`pdot ${me}`} title={me === 'w' ? 'Pelasit valkeilla' : 'Pelasit mustilla'} />
+                  <strong>{me === 'w' ? g.black : g.white}</strong>
+                </span>
+              ) : (
+                <>
+                  <strong>{g.white}</strong> – <strong>{g.black}</strong>
+                </>
+              )}
               <span className="muted small block">
-                {g.opening ?? ''} {g.date && !g.date.includes('?') ? `· ${g.date.replaceAll('.', '-')}` : ''}
+                {[shortDate(g.date), g.opening].filter(Boolean).join(' · ')}
               </span>
             </span>
             <span className="g-acc" title="Tarkkuus valkea / musta">
@@ -220,7 +241,7 @@ export function GameList({ games, limit }: { games: GameSummary[]; limit?: numbe
             </span>
             {!limit && (
               <button
-                className="btn small ghost"
+                className="icon-btn"
                 aria-label="Poista"
                 title="Poista"
                 onClick={(e) => {
@@ -228,7 +249,7 @@ export function GameList({ games, limit }: { games: GameSummary[]; limit?: numbe
                   if (confirm('Poistetaanko peli?')) void deleteGame(g.id);
                 }}
               >
-                ✕
+                <Icon name="trash" />
               </button>
             )}
           </div>

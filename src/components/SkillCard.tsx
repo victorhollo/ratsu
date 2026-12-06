@@ -54,7 +54,7 @@ export function SkillCard({ sp }: { sp: SkillProfile }) {
   const focus = weakest(sp).find((s) => !s.low && s.elo < level - Math.max(s.margin, 50));
 
   return (
-    <Card className="skill-card">
+    <Card className="skill-card dark">
       <div className="sk-top">
         <div className="sk-head">
           <span className="sk-kicker">Taitoprofiili</span>

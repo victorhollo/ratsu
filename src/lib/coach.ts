@@ -2,7 +2,7 @@
 import { whyBetter, winPct, type BetterWhy, type Cls, type GameAnalysis, type Phase } from './analysis';
 import type { Color } from './chessutil';
 import { logActivity } from './activity';
-import { createLocalStore, type StoredGame } from './storage';
+import { n1, createLocalStore, type StoredGame } from './storage';
 
 export interface Weakness {
   key: string;
@@ -197,7 +197,7 @@ export function buildProfile(games: StoredGame[]): Profile | null {
   const strengths: string[] = [];
   const avgAcc = accSum / n;
   if (per.brilliant + per.great > 0) strengths.push(`Löysit ${per.brilliant + per.great} loistavaa tai briljanttia siirtoa.`);
-  if (avgAcc >= 80) strengths.push(`Keskimääräinen tarkkuutesi on vahva (${avgAcc.toFixed(1)} %).`);
+  if (avgAcc >= 80) strengths.push(`Keskimääräinen tarkkuutesi on vahva (${n1(avgAcc)} %).`);
   if (ph.length >= 2) {
     const best = [...ph].sort((a, b) => b[1] - a[1])[0];
     strengths.push(`Vahvin pelivaiheesi on ${best[0] === 'opening' ? 'avaus' : best[0] === 'middlegame' ? 'keskipeli' : 'loppupeli'} (${best[1].toFixed(0)} %).`);

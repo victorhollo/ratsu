@@ -1,4 +1,12 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, type CSSProperties, type ReactNode } from 'react';
+import fall from '../assets/art/fall.webp';
+import king from '../assets/art/king.webp';
+import knight from '../assets/art/knight.webp';
+import pawn from '../assets/art/pawn.webp';
+import pawns from '../assets/art/pawns.webp';
+import play from '../assets/art/play.webp';
+import queen from '../assets/art/queen.webp';
+import steps from '../assets/art/steps.webp';
 import { Icon } from './Icon';
 export { ClsIcon } from './ClsIcon';
 
@@ -108,48 +116,91 @@ function inline(s: string): ReactNode[] {
   return out;
 }
 
-/** Large tappable list row (icon tile + title/subtitle + chevron), iOS settings style. */
-export function HubItem({
-  icon, color, title, sub, onClick, feature, right,
-}: { icon: string; color: string; title: ReactNode; sub?: ReactNode; onClick: () => void; feature?: boolean; right?: ReactNode }) {
+/** List row: title, subtitle, optional right part, arrow. `solo` makes it a card of its own. */
+export function HubItem({ title, sub, onClick, right, solo }: { title: ReactNode; sub?: ReactNode; onClick: () => void; right?: ReactNode; solo?: boolean }) {
   return (
-    <button className={`hub-item ${feature ? 'feature' : ''}`} onClick={onClick}>
-      <span className="hub-ic" style={{ background: color }}>
-        <Icon name={icon} />
-      </span>
+    <button className={`hub-item ${solo ? 'solo' : ''}`} onClick={onClick}>
       <span className="t">
         {title}
         {sub && <small>{sub}</small>}
       </span>
       {right}
       <span className="chev">
-        <Icon name="chev" />
+        <Icon name="arrow" />
       </span>
     </button>
   );
 }
 
-/** Tiny line chart for a numeric series (oldest → newest). */
-export function Sparkline({ values, color = 'var(--accent)' }: { values: number[]; color?: string }) {
+/** The one main action of a page: black pill joined to an orange arrow. */
+export function Go({ children, onClick, wide, disabled }: { children: ReactNode; onClick: () => void; wide?: boolean; disabled?: boolean }) {
+  return (
+    <button className={`go ${wide ? 'wide' : ''}`} onClick={onClick} disabled={disabled}>
+      <span>{children}</span>
+      <i className="go-arr">
+        <Icon name="arrow" />
+      </i>
+    </button>
+  );
+}
+
+// b: height of the piece's base in its picture, r: empty share on the right, k: size factor
+const ART = {
+  king: { src: king, b: 0.882, r: 0.377, k: 1 },
+  queen: { src: queen, b: 0.873, r: 0.375, k: 1 },
+  knight: { src: knight, b: 0.863, r: 0.364, k: 1 },
+  pawn: { src: pawn, b: 0.809, r: 0.371, k: 1 },
+  pawns: { src: pawns, b: 0.771, r: 0.173, k: 0.85 },
+  play: { src: play, b: 0.795, r: 0.229, k: 0.95 },
+  fall: { src: fall, b: 0.716, r: 0.159, k: 0.85 },
+  steps: { src: steps, b: 0.777, r: 0.152, k: 0.85 },
+};
+export type ArtName = keyof typeof ART;
+
+/** A 3D piece. Its place and size come from the parent's CSS. */
+export function Art({ name }: { name: ArtName }) {
+  const a = ART[name];
+  return <img className="art" src={a.src} alt="" width={560} height={560} draggable={false} style={{ '--b': a.b, '--r': a.r, '--k': a.k } as CSSProperties} />;
+}
+
+/** Page title; the piece stands on the top edge of the card that follows. */
+export function PageHead({ title, grey, sub, art }: { title: ReactNode; grey?: ReactNode; sub?: ReactNode; art?: ArtName }) {
+  return (
+    <header className={`phead ${art ? 'has-art' : ''}`}>
+      <h1 className="large-title">
+        {title}
+        {grey && <span>{grey}</span>}
+      </h1>
+      {sub && <p className="sub">{sub}</p>}
+      {art && <Art name={art} />}
+    </header>
+  );
+}
+
+/** Link back to the parent page. */
+export function Back({ to, children }: { to: string; children: ReactNode }) {
+  return (
+    <a href={`#/${to}`} className="back">
+      <Icon name="back" /> {children}
+    </a>
+  );
+}
+
+/** Tiny line chart for a numeric series (oldest → newest); the orange dot is now. */
+export function Sparkline({ values }: { values: number[] }) {
   if (values.length < 2) return null;
   const W = 300;
   const H = 60;
   const lo = Math.min(...values);
-  const hi = Math.max(...values);
-  const span = hi - lo || 1;
-  const pts = values.map((v, i) => [(i / (values.length - 1)) * W, H - 4 - ((v - lo) / span) * (H - 8)]);
-  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('');
-  const id = `sp${values.length}${Math.round(lo)}${Math.round(hi)}`;
+  const span = Math.max(...values) - lo || 1;
+  const y = (v: number) => H - 6 - ((v - lo) / span) * (H - 12);
+  const d = values.map((v, i) => `${i ? 'L' : 'M'}${((i / (values.length - 1)) * W).toFixed(1)},${y(v).toFixed(1)}`).join('');
   return (
-    <svg className="spark" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={color} stopOpacity={0.35} />
-          <stop offset="1" stopColor={color} stopOpacity={0} />
-        </linearGradient>
-      </defs>
-      <path d={`${d}L${W},${H}L0,${H}Z`} fill={`url(#${id})`} />
-      <path d={d} fill="none" stroke={color} strokeWidth={2.2} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-    </svg>
+    <div className="spark" aria-hidden="true">
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
+        <path d={d} fill="none" stroke="currentColor" strokeWidth={1.75} vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
+      </svg>
+      <i style={{ top: `${(y(values[values.length - 1]) / H) * 100}%` }} />
+    </div>
   );
 }

@@ -1,6 +1,6 @@
 // Progress coach: Elo goal, gap analysis against the target level and a personalised multi-week plan.
 import { courseForOpening, type PlanItem, type Profile } from './coach';
-import { createLocalStore, type StoredGame } from './storage';
+import { n1, createLocalStore, type StoredGame } from './storage';
 
 export type TimeClass = 'bullet' | 'blitz' | 'rapid' | 'daily';
 export const TC_FI: Record<TimeClass, string> = { bullet: 'Bullet', blitz: 'Blitz', rapid: 'Rapid', daily: 'Kirje' };
@@ -162,12 +162,12 @@ export function gaps(p: Profile, target: number, puzzleRating: number): Gap[] {
   const pctLower = (now: number, goal: number) => Math.round(clamp(goal / Math.max(now, 0.01)) * 100);
 
   out.push({
-    area: 'blunders', title: 'Möhläykset', now: `${p.perGame.blunder.toFixed(1)} / peli`, goal: `≤ ${b.blunder.toFixed(1)}`,
+    area: 'blunders', title: 'Möhläykset', now: `${n1(p.perGame.blunder)} / peli`, goal: `≤ ${n1(b.blunder)}`,
     gap: ratioGap(p.perGame.blunder, b.blunder), pct: pctLower(p.perGame.blunder, b.blunder),
     tip: 'Tee joka siirrolla tarkistus: mitä vastustaja uhkaa, ja jääkö jokin nappula suojatta?',
   });
   out.push({
-    area: 'tactics', title: 'Ohitetut taktiikat', now: `${p.perGame.miss.toFixed(1)} / peli`, goal: `≤ ${b.miss.toFixed(2)}`,
+    area: 'tactics', title: 'Ohitetut taktiikat', now: `${n1(p.perGame.miss)} / peli`, goal: `≤ ${n1(b.miss, 2)}`,
     gap: ratioGap(p.perGame.miss, b.miss), pct: pctLower(p.perGame.miss, b.miss),
     tip: 'Etsi ensin pakottavat siirrot: shakit, lyönnit ja uhkaukset.',
   });
@@ -226,7 +226,7 @@ function itemFor(area: Area, p: Profile, minutes: number, variant: number): Plan
     case 'tactics':
       return w && variant % 2
         ? { title: `Taktiikka: ${w.title.toLowerCase()}`, desc: w.desc, minutes, action: { kind: 'puzzles', theme: w.theme } }
-        : { title: 'Taktiikkatehtävät', desc: 'Ratkaise rauhassa – laske muunnelma loppuun ennen siirtoa.', minutes, action: { kind: 'puzzles' } };
+        : { title: 'Taktiikka\u00ADtehtävät', desc: 'Ratkaise rauhassa – laske muunnelma loppuun ennen siirtoa.', minutes, action: { kind: 'puzzles' } };
     case 'puzzles':
       return { title: 'Päivän taktiikat', desc: 'Sekalaisia tehtäviä hieman tasosi yläpuolelta.', minutes, action: { kind: 'puzzles' } };
     case 'opening': {

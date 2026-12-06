@@ -9,7 +9,7 @@ const resultFor = (g: GameSummary) => {
   return (g.result === '1-0') === (g.userColor === 'w') ? 'w' : 'l';
 };
 const RES_SHORT: Record<string, string> = { w: 'V', d: 'T', l: 'H', '': '–' };
-const RES_FI: Record<string, string> = { w: 'Voitto', d: 'Tasapeli', l: 'Tappio', '': 'Tulos' };
+const RES_FI: Record<string, string> = { w: 'Voitto', d: 'Tasapeli', l: 'Häviö', '': 'Tulos' };
 
 /** Latest analysed games: one click back into any recent review. */
 export function SideRecent({ current }: { current?: string }) {
@@ -44,7 +44,6 @@ export function SideGoal({ active }: { active: boolean }) {
   if (!goal)
     return (
       <a href="#/valmentaja/tavoite" className={`side-goal empty ${active ? 'on' : ''}`}>
-        <span className="side-goal-ic"><Icon name="target" /></span>
         <span>
           <b>Aseta Elo-tavoite</b>
           <small>Saat viikoittaisen suunnitelman</small>
@@ -57,7 +56,7 @@ export function SideGoal({ active }: { active: boolean }) {
     <a href="#/valmentaja/tavoite" className={`side-goal ${active ? 'on' : ''}`}>
       <span className="side-goal-top">
         <b>
-          <Icon name="target" /> {goal.target}
+          Tavoite {goal.target}
         </b>
         <small>{TC_FI[goal.tc]}</small>
         {st > 0 && (

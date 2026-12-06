@@ -12,9 +12,9 @@ export interface ExplainArrow {
 }
 
 export const ARROW_RGBA: Record<ArrowColor, string> = {
-  green: 'rgba(94, 196, 80, 0.9)',
-  red: 'rgba(255, 69, 58, 0.85)',
-  blue: 'rgba(10, 132, 255, 0.8)',
+  green: 'rgba(62, 138, 48, 0.9)',
+  red: 'rgba(214, 58, 46, 0.85)',
+  blue: 'rgba(52, 98, 163, 0.8)',
 };
 
 const PIECE_FI: Record<string, string> = { k: 'kuningas', q: 'kuningatar', r: 'torni', b: 'lähetti', n: 'ratsu', p: 'sotilas' };

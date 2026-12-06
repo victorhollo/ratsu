@@ -37,10 +37,18 @@ const DEFAULTS: Settings = {
   coachEffort: 'low',
   sound: true,
   pieceSet: 'maestro',
-  boardTheme: 'sini',
+  boardTheme: 'kivi',
 };
 
 let settings: Settings = { ...DEFAULTS, ...readJson<Partial<Settings>>(SKEY, {}) };
+// The new look came with a new default board: move the old default over once.
+if (!localStorage.getItem('ratsu.look')) {
+  if (settings.boardTheme === 'sini') {
+    settings = { ...settings, boardTheme: 'kivi' };
+    writeJson(SKEY, settings);
+  }
+  writeJson('ratsu.look', 2);
+}
 const subs = new Set<() => void>();
 
 export function readJson<T>(key: string, fallback: T): T {
@@ -229,3 +237,13 @@ export function detectUserColor(white: string, black: string): Color | undefined
   if (names.includes(black.toLowerCase())) return 'b';
   return undefined;
 }
+
+/** PGN date "2026.12.06" as "6.12.", with the year when it is not this one. */
+export const shortDate = (d?: string) => {
+  if (!d || d.includes('?')) return '';
+  const [y, m, day] = d.split(/[.-]/).map(Number);
+  return `${day}.${m}.${y === new Date().getFullYear() ? '' : y}`;
+};
+
+/** Number with a Finnish decimal comma. */
+export const n1 = (x: number, d = 1) => x.toFixed(d).replace('.', ',');

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { BOARD_THEMES, PIECE_SETS, pieceUrl } from '../components/Board';
-import { Card } from '../components/ui';
+import { Card, PageHead } from '../components/ui';
 import { AI_MODELS, GEMINI_MODELS, GROQ_MODELS, aiKey, type AiProvider } from '../lib/ai';
 import { clearAllGames, saveSettings, useSettings } from '../lib/storage';
 import { DEPTHS } from './Analyze';
@@ -34,7 +34,7 @@ export function Settings() {
 
   return (
     <div className="page narrow">
-      <h1 className="large-title">Asetukset</h1>
+      <PageHead title="Asetukset." grey="Ratsu sinun tapaasi." />
 
       <Card title="Lauta ja nappulat">
         <div className="pick-label">Laudan väri</div>
@@ -51,7 +51,7 @@ export function Settings() {
         <div className="pick-label">Nappulat</div>
         <div className="pick-row">
           {PIECE_SETS.map((p) => {
-            const t = BOARD_THEMES[s.boardTheme] ?? BOARD_THEMES.sini;
+            const t = BOARD_THEMES[s.boardTheme] ?? BOARD_THEMES.kivi;
             return (
               <button key={p.id} className={`pick ${s.pieceSet === p.id ? 'on' : ''}`} onClick={() => saveSettings({ pieceSet: p.id })}>
                 <span className="mini-pieces" style={{ background: t.light }}>
@@ -150,7 +150,7 @@ export function Settings() {
           <button className="btn small ghost" onClick={() => { setKey(''); saveSettings(keyPatch('')); }}>Poista avain</button>
         )}
 
-        <h3 className="sec-h">Malli</h3>
+        <h3>Malli</h3>
         <div className="model-list">
           {free
             ? (gemini ? GEMINI_MODELS : GROQ_MODELS).map((m) => {
@@ -183,7 +183,7 @@ export function Settings() {
             : 'Jos valittu malli on ruuhkautunut, Opus ja Sonnet vaihtavat automaattisesti varamalliin, jotta vastaus tulee silti.'}
         </p>
 
-        <h3 className="sec-h">Vastausten perusteellisuus</h3>
+        <h3>Vastausten perusteellisuus</h3>
         <div className="seg">
           <button className={s.coachEffort === 'low' ? 'on' : ''} onClick={() => saveSettings({ coachEffort: 'low' })}>Nopea</button>
           <button className={s.coachEffort === 'medium' ? 'on' : ''} onClick={() => saveSettings({ coachEffort: 'medium' })}>Perusteellinen</button>

@@ -93,24 +93,20 @@ export const EvalGraph = memo(function EvalGraph({
     >
       <svg width={W} height={H} style={{ display: 'block' }}>
         <defs>
-          <linearGradient id="eg-white" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#ffffff" />
-            <stop offset="1" stopColor="#d9d9de" />
-          </linearGradient>
           <clipPath id="eg-clip">
             <rect width={W} height={H} rx={compact ? 12 : 14} />
           </clipPath>
         </defs>
         <g clipPath="url(#eg-clip)">
-          <rect width={W} height={H} fill="#2c2c2e" />
-          <path d={`${curve}L${W},${H}L0,${H}Z`} fill="url(#eg-white)" />
+          <rect width={W} height={H} fill="#171615" />
+          <path d={`${curve}L${W},${H}L0,${H}Z`} fill="#fff" />
           {phaseCuts.map((i) => (
-            <line key={i} x1={x(i)} x2={x(i)} y1={0} y2={H} stroke="rgba(142,142,147,.35)" strokeWidth={1} />
+            <line key={i} x1={x(i)} x2={x(i)} y1={0} y2={H} stroke="rgba(150,140,130,.35)" strokeWidth={1} />
           ))}
-          <line x1={0} x2={W} y1={H / 2} y2={H / 2} stroke="rgba(142,142,147,.7)" strokeWidth={1} strokeDasharray="3 4" />
+          <line x1={0} x2={W} y1={H / 2} y2={H / 2} stroke="rgba(150,140,130,.7)" strokeWidth={1} strokeDasharray="3 4" />
           <path d={curve} fill="none" stroke="rgba(0,0,0,.25)" strokeWidth={1} />
-          {hover !== null && hover !== cur && <line x1={x(hover)} x2={x(hover)} y1={0} y2={H} stroke="rgba(10,132,255,.45)" strokeWidth={1.5} />}
-          <line x1={x(cur)} x2={x(cur)} y1={0} y2={H} stroke="#0a84ff" strokeWidth={2} />
+          {hover !== null && hover !== cur && <line x1={x(hover)} x2={x(hover)} y1={0} y2={H} stroke="rgba(233,80,31,.45)" strokeWidth={1.5} />}
+          <line x1={x(cur)} x2={x(cur)} y1={0} y2={H} stroke="#e9501f" strokeWidth={2} />
           {a.plies.map((p) =>
             MARK.has(p.cls) ? (
               <circle
@@ -119,12 +115,12 @@ export const EvalGraph = memo(function EvalGraph({
                 cy={y(p.ply)}
                 r={compact ? 3.2 : p.ply === cur ? 5.5 : 4.5}
                 fill={CLS_INFO[p.cls].color}
-                stroke="#1c1c1e"
+                stroke="#171615"
                 strokeWidth={1.5}
               />
             ) : null,
           )}
-          {!MARK.has(a.plies[cur - 1]?.cls) && <circle cx={x(cur)} cy={y(cur)} r={compact ? 3 : 4} fill="#0a84ff" stroke="#fff" strokeWidth={1.5} />}
+          {!MARK.has(a.plies[cur - 1]?.cls) && <circle cx={x(cur)} cy={y(cur)} r={compact ? 3 : 4} fill="#e9501f" stroke="#fff" strokeWidth={1.5} />}
         </g>
       </svg>
       {hp && (

@@ -1,4 +1,4 @@
-// Generated SF-Symbols-like stroke icons.
+// Stroke icons, 24 px grid.
 const P: Record<string, string> = {
  "house": "<path d=\"M3 10.5 12 3l9 7.5\"/><path d=\"M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5\"/>",
  "games": "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"3\"/><path d=\"M7 15l3-4 3 2.5L17 8\"/>",
@@ -32,6 +32,9 @@ const P: Record<string, string> = {
  "engine": "<path d=\"M4 18l5-6 4 3 7-9\"/><path d=\"M15 6h5v5\"/>",
  "bulb": "<path d=\"M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z\"/>",
  "check": "<path d=\"M5 12.5l4.5 4.5L19 7.5\"/>",
+ "arrow": "<path d=\"M7 17 17 7M8.5 7H17v8.5\"/>",
+ "star": "<path d=\"M12 3.8l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z\"/>",
+ "half": "<circle cx=\"12\" cy=\"12\" r=\"8\"/><path d=\"M12 4a8 8 0 0 1 0 16z\" fill=\"currentColor\"/>",
  "up": "<path d=\"M6 15l6-6 6 6\"/>",
  "down": "<path d=\"M6 9l6 6 6-6\"/>",
  "import": "<path d=\"M12 3v12M7 10l5 5 5-5\"/><path d=\"M4 15v4.5h16V15\"/>"

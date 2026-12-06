@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import { Board, uciArrow, type BoardMove } from '../components/Board';
 import { MoveList } from '../components/MoveList';
-import { Card } from '../components/ui';
+import { Card, Go, PageHead } from '../components/ui';
 import { Engine } from '../lib/engine';
 import { evalOnce } from '../lib/live';
 import { runAnalysis } from '../lib/jobs';
@@ -73,8 +73,12 @@ function Setup({
   };
   return (
     <div className="page">
-      <h1>Pelaa</h1>
-      {fen && <p className="muted">{side ? `Peli alkaa asemasta omasta pelistäsi – pelaat ${side === 'w' ? 'valkeilla' : 'mustilla'}.` : 'Peli alkaa valitusta asemasta.'}</p>}
+      <PageHead
+        title="Pelaa."
+        grey="Valitse sopiva vastus."
+        sub={fen && (side ? `Peli alkaa asemasta omasta pelistäsi. Pelaat ${side === 'w' ? 'valkeilla' : 'mustilla'}.` : 'Peli alkaa valitusta asemasta.')}
+        art="play"
+      />
       <Card title="Valitse vastustaja">
         <div className="bot-list">
           {BOTS.map((b) => (
@@ -100,7 +104,7 @@ function Setup({
           ))}
         </div>
       </Card>}
-      <button className="btn primary big" onClick={start}>Aloita peli</button>
+      <Go onClick={start}>Aloita peli</Go>
     </div>
   );
 }
@@ -270,7 +274,7 @@ function Game({ initial, onNew }: { initial: GameState; onNew: () => void }) {
           interactive={canMove ? g.user : false}
           onMove={onMove}
           lastMove={last ? [last.from, last.to] : null}
-          arrows={hint && view === null ? uciArrow(hint, 'rgba(90,169,230,0.8)') : []}
+          arrows={hint && view === null ? uciArrow(hint, 'rgba(233, 80, 31, 0.85)') : []}
         />
         <div className="pstrip">
           <span className={`pdot ${g.user}`} />

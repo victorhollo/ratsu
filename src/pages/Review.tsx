@@ -9,13 +9,13 @@ import { EngineLines, useLiveEval } from '../components/EngineLines';
 import { CoachChat } from '../components/CoachChat';
 import { Insights } from '../components/Insights';
 import { Icon } from '../components/Icon';
-import { Card, ClsIcon, NavButtons, Spinner, useArrowKeys } from '../components/ui';
+import { Card, ClsIcon, Go, NavButtons, Spinner, useArrowKeys } from '../components/ui';
 import { CLS_INFO, CLS_ORDER, PHASE_FI, formatScore, whyBetter, type Cls, type GameAnalysis, type Phase, type PlyAnalysis, type StoredLine } from '../lib/analysis';
 import { TOP_N, classifyLine, useEvals } from '../lib/variation';
 import { aiKey, gameContext } from '../lib/ai';
 import { formatLine, uciLineToSan } from '../lib/chessutil';
 import { courseForOpening } from '../lib/coach';
-import { loadGame, useSettings, type StoredGame } from '../lib/storage';
+import { n1, loadGame, useSettings, type StoredGame } from '../lib/storage';
 import { CoachError } from '../lib/ai';
 import { logActivity, activity, dayStart } from '../lib/activity';
 import { navigate } from '../lib/router';
@@ -24,8 +24,8 @@ import type { Score } from '../lib/engine';
 const ERR = new Set<Cls>(['mistake', 'blunder', 'miss']);
 const GOODISH = new Set<Cls>(['best', 'book', 'forced', 'brilliant', 'great']);
 const KEY = new Set<Cls>(['brilliant', 'great', 'miss', 'mistake', 'blunder']);
-const BEST_RGB = '94, 196, 80';
-const ENGINE_RGB = '10, 132, 255';
+const BEST_RGB = '62, 138, 48';
+const ENGINE_RGB = '52, 98, 163';
 /** The best moves as arrows, fading with rank. */
 const topArrows = (uci: (string | undefined)[] | undefined, rgb: string) =>
   (uci ?? []).filter((u): u is string => !!u).slice(0, TOP_N).flatMap((u, i) => uciArrow(u, `rgba(${rgb}, ${[0.9, 0.55, 0.35][i]})`));
@@ -317,7 +317,7 @@ function ReviewView({ g, startPly }: { g: StoredGame; startPly?: number }) {
       <strong>{c === 'w' ? a.meta.white : a.meta.black}</strong>
       {(c === 'w' ? a.meta.whiteElo : a.meta.blackElo) && <span className="muted">({c === 'w' ? a.meta.whiteElo : a.meta.blackElo})</span>}
       {me === c && <span className="tag">sinä</span>}
-      <span className="acc">{a.accuracy[c].toFixed(1)}</span>
+      <span className="acc">{n1(a.accuracy[c])}</span>
     </div>
   );
 
@@ -332,7 +332,7 @@ function ReviewView({ g, startPly }: { g: StoredGame; startPly?: number }) {
   const engineCard = (
     <Card>
       <div className="engine-toggle">
-        <span className="row" style={{ gap: '0.5rem' }}>
+        <span className="row">
           <Icon name="engine" /> Moottori
         </span>
         <button className={`switch ${engineOn || vari ? 'on' : ''}`} disabled={!!vari} aria-label="Moottori" onClick={() => setEngineOn(!engineOn)} />
@@ -389,7 +389,7 @@ function ReviewView({ g, startPly }: { g: StoredGame; startPly?: number }) {
                 {vari.idx > 0 &&
                   (vp ? (
                     <div className="vari-move">
-                      <span className="label-pill" style={{ background: CLS_INFO[vp.cls].color }}>
+                      <span className="label-pill">
                         <ClsIcon cls={vp.cls} size={20} title={false} /> {CLS_INFO[vp.cls].label}
                       </span>
                       <h2>
@@ -417,7 +417,7 @@ function ReviewView({ g, startPly }: { g: StoredGame; startPly?: number }) {
               </Card>
             ) : p ? (
               <Card className="move-card">
-                <span className="label-pill" style={{ background: CLS_INFO[p.cls].color }}>
+                <span className="label-pill">
                   <ClsIcon cls={p.cls} size={20} title={false} /> {CLS_INFO[p.cls].label}
                 </span>
                 <h2>
@@ -569,8 +569,8 @@ const Summary = memo(function Summary({
         {c === 'w' ? a.meta.white : a.meta.black}
         {me === c && <span className="muted"> (sinä)</span>}
       </span>
-      <span className={`acc-box ${c}`}>{a.accuracy[c].toFixed(1)}</span>
-      {refAcc && <span className="ref-acc" title="Chess.comin oma tarkkuus tälle pelille">chess.com {refAcc[c].toFixed(1)}</span>}
+      <span className={`acc-box ${c}`}>{n1(a.accuracy[c])}</span>
+      {refAcc && <span className="ref-acc" title="Chess.comin oma tarkkuus tälle pelille">chess.com {n1(refAcc[c])}</span>}
       <span className="rating-est">
         Pelasi kuin <b>{a.rating[c]}</b>
       </span>
@@ -588,9 +588,7 @@ const Summary = memo(function Summary({
           {side('b')}
         </div>
         <EvalGraph a={a} ply={ply} onSelect={onGraph} />
-        <button className="btn primary wide" style={{ marginTop: '0.9rem' }} onClick={onStart}>
-          {ply > 0 ? 'Jatka katsausta' : 'Aloita katsaus'}
-        </button>
+        <Go wide onClick={onStart}>{ply > 0 ? 'Jatka katsausta' : 'Aloita katsaus'}</Go>
       </Card>
 
       <Card>
@@ -651,17 +649,17 @@ const Summary = memo(function Summary({
 
       <Card>
         {a.opening && (
-          <p className="small" style={{ marginTop: 0 }}>
+          <p className="small">
             Avaus: <strong>{a.opening.name}</strong> <span className="muted">({a.opening.eco})</span>
             {cid && (
               <>
                 {' '}
-                · <a href={`#/avaukset/${cid}`}>Opettele tämä avaus</a>
+                · <a className="tlink" href={`#/avaukset/${cid}`}>Opettele tämä avaus</a>
               </>
             )}
           </p>
         )}
-        <p className="muted small" style={{ marginBottom: 0 }}>Analyysi: Stockfish 19, syvyys {a.depth}.</p>
+        <p className="muted small">Analyysi: Stockfish 19, syvyys {a.depth}.</p>
       </Card>
     </>
   );

@@ -10,6 +10,7 @@
 // Only own moves in contested positions (win chance 12–88 %) count: once a game is decided, move quality says
 // little about strength. Endgame accuracy, time use and converting won positions showed no reliable link to
 // rating in the calibration data, so they are not given an Elo.
+import { n1 } from './storage';
 import type { GameAnalysis, PlyAnalysis } from './analysis';
 import type { Color } from './chessutil';
 import { courseForOpening, userColorOf, type PlanAction, type Profile } from './coach';
@@ -205,7 +206,6 @@ export interface SkillProfile {
   games: number;
 }
 
-const n1 = (x: number, d = 1) => x.toFixed(d).replace('.', ',');
 
 export function fmtValue(k: SkillKey, v: number, short = false): string {
   if (short) return k === 'opening' || k === 'middlegame' ? `${n1(v, 0)} %` : n1(v);

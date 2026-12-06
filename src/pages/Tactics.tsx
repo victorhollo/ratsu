@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PuzzleSolver } from '../components/PuzzleSolver';
-import { Card, HubItem, Spinner } from '../components/ui';
+import { Icon } from '../components/Icon';
+import { Back, Card, Go, HubItem, PageHead, Spinner } from '../components/ui';
 import { LESSONS, lessonById } from '../data/tacticLessons';
 import {
   MAIN_THEMES, dailyPuzzle, loadPuzzles, pickPuzzle, puzzleStats, recordResult, rushSequence, themeFi, themeStats, todayKey,
@@ -28,8 +29,6 @@ export function Tactics({ sub, arg, query }: { sub?: string; arg?: string; query
   return <Hub />;
 }
 
-const LEVEL_COLOR = { Perusteet: '#30d158', Keskitaso: '#0a84ff', Edistynyt: '#bf5af2' } as const;
-
 function Hub() {
   const st = puzzleStats.use();
   const lp = lessonProgress.use();
@@ -37,27 +36,20 @@ function Hub() {
   const weak = stats.filter((t) => t.n >= 4).sort((a, b) => a.ok / a.n - b.ok / b.n).slice(0, 3);
   return (
     <div className="page">
-      <h1 className="large-title">Taktiikka</h1>
+      <PageHead title="Taktiikka." grey="Näe isku ennen muita." art="knight" />
       <div className="hub">
         <HubItem
-          feature
-          icon="puzzle"
-          color="#30d158"
           title="Tehtävät"
           sub={`${st.games} ratkaistu · putki ${st.streak}`}
           right={<span className="hub-num">{st.rating}</span>}
           onClick={() => navigate('taktiikka/tehtavat')}
         />
         <HubItem
-          icon="cal"
-          color="#0a84ff"
           title="Päivän tehtävä"
-          sub={st.dailyDone === todayKey() ? 'Ratkaistu tänään ✓' : 'Uusi tehtävä joka päivä'}
+          sub={st.dailyDone === todayKey() ? 'Ratkaistu tänään' : 'Uusi tehtävä joka päivä'}
           onClick={() => navigate('taktiikka/paiva')}
         />
         <HubItem
-          icon="bolt"
-          color="#ff375f"
           title="Tehtäväryntäys"
           sub={st.rushBest ? `5 min, 3 virhettä · ennätys ${st.rushBest}` : '5 minuuttia, 3 virhettä'}
           onClick={() => navigate('taktiikka/rush')}
@@ -86,15 +78,13 @@ function Hub() {
         </div>
       </Card>
 
-      <h3 className="sec-h">Oppitunnit</h3>
+      <h2 className="sec-h">Oppitunnit</h2>
       <div className="hub">
         {LESSONS.map((l) => {
           const p = lp[l.id];
           return (
             <HubItem
               key={l.id}
-              icon="bulb"
-              color={LEVEL_COLOR[l.level]}
               title={l.title}
               sub={`${l.level}${p ? ` · ${p.solved}/${p.tried} oikein` : ''}`}
               onClick={() => navigate(`taktiikka/oppitunti/${l.id}`)}
@@ -135,14 +125,14 @@ function Trainer({ theme }: { theme?: string }) {
           footer={(state) =>
             state !== 'playing' && (
               <button className="btn primary big" onClick={() => { setDelta(null); setN(n + 1); }}>
-                Seuraava tehtävä ›
+                Seuraava tehtävä
               </button>
             )
           }
         />
       </div>
       <div className="side-col">
-        <a href="#/taktiikka" className="back">‹ Taktiikka</a>
+        <Back to="taktiikka">Taktiikka</Back>
         <Card title={theme ? themeFi(theme) : 'Tehtävät'}>
           <div className="big-num">
             {st.rating}
@@ -184,7 +174,7 @@ function Daily() {
         />
       </div>
       <div className="side-col">
-        <a href="#/taktiikka" className="back">‹ Taktiikka</a>
+        <Back to="taktiikka">Taktiikka</Back>
         <Card title="Päivän tehtävä">
           <p>{new Date().toLocaleDateString('fi-FI', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
           {st.dailyDone === todayKey() && <p className="ok-text">Tämän päivän tehtävä on tehty. Uusi huomenna!</p>}
@@ -258,24 +248,28 @@ function Rush() {
                 {score} <span className="muted small">pistettä{score >= st.rushBest && score > 0 ? ' – uusi ennätys!' : ''}</span>
               </p>
             )}
-            <button className="btn primary big" onClick={start}>{over ? 'Uusi kierros' : 'Aloita'}</button>
+            <Go onClick={start}>{over ? 'Uusi kierros' : 'Aloita'}</Go>
           </Card>
         )}
       </div>
       <div className="side-col">
-        <a href="#/taktiikka" className="back">‹ Taktiikka</a>
+        <Back to="taktiikka">Taktiikka</Back>
         <Card title="Tilanne">
           <div className="rush-stats">
             <div>
-              <div className="big-num">{score}</div>
+              <strong>{score}</strong>
               <div className="muted small">pisteet</div>
             </div>
             <div>
-              <div className="big-num">{Math.floor(left / 60000)}:{String(Math.floor((left % 60000) / 1000)).padStart(2, '0')}</div>
+              <strong>{Math.floor(left / 60000)}:{String(Math.floor((left % 60000) / 1000)).padStart(2, '0')}</strong>
               <div className="muted small">aikaa</div>
             </div>
             <div>
-              <div className="big-num strikes">{'✗'.repeat(strikes)}{'·'.repeat(3 - strikes)}</div>
+              <div className="strikes" role="img" aria-label={`${strikes}/3 virhettä`}>
+                {[0, 1, 2].map((k) => (
+                  <i key={k} className={k < strikes ? 'on' : ''}>{k < strikes && <Icon name="close" />}</i>
+                ))}
+              </div>
               <div className="muted small">virheet</div>
             </div>
           </div>
@@ -333,7 +327,7 @@ function Lesson({ id }: { id: string }) {
               <strong>Pelissä:</strong> {lesson.spot}
             </p>
             {!list ? <Spinner text="Ladataan esimerkkejä…" /> : (
-              <button className="btn primary big" onClick={() => setStage(examples.length ? 'examples' : 'practice')}>Katso esimerkit ›</button>
+              <button className="btn primary big" onClick={() => setStage(examples.length ? 'examples' : 'practice')}>Katso esimerkit</button>
             )}
           </Card>
         ) : stage === 'examples' && examples[ex] ? (
@@ -345,7 +339,7 @@ function Lesson({ id }: { id: string }) {
                 {state === 'playing' && <button className="btn small" onClick={reveal}>Näytä esimerkki</button>}
                 {state !== 'playing' && (
                   <button className="btn primary" onClick={() => (ex + 1 < examples.length ? setEx(ex + 1) : setStage('practice'))}>
-                    {ex + 1 < examples.length ? 'Seuraava esimerkki ›' : 'Harjoittelemaan ›'}
+                    {ex + 1 < examples.length ? 'Seuraava esimerkki' : 'Harjoittelemaan'}
                   </button>
                 )}
               </div>
@@ -363,7 +357,7 @@ function Lesson({ id }: { id: string }) {
                 return { ...lp, [lesson.id]: { solved: cur.solved + (r ? 1 : 0), tried: cur.tried + 1 } };
               });
             }}
-            footer={(state) => state !== 'playing' && <button className="btn primary big" onClick={() => setPi(pi + 1)}>Seuraava ›</button>}
+            footer={(state) => state !== 'playing' && <button className="btn primary big" onClick={() => setPi(pi + 1)}>Seuraava</button>}
           />
         ) : (
           <Card title="Oppitunti suoritettu!">
@@ -371,13 +365,13 @@ function Lesson({ id }: { id: string }) {
             <p>{ok >= answered * 0.75 ? 'Hienoa – kuvio alkaa olla hallussa.' : 'Kertaa vielä: tee lisää tämän teeman tehtäviä.'}</p>
             <div className="row wrap">
               <button className="btn" onClick={() => { setPi(0); setOk(0); setAnswered(0); }}>Uudet tehtävät</button>
-              <button className="btn primary" onClick={() => navigate(`taktiikka/tehtavat?teema=${lesson.themes[0]}`)}>Lisää tehtäviä tasollasi ›</button>
+              <button className="btn primary" onClick={() => navigate(`taktiikka/tehtavat?teema=${lesson.themes[0]}`)}>Lisää tehtäviä tasollasi</button>
             </div>
           </Card>
         )}
       </div>
       <div className="side-col">
-        <a href="#/taktiikka" className="back">‹ Taktiikka</a>
+        <Back to="taktiikka">Taktiikka</Back>
         <Card title={lesson.title}>
           <div className="seg">
             <button className={stage === 'read' ? 'on' : ''} onClick={() => setStage('read')}>1. Teoria</button>

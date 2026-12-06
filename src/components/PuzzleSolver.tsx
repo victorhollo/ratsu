@@ -121,8 +121,8 @@ export function PuzzleSolver({
 
   const last = flash ? ([flash.from, flash.to] as [string, string]) : alt && k >= n ? ([alt.from, alt.to] as [string, string]) : lastUci ? ([lastUci.slice(0, 2), lastUci.slice(2, 4)] as [string, string]) : null;
   const hl: Record<string, React.CSSProperties> = {};
-  if (flash) hl[flash.to] = { backgroundColor: 'rgba(220,50,50,0.55)' };
-  if (hint === 1 && myTurn) hl[puzzle.moves[k].slice(0, 2)] = { backgroundColor: 'rgba(90,169,230,0.6)' };
+  if (flash) hl[flash.to] = { backgroundColor: 'rgba(214,58,46,0.6)' };
+  if (hint === 1 && myTurn) hl[puzzle.moves[k].slice(0, 2)] = { backgroundColor: 'rgba(233,80,31,0.55)' };
 
   let status: React.ReactNode;
   if (state === 'solved') status = <span className="ok-text">{failed ? 'Ratkaistu (virheen jälkeen).' : 'Oikein! Tehtävä ratkaistu.'}</span>;

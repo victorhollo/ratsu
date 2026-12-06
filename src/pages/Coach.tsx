@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import { ARROW_RGBA } from '../lib/explain';
 import { Chess } from 'chess.js';
 import { Board, uciArrow, type BoardMove } from '../components/Board';
 import { CoachChat } from '../components/CoachChat';
-import { Card, ClsIcon, Spinner } from '../components/ui';
+import { Back, Card, ClsIcon, Go, HubItem, PageHead, Spinner } from '../components/ui';
 import { PHASE_FI, winPct, type Phase } from '../lib/analysis';
 import { profileContext } from '../lib/ai';
 import { courseForOpening, gradeDrill, type MistakeDrill, type PlanItem, type Profile } from '../lib/coach';
@@ -10,7 +11,7 @@ import { evalOnce } from '../lib/live';
 import { fetchChessCom, fetchLichess } from '../lib/import';
 import { cancelBatch, runBatch, useBatch, useJob } from '../lib/jobs';
 import { navigate } from '../lib/router';
-import { gameId, useGameIndex, useSettings } from '../lib/storage';
+import { n1, gameId, shortDate, useGameIndex, useSettings } from '../lib/storage';
 import { useProfile, type ProfileData } from '../lib/useProfile';
 import { useSkills } from '../lib/useDaily';
 import { DailyPlan } from '../components/DailyPlan';
@@ -51,10 +52,8 @@ export function Coach({ sub }: { sub?: string }) {
   const p = data.profile;
   return (
     <div className="page">
-      <h1>Valmentaja</h1>
-      <button className="hub-item feature" onClick={() => navigate('valmentaja/tavoite')}>
-        <span className="t">🎯 Tavoitevalmentaja<small>Aseta Elo-tavoite ja saa oma viikko-ohjelma</small></span>
-      </button>
+      <PageHead title="Valmentaja." grey="Tietää, mitä kannattaa treenata." art="king" />
+      <HubItem solo title="Tavoitevalmentaja" sub="Aseta Elo-tavoite ja saa oma viikko-ohjelma" onClick={() => navigate('valmentaja/tavoite')} />
       <BatchImport />
       {p ? <ProfileView p={p} due={data.due.length} data={data} /> : (
         <Card title="Valmentaja tarvitsee pelejäsi">
@@ -156,10 +155,10 @@ function Trend({ p }: { p: Profile }) {
   const d = t.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v.acc).toFixed(1)}`).join(' ');
   return (
     <svg viewBox={`-4 -4 ${W + 8} ${H + 8}`} className="trend" role="img" aria-label="Tarkkuuden kehitys">
-      <path d={d} fill="none" stroke="#5aa9e6" strokeWidth={2} />
+      <path d={d} fill="none" stroke="var(--text)" strokeWidth={2} />
       {t.map((v, i) => (
         <circle key={i} cx={x(i)} cy={y(v.acc)} r={3.5} className={`tr-${v.result}`} onClick={() => navigate(`peli/${v.id}`)}>
-          <title>{`${v.acc.toFixed(1)} % ${v.date ?? ''}`}</title>
+          <title>{`${n1(v.acc)} % ${v.date ?? ''}`}</title>
         </circle>
       ))}
     </svg>
@@ -176,9 +175,9 @@ function ProfileView({ p, due, data }: { p: Profile; due: number; data: ProfileD
       <DailyPlan data={data} skills={skills} />
 
       <div className="stat-row">
-        <div className="stat"><div className="big-num">{p.games}</div><div className="muted small">analysoitua peliä</div></div>
-        <div className="stat"><div className="big-num">{p.avgAcc.toFixed(1)}</div><div className="muted small">keskitarkkuus</div></div>
-        <div className="stat"><div className="big-num">{st.rating}</div><div className="muted small">tehtävävahvuus</div></div>
+        <div className="stat"><strong>{p.games}</strong><div className="muted small">analysoitua peliä</div></div>
+        <div className="stat"><strong>{n1(p.avgAcc)}</strong><div className="muted small">keskitarkkuus</div></div>
+        <div className="stat"><strong>{st.rating}</strong><div className="muted small">tehtävävahvuus</div></div>
       </div>
 
       <div className="two-col">
@@ -196,14 +195,14 @@ function ProfileView({ p, due, data }: { p: Profile; due: number; data: ProfileD
             ) : null,
           )}
           <div className="err-row">
-            <span><ClsIcon cls="blunder" size={16} /> {p.perGame.blunder.toFixed(1)}</span>
-            <span><ClsIcon cls="mistake" size={16} /> {p.perGame.mistake.toFixed(1)}</span>
-            <span><ClsIcon cls="inaccuracy" size={16} /> {p.perGame.inaccuracy.toFixed(1)}</span>
-            <span><ClsIcon cls="miss" size={16} /> {p.perGame.miss.toFixed(1)}</span>
+            <span><ClsIcon cls="blunder" size={16} /> {n1(p.perGame.blunder)}</span>
+            <span><ClsIcon cls="mistake" size={16} /> {n1(p.perGame.mistake)}</span>
+            <span><ClsIcon cls="inaccuracy" size={16} /> {n1(p.perGame.inaccuracy)}</span>
+            <span><ClsIcon cls="miss" size={16} /> {n1(p.perGame.miss)}</span>
             <span className="muted small">per peli</span>
           </div>
           {p.timeTroubleShare > 0.15 && (
-            <p className="small">⏱ {(p.timeTroubleShare * 100).toFixed(0)} % virheistäsi syntyy aikapulassa.</p>
+            <p className="small">{(p.timeTroubleShare * 100).toFixed(0)} % virheistäsi syntyy aikapulassa.</p>
           )}
         </Card>
       </div>
@@ -215,7 +214,7 @@ function ProfileView({ p, due, data }: { p: Profile; due: number; data: ProfileD
             <div key={w.key} className="weak">
               <div className="weak-h">
                 <strong>{w.title}</strong>
-                <span className="muted small">{w.count} kertaa</span>
+                <span className="muted small nowrap">{w.count} kertaa</span>
               </div>
               <p className="small">{w.desc}</p>
               <div className="row wrap">
@@ -257,7 +256,7 @@ function ProfileView({ p, due, data }: { p: Profile; due: number; data: ProfileD
                     <td>{o.n}</td>
                     <td><span className="ok-text">{o.w}</span>/{o.d}/<span className="error-text">{o.l}</span></td>
                     <td>{o.acc.toFixed(0)} %</td>
-                    <td>{cid && <a href={`#/avaukset/${cid}`}>Kurssi ›</a>}</td>
+                    <td>{cid && <a href={`#/avaukset/${cid}`}>Kurssi</a>}</td>
                   </tr>
                 );
               })}
@@ -340,8 +339,9 @@ function Drills({ drills, all }: { drills: MistakeDrill[]; all: number }) {
   if (!d)
     return (
       <div className="page">
-        <a href="#/valmentaja" className="back">‹ Valmentaja</a>
-        <Card title="Opi virheistäsi">
+        <Back to="valmentaja">Valmentaja</Back>
+        <PageHead title="Opi virheistäsi." grey={queue.length ? `${score}/${queue.length} oikein.` : all ? 'Kaikki on kerrattu.' : 'Ensin tarvitaan pelejä.'} art="fall" />
+        <Card>
           {queue.length ? (
             <p>Kierros valmis: {score}/{queue.length} oikein. Väärin menneet asemat tulevat uudelleen kertaukseen huomenna.</p>
           ) : all ? (
@@ -349,7 +349,7 @@ function Drills({ drills, all }: { drills: MistakeDrill[]; all: number }) {
           ) : (
             <p>Analysoi pelejäsi, niin virheistäsi tehdään kertausharjoituksia.</p>
           )}
-          <button className="btn primary" onClick={() => navigate('valmentaja')}>Takaisin</button>
+          <Go onClick={() => navigate(all ? 'taktiikka/tehtavat' : 'analyysi')}>{all ? 'Ratkaise tehtäviä' : 'Analysoi peli'}</Go>
         </Card>
       </div>
     );
@@ -394,22 +394,21 @@ function Drills({ drills, all }: { drills: MistakeDrill[]; all: number }) {
           interactive={res ? false : d.color}
           onMove={onMove}
           lastMove={res?.move ? [res.move.from, res.move.to] : null}
-          arrows={res ? (checking ? [] : uciArrow(d.best[0], 'rgba(110,190,80,0.85)')) : uciArrow(d.playedUci, 'rgba(255,69,58,0.75)')}
+          arrows={res ? (checking ? [] : uciArrow(d.best[0], ARROW_RGBA.green)) : uciArrow(d.playedUci, ARROW_RGBA.red)}
         />
       </div>
       <div className="side-col">
-        <a href="#/valmentaja" className="back">‹ Valmentaja</a>
-        <Card title="Opi virheistäsi">
+        <Back to="valmentaja">Valmentaja</Back>
+        <Card title="Opi virheistäsi" actions={<span className="muted small">{score}/{queue.length} oikein</span>}>
           <p className="muted small">
-            Asema {i + 1}/{queue.length} · peli vs. {d.opponent}
-            {d.date && !d.date.includes('?') ? ` (${d.date})` : ''}
+            {['Asema ' + (i + 1) + '/' + queue.length, d.opponent, shortDate(d.date)].filter(Boolean).join(' · ')}
           </p>
           <p>
             Pelasit tässä <strong>{d.played}</strong> <ClsIcon cls={d.cls} size={16} />
             <br />
-            <span className="muted small">{moveWords(d.fen, d.playedUci)} · punainen nuoli laudalla</span>
+            <span className="muted small">{moveWords(d.fen, d.playedUci)}{res ? '' : ' · punainen nuoli laudalla'}</span>
           </p>
-          <p>Löydä parempi siirto {d.color === 'w' ? 'valkeilla' : 'mustilla'}.</p>
+          {!res && <p>Löydä parempi siirto {d.color === 'w' ? 'valkeilla' : 'mustilla'}.</p>}
           {res && (
             <>
               <p className={res.ok ? 'ok-text' : checking ? 'muted' : 'error-text'}>{res.text}</p>
@@ -419,7 +418,7 @@ function Drills({ drills, all }: { drills: MistakeDrill[]; all: number }) {
                   {d.bestLine && <p className="small muted">Paras jatko: {d.bestLine}</p>}
                   <div className="row wrap">
                     {!res.ok && <button className="btn" onClick={() => setRes(null)}>Yritä uudelleen</button>}
-                    <button className="btn primary" onClick={() => { setRes(null); setI(i + 1); }}>Seuraava ›</button>
+                    <button className="btn primary" onClick={() => { setRes(null); setI(i + 1); }}>Seuraava</button>
                     <button className="btn ghost small" onClick={() => navigate(`peli/${d.gameId}?siirto=${d.ply}`)}>Katso pelissä</button>
                   </div>
                 </>
