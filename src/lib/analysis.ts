@@ -303,7 +303,7 @@ export async function analyzeGame(
 }
 
 /** Bump when move classification changes: stored games are re-classified from their saved evals. */
-export const ANALYSIS_VERSION = 3;
+export const ANALYSIS_VERSION = 4;
 const accWp = (s: Score, c: Color) => (c === 'w' ? accWinPctWhite(s) : 100 - accWinPctWhite(s));
 
 /** Re-run classification on a stored analysis (no engine work: the saved evals are reused). */
@@ -371,9 +371,14 @@ export function buildAnalysis(g: ParsedGame, positions: PositionEval[], depth: n
         // Brilliant: a real sacrifice that still keeps a good position
         const sac = materialSwing(m.before, [m.uci, ...afterPv], me, 7);
         const recapture = i > 0 && g.moves[i - 1].captured && g.moves[i - 1].to === m.to;
+        // The move must actually leave a piece (not a pawn) en prise, worth clearly more than what
+        // it just took. A drifting PV that happens to lose material later is not a sacrifice.
+        const gained = m.captured ? VALUE[m.captured as PieceType] : 0;
+        const offered = hangingPieces(parseFen(m.after), me)
+          .filter((h) => h.p.type !== 'p' && VALUE[h.p.type] - gained >= 2);
         if (
-          !m.inCheckBefore && !recapture && afterPv.length >= 3 && sac.swing <= -2 &&
-          wpAfter >= 50 && wpBefore <= 97 && !m.uci[4]
+          playedBest && !m.inCheckBefore && !recapture && afterPv.length >= 3 && sac.swing <= -2 &&
+          offered.length > 0 && wpAfter >= 50 && wpBefore <= 80 && !m.uci[4]
         ) cls = 'brilliant';
         else if (
           second && playedBest && !m.inCheckBefore && !recapture &&
