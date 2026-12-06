@@ -54,6 +54,26 @@ export interface ChatMsg {
 }
 
 export class CoachError extends Error {}
+/** The service is busy (503 / "high demand"): worth retrying, or trying another model. */
+class BusyError extends CoachError {}
+const BUSY = 'Tekoälypalvelu on juuri nyt ruuhkautunut. Yritä hetken päästä uudelleen.';
+
+/**
+ * Free tiers turn requests away at peak times. Try again once on the chosen model, then the
+ * provider's other models, so the user only sees the error when every one of them is busy.
+ */
+async function withFallback(opts: CompatOpts, models: string[], run: (o: CompatOpts, model: string) => Promise<string>): Promise<string> {
+  const chain = [models[0], ...models];
+  for (let i = 0; ; i++) {
+    let got = false;
+    try {
+      return await run({ ...opts, onText: (d) => ((got = true), opts.onText(d)) }, chain[i]);
+    } catch (e) {
+      if (!(e instanceof BusyError) || got || i === chain.length - 1 || opts.signal?.aborted) throw e;
+      await new Promise((r) => setTimeout(r, i === 0 ? 1500 : 500));
+    }
+  }
+}
 
 const SYSTEM_BASE = `Olet Ratsu-sovelluksen shakkivalmentaja. Pelaaja kysyy sinulta omista peleistään ja shakista yleensä.
 
@@ -170,7 +190,7 @@ export async function askCoach(opts: {
     if (e instanceof Anthropic.APIError) {
       const msg = String(e.message);
       if (/credit balance/i.test(msg)) throw new CoachError('API-tilin saldo on loppu. Lisää krediittejä Anthropic Consolessa.');
-      if (e.status === 529 || e.status === 503) throw new CoachError('Tekoälypalvelu on juuri nyt ruuhkautunut. Yritä hetken päästä uudelleen.');
+      if (e.status === 529 || e.status === 503) throw new CoachError(BUSY);
       throw new CoachError(`Virhe AI-palvelussa (${e.status ?? '?'}): ${msg}`);
     }
     throw e;
@@ -192,24 +212,30 @@ type CompatOpts = {
 
 export function askGroq(opts: CompatOpts): Promise<string> {
   if (!opts.apiKey) throw new CoachError('Lisää ilmainen Groq-avain asetuksiin, niin AI-valmentaja on käytössä.');
-  const model = GROQ_MODELS.find((m) => m.id === opts.model)?.id ?? GROQ_MODELS[0].id;
-  const oss = model.startsWith('openai/');
-  return askCompat(opts, {
-    name: 'Groq',
-    url: 'https://api.groq.com/openai/v1/chat/completions',
-    body: { model, max_completion_tokens: opts.maxTokens ?? 4096, ...(oss ? { reasoning_effort: opts.effort, include_reasoning: false } : { temperature: 0.4 }) },
+  const first = GROQ_MODELS.find((m) => m.id === opts.model)?.id ?? GROQ_MODELS[0].id;
+  const models = [first, ...GROQ_MODELS.map((m) => m.id).filter((id) => id !== first)];
+  return withFallback(opts, models, (o, model) => {
+    const oss = model.startsWith('openai/');
+    return askCompat(o, {
+      name: 'Groq',
+      url: 'https://api.groq.com/openai/v1/chat/completions',
+      body: { model, max_completion_tokens: o.maxTokens ?? 4096, ...(oss ? { reasoning_effort: o.effort, include_reasoning: false } : { temperature: 0.4 }) },
+    });
   });
 }
 
 export function askGemini(opts: CompatOpts): Promise<string> {
   if (!opts.apiKey) throw new CoachError('Lisää ilmainen Gemini-avain asetuksiin, niin AI-valmentaja on käytössä.');
-  const model = GEMINI_MODELS.find((m) => m.id === opts.model)?.id ?? GEMINI_MODELS[0].id;
-  return askCompat(opts, {
-    name: 'Gemini',
-    url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
-    // thinking tokens count towards the output limit
-    body: { model, max_tokens: (opts.maxTokens ?? 4096) + 2048, reasoning_effort: opts.effort },
-  });
+  const first = GEMINI_MODELS.find((m) => m.id === opts.model)?.id ?? GEMINI_MODELS[0].id;
+  const models = [first, ...GEMINI_MODELS.map((m) => m.id).filter((id) => id !== first)];
+  return withFallback(opts, models, (o, model) =>
+    askCompat(o, {
+      name: 'Gemini',
+      url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
+      // thinking tokens count towards the output limit
+      body: { model, max_tokens: (o.maxTokens ?? 4096) + 2048, reasoning_effort: o.effort },
+    }),
+  );
 }
 
 /** Streaming chat completion against an OpenAI-compatible endpoint (Groq, Gemini). */
@@ -245,7 +271,7 @@ async function askCompat(opts: CompatOpts, p: { name: string; url: string; body:
         : 'Ilmaisen tason käyttöraja tuli vastaan. Odota hetki (tai huomiseen) tai vaihda mallia asetuksista.');
     if (res.status === 413) throw new CoachError('Kysymys ja peli ovat liian pitkiä tälle mallille. Kokeile toista mallia asetuksista.');
     if (res.status === 503 || res.status === 529 || res.status === 502 || /high demand|overloaded/i.test(msg))
-      throw new CoachError('Tekoälypalvelu on juuri nyt ruuhkautunut. Yritä hetken päästä uudelleen.');
+      throw new BusyError(BUSY);
     throw new CoachError(`Virhe AI-palvelussa (${res.status}): ${msg.slice(0, 200)}`);
   }
   const reader = res.body!.getReader();
@@ -268,9 +294,9 @@ async function askCompat(opts: CompatOpts, p: { name: string; url: string; body:
         try {
           const j = JSON.parse(payload);
           if (j.error)
-            throw new CoachError(/high demand|overloaded|unavailable/i.test(String(j.error.message))
-              ? 'Tekoälypalvelu on juuri nyt ruuhkautunut. Yritä hetken päästä uudelleen.'
-              : `Virhe AI-palvelussa: ${j.error.message ?? ''}`);
+            throw /high demand|overloaded|unavailable/i.test(String(j.error.message))
+              ? new BusyError(BUSY)
+              : new CoachError(`Virhe AI-palvelussa: ${j.error.message ?? ''}`);
           const ch = j.choices?.[0];
           const delta: string = ch?.delta?.content ?? '';
           if (delta) {
