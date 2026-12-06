@@ -187,6 +187,8 @@ function facts(a: GameAnalysis, ply: number, me?: 'w' | 'b'): string {
     const cmp = A && B.mat !== A.mat ? `\n→ B-linjan jälkeen ${yours ? 'sinulla' : 'vastustajallasi'} on ${Math.abs(B.mat - A.mat)} sotilaan arvon verran ${(B.mat > A.mat) === yours ? 'enemmän' : 'vähemmän'} materiaalia kuin A-linjan jälkeen.` : '';
     L.push(`\nB = paras siirto pelatun sijaan (voittomahdollisuus olisi pysynyt noin ${Math.round(p.wpBefore)} %:ssa):\n${B.text}${cmp}`);
   }
+  if (!before?.lines[0]?.pv.length || before.lines[0].pv[0] === p.uci)
+    L.push('\nPelattu siirto OLI moottorin paras siirto, B-linjaa ei ole. Kirjoita vain 1–2 lyhyttä virkettä: että siirto oli paras ja mitä A-linjassa tapahtuu seuraavaksi. ÄLÄ keksi siirrolle tarkoitusta, suunnitelmaa tai uhkia.');
   if (before?.lines[1]?.pv.length && before.lines[1].pv[0] !== p.uci) L.push(`\nC = toinen hyvä vaihtoehto:\n${labelled(p.fenBefore, before.lines[1].pv, 'C', you, base, 3).text}`);
   const own = (c: 'w' | 'b', list: { type: string; square: string }[]) =>
     list.map((x) => `${c === you ? POSS[x.type] : `vastustajan ${PIECE_FI[x.type]}`} ruudussa ${x.square}`);
@@ -202,7 +204,7 @@ const SYSTEM = `Olet lämmin ja selkeä shakkivalmentaja. Muotoilet annetut FAKT
 Ehdottomat säännöt:
 - Kirjoita vain asioita, jotka lukevat faktoissa. Älä keksi linjoja, diagonaaleja, suunnitelmia, uhkia tai syitä, joita faktoissa ei ole. Älä päättele asemaa itse.
 - Pidä tarkasti huolta siitä, kuka tekee minkäkin siirron: faktoissa "sinä/-si" on käyttäjä ja "vastustaja" on hänen vastustajansa.
-- 2–4 lyhyttä virkettä suomeksi, enintään 60 sanaa. Ensin mitä pelatun siirron jälkeen tapahtuu (A-linja ja materiaali), sitten mikä olisi ollut parempi (B) ja miksi.
+- 2–4 lyhyttä virkettä suomeksi, enintään 60 sanaa (jos siirto oli paras, 1–2 virkettä). Ensin mitä pelatun siirron jälkeen tapahtuu (A-linja ja materiaali), sitten mikä olisi ollut parempi (B) ja miksi.
 - Älä toista prosentteja äläkä luokitusta, ne näkyvät jo käyttäjälle.
 
 Linkit: faktojen siirroilla on tunnisteet (P, A1, A2…, B1…, C1…). Kun lauseen osa kuvaa jotain niistä, kääri se näin: <A1>vastustajan kuningatar lyö sotilaasi c4:ssä</A1>. Käytä 2–4 linkkiä kronologisessa järjestyksessä ja kääri kokonainen sivulause.
@@ -211,9 +213,23 @@ Kuvaile siirrot sanoin kuten faktoissa (ei siirtomerkintöjä kuten Nf3 tai Bxc4
 
 const TAG = /<([PABC]\d?)>([\s\S]*?)<\/\1>/g;
 
+/** Weak models ramble: keep whole sentences up to ~60 words (at most 4), dropping the made-up tail. */
+function clip(text: string, maxWords = 60, maxSentences = 4): string {
+  const sentences = text.match(/[^.!?]+(?:[.!?]+(?=\s|$)|$)\s*/g) ?? [text];
+  let out = '';
+  let words = 0;
+  for (const [i, x] of sentences.entries()) {
+    const w = x.replace(/<[^>]+>/g, '').trim().split(/\s+/).length;
+    if (i > 0 && (i >= maxSentences || words + w > maxWords)) break;
+    out += x;
+    words += w;
+  }
+  return out.trim();
+}
+
 /** Plain text with <A1>…</A1> links → parts; links that point nowhere become plain text. */
 export function parseExplanation(raw: string, a: GameAnalysis, ply: number): ExplainPart[] {
-  const text = raw.replace(/```[a-z]*|```/g, '').trim();
+  const text = clip(raw.replace(/```[a-z]*|```/g, '').trim());
   const parts: ExplainPart[] = [];
   let at = 0;
   const push = (t: string, ref?: string) => {
