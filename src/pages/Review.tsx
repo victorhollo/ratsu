@@ -11,7 +11,7 @@ import { Insights } from '../components/Insights';
 import { Icon } from '../components/Icon';
 import { Card, ClsIcon, NavButtons, Spinner, useArrowKeys } from '../components/ui';
 import { CLS_INFO, CLS_ORDER, PHASE_FI, formatScore, whyBetter, type Cls, type GameAnalysis, type Phase } from '../lib/analysis';
-import { gameContext } from '../lib/ai';
+import { aiKey, gameContext } from '../lib/ai';
 import { formatLine } from '../lib/chessutil';
 import { courseForOpening } from '../lib/coach';
 import { loadGame, useSettings, type StoredGame } from '../lib/storage';
@@ -103,7 +103,7 @@ function ReviewView({ g }: { g: StoredGame }) {
   const [ex, setEx] = useState<{ key: string; state: 'loading' | 'done' | 'error' | 'nokey'; e?: ExplainPart[]; err?: string } | null>(null);
   const p = ply > 0 && !vari ? a.plies[ply - 1] : null;
   const exKey = `${g.summary.id}:${ply}`;
-  const hasKey = settings.aiProvider === 'groq' ? !!settings.groqKey : !!settings.apiKey;
+  const hasKey = !!aiKey(settings);
   useEffect(() => {
     if (!p || tab !== 'moves') return;
     const hit = cachedExplanation(exKey);
@@ -123,7 +123,10 @@ function ReviewView({ g }: { g: StoredGame }) {
   // linked phrases in the explanation: hover (mouse) previews, click/tap pins the position on the board
   const [refHover, setRefHover] = useState<string | null>(null);
   const [refPin, setRefPin] = useState<{ key: string; ref: string } | null>(null);
-  useEffect(() => setRefHover(null), [exKey]);
+  useEffect(() => {
+    setRefHover(null);
+    setRefPin(null);
+  }, [exKey]);
   const refNow = exNow?.state === 'done' && !vari ? (refHover ?? (refPin?.key === exKey ? refPin.ref : null)) : null;
   const refView = useMemo(() => (refNow ? resolveRef(a, ply, refNow) : null), [a, ply, refNow]);
   const fen = vari ? (vari.idx > 0 ? vari.moves[vari.idx - 1].fenAfter : a.positions[vari.base].fen) : a.positions[ply].fen;

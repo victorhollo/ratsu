@@ -1,6 +1,6 @@
 // Short "why" explanation for one move: AI text + arrows drawn on the board (Chessigma-style).
 import { Chess, type Square } from 'chess.js';
-import { askCoach, askGroq } from './ai';
+import { askAI } from './ai';
 import { CLS_INFO, type GameAnalysis } from './analysis';
 import type { Settings } from './storage';
 
@@ -239,15 +239,12 @@ export const cachedExplanation = (key: string) => cache.get(key);
 export async function explainMove(s: Settings, a: GameAnalysis, ply: number, key: string, me?: 'w' | 'b', signal?: AbortSignal): Promise<ExplainPart[]> {
   const hit = cache.get(key);
   if (hit) return hit;
-  const groq = s.aiProvider === 'groq';
-  const raw = await (groq ? askGroq : askCoach)({
-    apiKey: groq ? s.groqKey : s.apiKey,
-    model: groq ? s.groqModel : s.model,
-    effort: groq ? 'medium' : 'low',
+  const raw = await askAI(s, {
+    effort: s.aiProvider === 'anthropic' ? 'low' : 'medium',
     system: SYSTEM,
     context: facts(a, ply, me),
     messages: [{ role: 'user', content: 'Selitä tämä siirto linkkeineen.' }],
-    maxTokens: groq ? 2048 : 1500,
+    maxTokens: 1500,
     onText: () => {},
     signal,
   });

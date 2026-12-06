@@ -17,6 +17,37 @@ export const GROQ_MODELS = [
   { id: 'openai/gpt-oss-20b', name: 'GPT-OSS 20B', desc: 'Nopein, kevyempi laatu' },
 ] as const;
 
+export const GEMINI_MODELS = [
+  { id: 'gemini-3.8-flash', name: 'Gemini 3.8 Flash', desc: 'Paras suomen kieli ja päättely' },
+  { id: 'gemini-3.6-flash', name: 'Gemini 3.6 Flash', desc: 'Hieman nopeampi, yhtä hyvä suomi' },
+  { id: 'gemini-3.5-flash-lite', name: 'Gemini 3.5 Flash-Lite', desc: 'Nopein, väljimmät käyttörajat' },
+] as const;
+
+export type AiProvider = 'gemini' | 'groq' | 'anthropic';
+
+interface AiSettings {
+  aiProvider: AiProvider;
+  apiKey: string;
+  model: string;
+  groqKey: string;
+  groqModel: string;
+  geminiKey: string;
+  geminiModel: string;
+}
+
+export const aiKey = (s: AiSettings) => (s.aiProvider === 'gemini' ? s.geminiKey : s.aiProvider === 'groq' ? s.groqKey : s.apiKey);
+
+/** One call into whichever AI provider the user picked in the settings. Free providers think before answering, so they get a larger token budget. */
+export function askAI(
+  s: AiSettings,
+  opts: Omit<Parameters<typeof askCoach>[0], 'apiKey' | 'model' | 'maxTokens'> & { maxTokens?: number },
+): Promise<string> {
+  const apiKey = aiKey(s);
+  if (s.aiProvider === 'anthropic') return askCoach({ ...opts, apiKey, model: s.model });
+  const free = { ...opts, apiKey, maxTokens: opts.maxTokens ? opts.maxTokens * 2 : undefined };
+  return s.aiProvider === 'gemini' ? askGemini({ ...free, model: s.geminiModel }) : askGroq({ ...free, model: s.groqModel });
+}
+
 export interface ChatMsg {
   role: 'user' | 'assistant';
   content: string;
@@ -147,7 +178,7 @@ export async function askCoach(opts: {
 }
 
 /** Groq (free tier, OpenAI-compatible) – streamed straight from the browser. */
-export async function askGroq(opts: {
+type CompatOpts = {
   apiKey: string;
   model: string;
   effort: 'low' | 'medium';
@@ -157,35 +188,57 @@ export async function askGroq(opts: {
   signal?: AbortSignal;
   system?: string;
   maxTokens?: number;
-}): Promise<string> {
+};
+
+export function askGroq(opts: CompatOpts): Promise<string> {
   if (!opts.apiKey) throw new CoachError('Lisää ilmainen Groq-avain asetuksiin, niin AI-valmentaja on käytössä.');
   const model = GROQ_MODELS.find((m) => m.id === opts.model)?.id ?? GROQ_MODELS[0].id;
   const oss = model.startsWith('openai/');
+  return askCompat(opts, {
+    name: 'Groq',
+    url: 'https://api.groq.com/openai/v1/chat/completions',
+    body: { model, max_completion_tokens: opts.maxTokens ?? 4096, ...(oss ? { reasoning_effort: opts.effort, include_reasoning: false } : { temperature: 0.4 }) },
+  });
+}
+
+export function askGemini(opts: CompatOpts): Promise<string> {
+  if (!opts.apiKey) throw new CoachError('Lisää ilmainen Gemini-avain asetuksiin, niin AI-valmentaja on käytössä.');
+  const model = GEMINI_MODELS.find((m) => m.id === opts.model)?.id ?? GEMINI_MODELS[0].id;
+  return askCompat(opts, {
+    name: 'Gemini',
+    url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
+    // thinking tokens count towards the output limit
+    body: { model, max_tokens: (opts.maxTokens ?? 4096) + 2048, reasoning_effort: opts.effort },
+  });
+}
+
+/** Streaming chat completion against an OpenAI-compatible endpoint (Groq, Gemini). */
+async function askCompat(opts: CompatOpts, p: { name: string; url: string; body: Record<string, unknown> }): Promise<string> {
   let res: Response;
   try {
-    res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    res = await fetch(p.url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${opts.apiKey}` },
       signal: opts.signal,
       body: JSON.stringify({
-        model,
+        ...p.body,
         stream: true,
-        max_completion_tokens: opts.maxTokens ?? 4096,
         messages: [{ role: 'system', content: `${opts.system ?? SYSTEM_BASE}\n\n${opts.context}` }, ...opts.messages],
-        ...(oss ? { reasoning_effort: opts.effort, include_reasoning: false } : { temperature: 0.4 }),
       }),
     });
   } catch (e) {
     if ((e as Error).name === 'AbortError') throw new CoachError('Keskeytetty.');
-    throw new CoachError('Yhteys Groqin palvelimeen epäonnistui. Tarkista verkkoyhteys.');
+    throw new CoachError(`Yhteys palveluun ${p.name} epäonnistui. Tarkista verkkoyhteys.`);
   }
   if (!res.ok) {
     const body = await res.text().catch(() => '');
     let msg = body;
     try {
-      msg = JSON.parse(body).error?.message ?? body;
+      const j = JSON.parse(body);
+      msg = (Array.isArray(j) ? j[0] : j)?.error?.message ?? body;
     } catch { /* not json */ }
-    if (res.status === 401) throw new CoachError('Groq-avain ei kelpaa. Tarkista avain asetuksista.');
+    if (res.status === 401 || res.status === 403 || /valid api key|api key not valid|invalid api key|API_KEY_INVALID/i.test(msg))
+      throw new CoachError(`${p.name}-avain ei kelpaa. Tarkista avain asetuksista.`);
     if (res.status === 429)
       throw new CoachError(/tokens per (day|minute)|TPD|TPM/i.test(msg) && /request too large|too large/i.test(msg)
         ? 'Kysymys ja peli ovat liian pitkiä tämän mallin ilmaiselle rajalle. Kokeile Llama 3.3 -mallia asetuksista.'

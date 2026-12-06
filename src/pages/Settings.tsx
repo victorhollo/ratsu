@@ -1,22 +1,26 @@
 import { useState } from 'react';
 import { BOARD_THEMES, PIECE_SETS, pieceUrl } from '../components/Board';
 import { Card } from '../components/ui';
-import { AI_MODELS, GROQ_MODELS } from '../lib/ai';
+import { AI_MODELS, GEMINI_MODELS, GROQ_MODELS, aiKey, type AiProvider } from '../lib/ai';
 import { clearAllGames, saveSettings, useSettings } from '../lib/storage';
 import { DEPTHS } from './Analyze';
 
 export function Settings() {
   const s = useSettings();
-  const groq = s.aiProvider === 'groq';
-  const curKey = groq ? s.groqKey : s.apiKey;
-  const [keys, setKeys] = useState({ groq: s.groqKey, anthropic: s.apiKey });
-  const key = groq ? keys.groq : keys.anthropic;
-  const setKey = (v: string) => setKeys((k) => ({ ...k, [groq ? 'groq' : 'anthropic']: v }));
+  const prov = s.aiProvider;
+  const groq = prov === 'groq';
+  const gemini = prov === 'gemini';
+  const free = prov !== 'anthropic';
+  const curKey = aiKey(s);
+  const [keys, setKeys] = useState<Record<AiProvider, string>>({ gemini: s.geminiKey, groq: s.groqKey, anthropic: s.apiKey });
+  const key = keys[prov];
+  const setKey = (v: string) => setKeys((k) => ({ ...k, [prov]: v }));
+  const keyPatch = (v: string) => (gemini ? { geminiKey: v } : groq ? { groqKey: v } : { apiKey: v });
   const [show, setShow] = useState(false);
   const [saved, setSaved] = useState(false);
 
   const saveKey = () => {
-    saveSettings(groq ? { groqKey: key.trim() } : { apiKey: key.trim() });
+    saveSettings(keyPatch(key.trim()));
     setSaved(true);
     setTimeout(() => setSaved(false), 1500);
   };
@@ -97,27 +101,37 @@ export function Settings() {
           keskustella peleistäsi, kun lisäät avaimen.
         </p>
         <div className="seg">
-          <button className={groq ? 'on' : ''} onClick={() => saveSettings({ aiProvider: 'groq' })}>Groq · ilmainen</button>
-          <button className={!groq ? 'on' : ''} onClick={() => saveSettings({ aiProvider: 'anthropic' })}>Claude · maksullinen</button>
+          <button className={gemini ? 'on' : ''} onClick={() => saveSettings({ aiProvider: 'gemini' })}>Gemini</button>
+          <button className={groq ? 'on' : ''} onClick={() => saveSettings({ aiProvider: 'groq' })}>Groq</button>
+          <button className={!free ? 'on' : ''} onClick={() => saveSettings({ aiProvider: 'anthropic' })}>Claude</button>
         </div>
-        {groq ? (
+        {gemini ? (
+          <ol className="small steps">
+            <li>
+              Avaa <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">aistudio.google.com/apikey</a> ja kirjaudu
+              Google-tilillä. Ilmainen, luottokorttia ei tarvita. Gemini puhuu ilmaisista vaihtoehdoista selvästi parhaiten suomea.
+            </li>
+            <li>Paina <strong>Create API key</strong> ja kopioi avain.</li>
+            <li>Liitä avain alle ja paina Tallenna.</li>
+          </ol>
+        ) : groq ? (
           <ol className="small steps">
             <li>
               Avaa <a href="https://console.groq.com/keys" target="_blank" rel="noreferrer">console.groq.com/keys</a> ja kirjaudu
-              (esim. Google-tilillä). Luottokorttia ei tarvita.
+              (esim. Google-tilillä). Ilmainen, luottokorttia ei tarvita.
             </li>
             <li>Paina <strong>Create API Key</strong>, anna sille nimi (esim. Ratsu) ja kopioi avain.</li>
             <li>Liitä avain alle ja paina Tallenna.</li>
           </ol>
         ) : (
           <p className="small">
-            Lisää oma{' '}
+            Claude on maksullinen. Lisää oma{' '}
             <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer">Anthropic API -avain</a>. Maksat
             vain käytöstä, tyypillisesti senttejä kysymykseltä. Paras valmennuslaatu.
           </p>
         )}
         <p className="muted small">
-          Avain tallennetaan vain tämän selaimen paikalliseen muistiin ja lähetetään ainoastaan {groq ? 'Groqille' : 'Anthropicille'}.
+          Avain tallennetaan vain tämän selaimen paikalliseen muistiin ja lähetetään ainoastaan {gemini ? 'Googlelle' : groq ? 'Groqille' : 'Anthropicille'}.
         </p>
         <div className="row">
           <input
@@ -125,7 +139,7 @@ export function Settings() {
             type={show ? 'text' : 'password'}
             value={key}
             onChange={(e) => setKey(e.target.value)}
-            placeholder={groq ? 'gsk_...' : 'sk-ant-...'}
+            placeholder={gemini ? 'AIza...' : groq ? 'gsk_...' : 'sk-ant-...'}
             autoComplete="off"
           />
           <button className="btn small ghost" onClick={() => setShow(!show)}>{show ? 'Piilota' : 'Näytä'}</button>
@@ -133,22 +147,25 @@ export function Settings() {
         </div>
         {saved && <p className="ok-text small">Tallennettu.</p>}
         {curKey && (
-          <button className="btn small ghost" onClick={() => { setKey(''); saveSettings(groq ? { groqKey: '' } : { apiKey: '' }); }}>Poista avain</button>
+          <button className="btn small ghost" onClick={() => { setKey(''); saveSettings(keyPatch('')); }}>Poista avain</button>
         )}
 
         <h3 className="sec-h">Malli</h3>
         <div className="model-list">
-          {groq
-            ? GROQ_MODELS.map((m) => (
-                <label key={m.id} className={`model ${s.groqModel === m.id ? 'on' : ''}`}>
-                  <input type="radio" name="gmodel" checked={s.groqModel === m.id} onChange={() => saveSettings({ groqModel: m.id })} />
+          {free
+            ? (gemini ? GEMINI_MODELS : GROQ_MODELS).map((m) => {
+                const cur = gemini ? s.geminiModel : s.groqModel;
+                return (
+                <label key={m.id} className={`model ${cur === m.id ? 'on' : ''}`}>
+                  <input type="radio" name="gmodel" checked={cur === m.id} onChange={() => saveSettings(gemini ? { geminiModel: m.id } : { groqModel: m.id })} />
                   <span className="grow">
                     <strong>{m.name}</strong>
                     <span className="muted small block">{m.desc}</span>
                   </span>
                   <span className="muted small">Ilmainen</span>
                 </label>
-              ))
+                );
+              })
             : AI_MODELS.map((m) => (
                 <label key={m.id} className={`model ${s.model === m.id ? 'on' : ''}`}>
                   <input type="radio" name="model" checked={s.model === m.id} onChange={() => saveSettings({ model: m.id })} />
@@ -161,7 +178,7 @@ export function Settings() {
               ))}
         </div>
         <p className="muted small">
-          {groq
+          {free
             ? 'Ilmaisessa tasossa on minuutti- ja päiväkohtaiset käyttörajat. Jos raja tulee vastaan, odota hetki tai vaihda mallia.'
             : 'Jos valittu malli on ruuhkautunut, Opus ja Sonnet vaihtavat automaattisesti varamalliin, jotta vastaus tulee silti.'}
         </p>

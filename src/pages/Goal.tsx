@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Card, Markdown, Progress, Spinner } from '../components/ui';
-import { askCoach, askGroq, CoachError, profileContext } from '../lib/ai';
+import { askAI, CoachError, profileContext } from '../lib/ai';
 import {
   buildPlan, currentRating, currentWeek, dayKey, feasibility, filterHistory, goalContext, goalStore, mainPool, ratingHistory, streak, TC_FI, weekdayMon,
   type Goal, type GoalPlan, type RatingPoint, type TimeClass,
@@ -337,7 +337,6 @@ function AiPlan({ goal, cur, plan, data }: { goal: Goal; cur: number; plan: Goal
 
   async function run() {
     const s = getSettings();
-    const groq = s.aiProvider === 'groq';
     ctrl.current?.abort();
     ctrl.current = new AbortController();
     setBusy(true);
@@ -345,14 +344,12 @@ function AiPlan({ goal, cur, plan, data }: { goal: Goal; cur: number; plan: Goal
     setText('');
     try {
       let acc = '';
-      const full = await (groq ? askGroq : askCoach)({
-        apiKey: groq ? s.groqKey : s.apiKey,
-        model: groq ? s.groqModel : s.model,
+      const full = await askAI(s, {
         effort: 'low',
         system: AI_SYSTEM,
         context: `${goalContext(goal, cur, plan)}\n\n${profileContext(data.profile!)}`,
         messages: [{ role: 'user', content: 'Tee minulle henkilökohtainen suunnitelma tavoitteeseeni.' }],
-        maxTokens: groq ? 3000 : 1500,
+        maxTokens: 1500,
         onText: (t) => {
           acc += t;
           setText(acc);
