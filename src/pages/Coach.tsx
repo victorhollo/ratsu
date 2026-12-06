@@ -420,7 +420,7 @@ function Drills({ drills, all }: { drills: MistakeDrill[]; all: number }) {
                   <div className="row wrap">
                     {!res.ok && <button className="btn" onClick={() => setRes(null)}>Yritä uudelleen</button>}
                     <button className="btn primary" onClick={() => { setRes(null); setI(i + 1); }}>Seuraava ›</button>
-                    <button className="btn ghost small" onClick={() => navigate(`peli/${d.gameId}`)}>Avaa peli</button>
+                    <button className="btn ghost small" onClick={() => navigate(`peli/${d.gameId}?siirto=${d.ply}`)}>Katso pelissä</button>
                   </div>
                 </>
               )}

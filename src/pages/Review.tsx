@@ -87,13 +87,15 @@ function ReviewView({ g, startPly }: { g: StoredGame; startPly?: number }) {
   const a: GameAnalysis = g.analysis;
   const me = g.summary.userColor;
   const n = a.plies.length;
-  const [ply, setPly] = useState(() => (startPly && startPly > 0 && startPly <= n ? startPly : 0));
+  const start = startPly && startPly > 0 && startPly <= n ? startPly : 0;
+  const [ply, setPly] = useState(start);
   const [vari, setVari] = useState<Vari | null>(null);
   const [flip, setFlip] = useState(me === 'b');
   const [engineOn, setEngineOn] = useState(false);
-  const [tab, setTabRaw] = useState<Tab>('summary');
+  // a link to a given move opens straight on it, with the move's explanation
+  const [tab, setTabRaw] = useState<Tab>(start ? 'moves' : 'summary');
   // panels stay mounted after the first visit: switching tabs (e.g. tapping a key moment) is just a visibility toggle
-  const [seen, setSeen] = useState<Record<Tab, boolean>>({ summary: true, moves: false, insights: false, ai: false });
+  const [seen, setSeen] = useState<Record<Tab, boolean>>({ summary: true, moves: !!start, insights: false, ai: false });
   const setTab = useCallback((t: Tab | ((t: Tab) => Tab)) => {
     setTabRaw((cur) => {
       const nt = typeof t === 'function' ? t(cur) : t;
