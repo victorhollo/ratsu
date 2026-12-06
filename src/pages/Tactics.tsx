@@ -7,6 +7,7 @@ import {
   type Puzzle,
 } from '../lib/puzzles';
 import { navigate } from '../lib/router';
+import { logActivity } from '../lib/activity';
 import { createLocalStore } from '../lib/storage';
 
 function usePuzzles(): Puzzle[] | null {
@@ -216,9 +217,10 @@ function Rush() {
   useEffect(() => {
     if (endAt && !over && (left <= 0 || strikes >= 3 || (seq && i >= seq.length))) {
       setOver(true);
+      if (results.length > 0) logActivity('rush');
       if (score > puzzleStats.get().rushBest) puzzleStats.set((s) => ({ ...s, rushBest: score }));
     }
-  }, [left, strikes, endAt, over, score, seq, i]);
+  }, [left, strikes, endAt, over, score, seq, i, results.length]);
 
   if (!list) return <Spinner text="Ladataan…" />;
   const start = () => {

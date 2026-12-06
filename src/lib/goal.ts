@@ -44,7 +44,7 @@ function tag(pgn: string, name: string) {
   return pgn.match(new RegExp(`\\[${name} "([^"]*)"\\]`))?.[1];
 }
 
-function gameTime(g: StoredGame): number {
+export function gameTime(g: StoredGame): number {
   const d = tag(g.pgn, 'UTCDate') ?? tag(g.pgn, 'Date') ?? g.summary.date;
   const t = tag(g.pgn, 'EndTime') ?? tag(g.pgn, 'UTCTime') ?? '12:00:00';
   const ms = d && /^\d{4}\.\d\d\.\d\d$/.test(d) ? Date.parse(`${d.replace(/\./g, '-')}T${t.slice(0, 8)}Z`) : NaN;

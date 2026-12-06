@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Card, Markdown, Progress, Spinner } from '../components/ui';
 import { askAI, CoachError, profileContext } from '../lib/ai';
 import {
-  buildPlan, currentRating, currentWeek, dayKey, feasibility, filterHistory, goalContext, goalStore, mainPool, ratingHistory, streak, TC_FI, weekdayMon,
+  buildPlan, currentRating, currentWeek, feasibility, filterHistory, goalContext, goalStore, mainPool, ratingHistory, TC_FI, weekdayMon,
   type Goal, type GoalPlan, type RatingPoint, type TimeClass,
 } from '../lib/goal';
 import { navigate } from '../lib/router';
@@ -10,6 +10,8 @@ import { puzzleStats } from '../lib/puzzles';
 import { getSettings } from '../lib/storage';
 import { useProfile, type ProfileData } from '../lib/useProfile';
 import { BatchImport, runPlan } from './Coach';
+import { DailyPlan } from '../components/DailyPlan';
+import { useSkills } from '../lib/useDaily';
 
 const DAYS = ['Ma', 'Ti', 'Ke', 'To', 'Pe', 'La', 'Su'];
 const SRC_FI: Record<string, string> = { 'chess.com': 'Chess.com', lichess: 'Lichess', '': 'Kaikki' };
@@ -139,6 +141,7 @@ function GoalSetup({ hist, data, old, onDone }: { hist: RatingPoint[]; data: Pro
 // ---------------------------------------------------------------- main view
 
 function GoalView({ goal, hist, data, onEdit }: { goal: Goal; hist: RatingPoint[]; data: ProfileData; onEdit: () => void }) {
+  const skills = useSkills(data);
   const p = data.profile!;
   const pz = puzzleStats.use();
   const plan = useMemo(() => buildPlan(goal, p, pz.rating, data.drills.length > 0), [goal, p, pz.rating, data.drills.length]);
@@ -172,7 +175,7 @@ function GoalView({ goal, hist, data, onEdit }: { goal: Goal; hist: RatingPoint[
         </div>
       </div>
 
-      <TodayCard goal={goal} plan={plan} />
+      <DailyPlan data={data} skills={skills} />
 
       <div className="two-col">
         <Card title="Vahvuuden kehitys">
@@ -252,36 +255,6 @@ function GoalView({ goal, hist, data, onEdit }: { goal: Goal; hist: RatingPoint[
         <button className="btn small ghost" onClick={() => confirm('Poistetaanko tavoite ja sen edistyminen?') && goalStore.set(null)}>Poista tavoite</button>
       </p>
     </>
-  );
-}
-
-function TodayCard({ goal, plan }: { goal: Goal; plan: GoalPlan }) {
-  const wk = currentWeek(goal);
-  const items = plan.weeks[wk - 1]?.days[weekdayMon()] ?? [];
-  const key = dayKey();
-  const done = goal.done[key] ?? [];
-  const st = streak(goal);
-  const toggle = (i: number) =>
-    goalStore.set((g) => g && { ...g, done: { ...g.done, [key]: done.includes(i) ? done.filter((x) => x !== i) : [...done, i] } });
-  const total = items.reduce((s, x) => s + x.minutes, 0);
-  return (
-    <Card title={`Tänään · ${total} min`} actions={st > 0 ? <span className="streak">🔥 {st} pv</span> : undefined}>
-      <div className="plan">
-        {items.map((it, i) => (
-          <div key={i} className={`plan-item today-it ${done.includes(i) ? 'is-done' : ''}`}>
-            <button className="tick" aria-label={done.includes(i) ? 'Merkitse tekemättömäksi' : 'Merkitse tehdyksi'} onClick={() => toggle(i)}>
-              {done.includes(i) ? '✓' : ''}
-            </button>
-            <button className="grow plain" onClick={() => { if (!done.includes(i)) toggle(i); runPlan(it.action); }}>
-              <strong>{it.title}</strong>
-              <span className="muted small block">{it.desc}</span>
-            </button>
-            <span className="muted small">{it.minutes} min</span>
-          </div>
-        ))}
-      </div>
-      {items.length > 0 && done.length >= items.length && <p className="ok-text small">Päivän harjoitukset tehty – hienoa! 💪</p>}
-    </Card>
   );
 }
 

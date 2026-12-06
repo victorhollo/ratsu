@@ -1,17 +1,20 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Chess } from 'chess.js';
 import { Board, uciArrow, type BoardMove } from '../components/Board';
 import { CoachChat } from '../components/CoachChat';
 import { Card, ClsIcon, Spinner } from '../components/ui';
 import { PHASE_FI, winPct, type Phase } from '../lib/analysis';
 import { profileContext } from '../lib/ai';
-import { courseForOpening, gradeDrill, trainingPlan, type MistakeDrill, type PlanItem, type Profile } from '../lib/coach';
+import { courseForOpening, gradeDrill, type MistakeDrill, type PlanItem, type Profile } from '../lib/coach';
 import { evalOnce } from '../lib/live';
 import { fetchChessCom, fetchLichess } from '../lib/import';
 import { cancelBatch, runBatch, useBatch, useJob } from '../lib/jobs';
 import { navigate } from '../lib/router';
 import { gameId, useGameIndex, useSettings } from '../lib/storage';
-import { useProfile } from '../lib/useProfile';
+import { useProfile, type ProfileData } from '../lib/useProfile';
+import { useSkills } from '../lib/useDaily';
+import { DailyPlan } from '../components/DailyPlan';
+import { SkillCard } from '../components/SkillCard';
 import { puzzleStats } from '../lib/puzzles';
 import { playMoveSound } from '../lib/sound';
 import { Progress } from '../components/ui';
@@ -28,27 +31,16 @@ export function runPlan(a: PlanItem['action']) {
     case 'course':
       return navigate(`avaukset/${a.id}`);
     case 'play':
-      return navigate('pelaa');
+      return navigate(a.fen ? `pelaa?fen=${encodeURIComponent(a.fen)}${a.color ? `&vari=${a.color}` : ''}` : 'pelaa');
     case 'analyze':
       return navigate('analyysi');
+    case 'daily':
+      return navigate('taktiikka/paiva');
+    case 'rush':
+      return navigate('taktiikka/rush');
+    case 'review':
+      return navigate(`peli/${a.id}${a.ply ? `?siirto=${a.ply}` : ''}`);
   }
-}
-
-export function PlanList({ plan }: { plan: PlanItem[] }) {
-  return (
-    <div className="plan">
-      {plan.map((it, i) => (
-        <button key={i} className="plan-item" onClick={() => runPlan(it.action)}>
-          <span className="plan-num">{i + 1}</span>
-          <span className="grow">
-            <strong>{it.title}</strong>
-            <span className="muted small block">{it.desc}</span>
-          </span>
-          <span className="muted small">{it.minutes} min</span>
-        </button>
-      ))}
-    </div>
-  );
 }
 
 export function Coach({ sub }: { sub?: string }) {
@@ -64,7 +56,7 @@ export function Coach({ sub }: { sub?: string }) {
         <span className="t">🎯 Tavoitevalmentaja<small>Aseta Elo-tavoite ja saa oma viikko-ohjelma</small></span>
       </button>
       <BatchImport />
-      {p ? <ProfileView p={p} due={data.due.length} /> : (
+      {p ? <ProfileView p={p} due={data.due.length} data={data} /> : (
         <Card title="Valmentaja tarvitsee pelejäsi">
           <p>Valmentaja oppii tuntemaan pelisi analysoitujen pelien perusteella: missä teet virheitä, mitkä taktiikat jäävät huomaamatta ja miten avauksesi toimivat. Analysoi vähintään 5–10 peliä, niin profiili alkaa olla luotettava.</p>
         </Card>
@@ -174,21 +166,20 @@ function Trend({ p }: { p: Profile }) {
   );
 }
 
-function ProfileView({ p, due }: { p: Profile; due: number }) {
+function ProfileView({ p, due, data }: { p: Profile; due: number; data: ProfileData }) {
   const st = puzzleStats.use();
-  const plan = useMemo(() => trainingPlan(p, due), [p, due]);
+  const skills = useSkills(data);
   return (
     <>
+      {skills && <SkillCard sp={skills} />}
+
+      <DailyPlan data={data} skills={skills} />
+
       <div className="stat-row">
         <div className="stat"><div className="big-num">{p.games}</div><div className="muted small">analysoitua peliä</div></div>
         <div className="stat"><div className="big-num">{p.avgAcc.toFixed(1)}</div><div className="muted small">keskitarkkuus</div></div>
-        <div className="stat"><div className="big-num">~{p.estRating}</div><div className="muted small">arvioitu vahvuus</div></div>
         <div className="stat"><div className="big-num">{st.rating}</div><div className="muted small">tehtävävahvuus</div></div>
       </div>
-
-      <Card title="Harjoitusohjelmasi tänään">
-        <PlanList plan={plan} />
-      </Card>
 
       <div className="two-col">
         <Card title="Tarkkuus peleittäin">

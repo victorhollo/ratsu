@@ -1,4 +1,5 @@
-import { currentWeek, goalStore, streak, TC_FI } from '../lib/goal';
+import { dailyHistory, dailyStreak } from '../lib/daily';
+import { currentWeek, goalStore, TC_FI } from '../lib/goal';
 import { useGameIndex, type GameSummary } from '../lib/storage';
 import { Icon } from './Icon';
 
@@ -39,6 +40,7 @@ export function SideRecent({ current }: { current?: string }) {
 /** Elo goal at a glance, or a nudge to set one. */
 export function SideGoal({ active }: { active: boolean }) {
   const goal = goalStore.use();
+  const hist = dailyHistory.use();
   if (!goal)
     return (
       <a href="#/valmentaja/tavoite" className={`side-goal empty ${active ? 'on' : ''}`}>
@@ -50,7 +52,7 @@ export function SideGoal({ active }: { active: boolean }) {
       </a>
     );
   const wk = currentWeek(goal);
-  const st = streak(goal);
+  const st = dailyStreak(hist, goal);
   return (
     <a href="#/valmentaja/tavoite" className={`side-goal ${active ? 'on' : ''}`}>
       <span className="side-goal-top">

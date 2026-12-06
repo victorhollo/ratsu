@@ -16,6 +16,7 @@ import { formatLine } from '../lib/chessutil';
 import { courseForOpening } from '../lib/coach';
 import { loadGame, useSettings, type StoredGame } from '../lib/storage';
 import { CoachError } from '../lib/ai';
+import { logActivity, activity, dayStart } from '../lib/activity';
 import { navigate } from '../lib/router';
 import type { Score } from '../lib/engine';
 
@@ -62,11 +63,15 @@ const moveNo = (ply: number, color: 'w' | 'b') => `${Math.ceil(ply / 2)}${color 
 const accCls = (acc: number): Cls =>
   acc >= 90 ? 'best' : acc >= 80 ? 'excellent' : acc >= 65 ? 'good' : acc >= 50 ? 'inaccuracy' : acc >= 35 ? 'mistake' : 'blunder';
 
-export function Review({ id }: { id: string }) {
+export function Review({ id, startPly }: { id: string; startPly?: number }) {
   const [g, setG] = useState<StoredGame | null | undefined>(undefined);
   useEffect(() => {
     setG(undefined);
-    loadGame(id).then((x) => setG(x ?? null));
+    loadGame(id).then((x) => {
+      setG(x ?? null);
+      // opening a review counts for the daily plan's "look at this game" item (once per game per day)
+      if (x && !activity.get().some((a) => a.k === 'review' && a.d === id && a.t >= dayStart())) logActivity('review', id);
+    });
   }, [id]);
   if (g === undefined) return <Spinner text="Ladataan peliä…" />;
   if (g === null)
@@ -75,14 +80,14 @@ export function Review({ id }: { id: string }) {
         <button className="btn" onClick={() => navigate('analyysi')}>Takaisin</button>
       </Card>
     );
-  return <ReviewView key={id} g={g} />;
+  return <ReviewView key={id} g={g} startPly={startPly} />;
 }
 
-function ReviewView({ g }: { g: StoredGame }) {
+function ReviewView({ g, startPly }: { g: StoredGame; startPly?: number }) {
   const a: GameAnalysis = g.analysis;
   const me = g.summary.userColor;
   const n = a.plies.length;
-  const [ply, setPly] = useState(0);
+  const [ply, setPly] = useState(() => (startPly && startPly > 0 && startPly <= n ? startPly : 0));
   const [vari, setVari] = useState<Vari | null>(null);
   const [flip, setFlip] = useState(me === 'b');
   const [engineOn, setEngineOn] = useState(false);

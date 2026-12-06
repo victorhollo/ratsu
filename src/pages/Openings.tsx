@@ -3,6 +3,7 @@ import { Chess } from 'chess.js';
 import { Board, MiniBoard, uciArrow, type BoardMove } from '../components/Board';
 import { Card, NavButtons, Progress, useArrowKeys } from '../components/ui';
 import { COURSES, courseById, parseLine, type Course, type CourseLine } from '../data/openingCourses';
+import { logActivity } from '../lib/activity';
 import { createLocalStore } from '../lib/storage';
 import { navigate } from '../lib/router';
 import { playMoveSound } from '../lib/sound';
@@ -159,7 +160,9 @@ function LineTrainer({ course, line }: { course: Course; line: CourseLine }) {
 
   // learn mode: mark learned at the end
   useEffect(() => {
-    if (mode === 'learn' && done) courseProgress.set((p) => ({ ...p, [lkey(course, line)]: { ...p[lkey(course, line)], learned: true } }));
+    if (mode !== 'learn' || !done) return;
+    courseProgress.set((p) => ({ ...p, [lkey(course, line)]: { ...p[lkey(course, line)], learned: true } }));
+    logActivity('line', course.id);
   }, [mode, done, course, line]);
 
   // practice mode: opponent replies automatically; record completion
@@ -172,6 +175,7 @@ function LineTrainer({ course, line }: { course: Course; line: CourseLine }) {
         const cur = p[lkey(course, line)] ?? {};
         return { ...p, [lkey(course, line)]: { ...cur, learned: true, practiced: (cur.practiced ?? 0) + 1, perfect: (cur.perfect ?? 0) + (wrong === 0 ? 1 : 0) } };
       });
+      logActivity('line', course.id);
       playMoveSound('success');
       return;
     }

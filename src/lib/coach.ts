@@ -1,6 +1,7 @@
 // Rule-based coach: aggregates analysed games into a profile, weaknesses and a training plan.
 import { winPct, type Cls, type GameAnalysis, type Phase } from './analysis';
 import type { Color } from './chessutil';
+import { logActivity } from './activity';
 import { createLocalStore, type StoredGame } from './storage';
 
 export interface Weakness {
@@ -226,8 +227,11 @@ export type PlanAction =
   | { kind: 'mistakes' }
   | { kind: 'lesson'; id: string }
   | { kind: 'course'; id: string }
-  | { kind: 'play' }
-  | { kind: 'analyze' };
+  | { kind: 'play'; fen?: string; color?: Color }
+  | { kind: 'analyze' }
+  | { kind: 'daily' }
+  | { kind: 'rush' }
+  | { kind: 'review'; id: string; ply?: number };
 
 export interface PlanItem {
   title: string;
@@ -251,47 +255,6 @@ const COURSE_KEYWORDS: [RegExp, string][] = [
 
 export function courseForOpening(name: string): string | undefined {
   return COURSE_KEYWORDS.find(([re]) => re.test(name))?.[1];
-}
-
-export function trainingPlan(p: Profile | null, dueMistakes: number): PlanItem[] {
-  const plan: PlanItem[] = [];
-  if (!p) {
-    plan.push(
-      { title: 'Analysoi ensimmäinen pelisi', desc: 'Tuo pelejä Chess.comista tai Lichessistä, niin valmentaja oppii tuntemaan pelisi.', minutes: 5, action: { kind: 'analyze' } },
-      { title: 'Päivän taktiikat', desc: '10 tehtävää tasollesi sopivaa taktiikkaa.', minutes: 10, action: { kind: 'puzzles' } },
-      { title: 'Avausperiaatteet', desc: 'Kertaa avauksen perusperiaatteet ja valitse oma avausrepertuaari.', minutes: 10, action: { kind: 'course', id: 'periaatteet' } },
-    );
-    return plan;
-  }
-  if (dueMistakes > 0) {
-    plan.push({
-      title: 'Opi virheistäsi',
-      desc: `${dueMistakes} asemaa omista peleistäsi odottaa kertausta. Löydä siirto, joka sinulta jäi näkemättä.`,
-      minutes: Math.min(15, 2 + dueMistakes),
-      action: { kind: 'mistakes' },
-    });
-  }
-  for (const w of p.weaknesses.slice(0, 2)) {
-    if (w.theme) {
-      plan.push({ title: `Harjoittele: ${w.title.toLowerCase()}`, desc: w.desc, minutes: 10, action: { kind: 'puzzles', theme: w.theme } });
-    } else if (w.key === 'positional') {
-      plan.push({ title: 'Avausten ideat', desc: w.desc, minutes: 15, action: { kind: 'course', id: 'periaatteet' } });
-    } else if (w.key === 'timeTrouble') {
-      plan.push({ title: 'Ajankäyttö', desc: w.desc + ' Pelaa harjoituspeli botteja vastaan ja tee siirrot rauhassa.', minutes: 15, action: { kind: 'play' } });
-    }
-  }
-  const weakOpening = p.openings.find((o) => o.n >= 2 && (o.l > o.w || o.acc < p.avgAcc - 5));
-  const cid = weakOpening && courseForOpening(weakOpening.name);
-  if (weakOpening && cid) {
-    plan.push({
-      title: `Avaus: ${weakOpening.name}`,
-      desc: `Tulokset ${weakOpening.color === 'w' ? 'valkeilla' : 'mustilla'}: ${weakOpening.w}V ${weakOpening.d}T ${weakOpening.l}H. Kertaa avauksen pääjatkot ja ideat.`,
-      minutes: 10,
-      action: { kind: 'course', id: cid },
-    });
-  }
-  plan.push({ title: 'Päivän taktiikat', desc: 'Sekalaisia tehtäviä tasollesi – taktinen näkemys kehittyy toistolla.', minutes: 10, action: { kind: 'puzzles' } });
-  return plan.slice(0, 5);
 }
 
 // ---------------------------------------------------------------- "learn from your mistakes"
@@ -325,6 +288,7 @@ export function gradeDrill(key: string, ok: boolean) {
     const box = ok ? Math.min(cur.box + 1, BOX_DAYS.length - 1) : 0;
     return { ...d, [key]: { box, due: Date.now() + BOX_DAYS[box] * 86400000, seen: cur.seen + 1 } };
   });
+  logActivity('drill', key);
 }
 
 export function mistakeDrills(games: StoredGame[]): MistakeDrill[] {

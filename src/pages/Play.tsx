@@ -6,6 +6,7 @@ import { Card } from '../components/ui';
 import { Engine } from '../lib/engine';
 import { evalOnce } from '../lib/live';
 import { runAnalysis } from '../lib/jobs';
+import { logActivity } from '../lib/activity';
 import { navigate } from '../lib/router';
 import { createLocalStore } from '../lib/storage';
 import { playMoveSound } from '../lib/sound';
@@ -48,11 +49,15 @@ export function Play({ query }: { query: URLSearchParams }) {
   const prefs = playPrefs.use();
   const [game, setGame] = useState<GameState | null>(null);
   const fromFen = query.get('fen') ?? undefined;
-  if (!game) return <Setup prefs={prefs} fen={fromFen} onStart={setGame} />;
+  const v = query.get('vari');
+  const side = fromFen && (v === 'w' || v === 'b') ? v : undefined;
+  if (!game) return <Setup prefs={prefs} fen={fromFen} side={side} onStart={setGame} />;
   return <Game key={game.startFen + game.bot.id + game.user} initial={game} onNew={() => setGame(null)} />;
 }
 
-function Setup({ prefs, fen, onStart }: { prefs: { bot: string; color: 'w' | 'b' | 'r' }; fen?: string; onStart: (g: GameState) => void }) {
+function Setup({
+  prefs, fen, side, onStart,
+}: { prefs: { bot: string; color: 'w' | 'b' | 'r' }; fen?: string; side?: 'w' | 'b'; onStart: (g: GameState) => void }) {
   const start = () => {
     const bot = BOTS.find((b) => b.id === prefs.bot) ?? BOTS[3];
     let startFen = new Chess().fen();
@@ -63,13 +68,13 @@ function Setup({ prefs, fen, onStart }: { prefs: { bot: string; color: 'w' | 'b'
         /* ignore bad fen */
       }
     }
-    const user = prefs.color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : prefs.color;
+    const user = side ?? (prefs.color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : prefs.color);
     onStart({ startFen, moves: [], user, bot });
   };
   return (
     <div className="page">
       <h1>Pelaa</h1>
-      {fen && <p className="muted">Peli alkaa valitusta asemasta.</p>}
+      {fen && <p className="muted">{side ? `Peli alkaa asemasta omasta pelistäsi – pelaat ${side === 'w' ? 'valkeilla' : 'mustilla'}.` : 'Peli alkaa valitusta asemasta.'}</p>}
       <Card title="Valitse vastustaja">
         <div className="bot-list">
           {BOTS.map((b) => (
@@ -80,7 +85,7 @@ function Setup({ prefs, fen, onStart }: { prefs: { bot: string; color: 'w' | 'b'
           ))}
         </div>
       </Card>
-      <Card title="Väri">
+      {!side && <Card title="Väri">
         <div className="seg">
           {(
             [
@@ -94,11 +99,13 @@ function Setup({ prefs, fen, onStart }: { prefs: { bot: string; color: 'w' | 'b'
             </button>
           ))}
         </div>
-      </Card>
+      </Card>}
       <button className="btn primary big" onClick={start}>Aloita peli</button>
     </div>
   );
 }
+
+const START_FEN = new Chess().fen();
 
 function gameOver(c: Chess): { over: string; result: string } | null {
   if (c.isCheckmate()) return { over: 'Matti!', result: c.turn() === 'w' ? '0-1' : '1-0' };
@@ -131,6 +138,14 @@ function Game({ initial, onNew }: { initial: GameState; onNew: () => void }) {
     void engine.current.newGame();
     return () => engine.current?.terminate();
   }, []);
+
+  // a finished game counts once towards the daily plan (undo + replay does not count twice)
+  const logged = useRef(false);
+  useEffect(() => {
+    if (!g.over || logged.current || !g.moves.length) return;
+    logged.current = true;
+    logActivity('play', g.startFen === START_FEN ? undefined : 'fen');
+  }, [g.over, g.moves.length, g.startFen]);
 
   const chess = useMemo(() => replay(g.startFen, g.moves), [g]);
   const fen = chess.fen();

@@ -44,7 +44,7 @@ export function App() {
       page = <Analyze />;
       break;
     case 'peli':
-      page = p1 ? <Review key={p1} id={p1} /> : <Analyze />;
+      page = p1 ? <Review key={p1} id={p1} startPly={Number(query.get('siirto')) || undefined} /> : <Analyze />;
       break;
     case 'lauta':
       page = <FreeBoard key={query.get('fen') ?? ''} initialFen={query.get('fen') ?? undefined} />;

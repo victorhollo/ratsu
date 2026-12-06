@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Card, HubItem, Spinner, Sparkline } from '../components/ui';
+import { Card, HubItem, Sparkline } from '../components/ui';
 import { Icon, type IconName } from '../components/Icon';
-import { trainingPlan } from '../lib/coach';
 import { dailyPuzzle, loadPuzzles, puzzleStats, todayKey, type Puzzle } from '../lib/puzzles';
 import { navigate } from '../lib/router';
 import { useGameIndex, useSettings } from '../lib/storage';
 import { useProfile } from '../lib/useProfile';
 import { GameList } from './Analyze';
-import { PlanList } from './Coach';
+import { DailyPlan } from '../components/DailyPlan';
+import { useSkills } from '../lib/useDaily';
 
 function greeting() {
   const h = new Date().getHours();
@@ -60,7 +60,7 @@ export function Home() {
     loadPuzzles().then((l) => setDaily(dailyPuzzle(l)));
   }, []);
   const dailyDone = stats.dailyDone === todayKey();
-  const plan = trainingPlan(data?.profile ?? null, data?.due.length ?? 0);
+  const skills = useSkills(data);
   const name = settings.chesscom || settings.lichess;
 
   const dayStart = new Date().setHours(0, 0, 0, 0);
@@ -129,18 +129,7 @@ export function Home() {
             </div>
           </Card>
 
-          <Card className="coach-grad">
-            <div className="coach-who" style={{ marginBottom: '0.8rem' }}>
-              <i>
-                <Icon name="spark" />
-              </i>
-              <span>
-                Tämän päivän harjoitus
-                <small>Valmentaja valitsi pelisi perusteella</small>
-              </span>
-            </div>
-            {data === null && games.length > 0 ? <Spinner /> : <PlanList plan={plan} />}
-          </Card>
+          <DailyPlan data={data} skills={skills} />
 
         </div>
 
