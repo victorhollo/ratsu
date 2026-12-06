@@ -717,6 +717,8 @@ tr:last-child td { border-bottom: 0; }
 .bw.bad { background: rgba(255, 69, 58, 0.14); color: #ff7a70; }
 .bw-vs { color: var(--muted); font-size: 0.8rem; font-weight: 700; }
 .bw-note { color: var(--muted); font-size: 0.78rem; margin-left: auto; }
+.drill-why .bw-cmp { margin-bottom: 0.25rem; }
+.drill-why .bw-note { order: -1; flex-basis: 100%; margin: 0 0 -0.2rem; }
 .best-why p { margin: 0; line-height: 1.55; }
 
 /* ---------- Päivän suunnitelma ---------- */

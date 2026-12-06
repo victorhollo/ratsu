@@ -1,7 +1,7 @@
 import { Chess } from 'chess.js';
 import { enginePool, type EngineLine, type EngineResult, type Score } from './engine';
 import {
-  NAME, VALUE, formatLine, hangingPieces, materialSwing, motifsAfterMove, parseFen, pieceCount, sqIndex,
+  NAME, POSS, VALUE, discoveredThreats, formatLine, hangingPieces, materialSettle, materialSwing, motifsAfterMove, parseFen, pieceCount, sqIndex,
   uciLineToSan, type Color, type PieceType,
 } from './chessutil';
 import { fiOpeningName, loadOpenings, lookupOpening } from './openings';
@@ -447,6 +447,12 @@ interface ExplainArgs {
   openingName?: string;
 }
 
+/** "materiaalia (2 sotilaan arvosta)" */
+const materialWord = (n: number) => `materiaalia (${n} sotilaan arvosta)`;
+
+/** "kiinnitys: …" → "kiinnityksen: …" after "tekee" */
+const objective = (t: string) => t.replace(/^kiinnitys:/, 'kiinnityksen:').replace(/^vartaus:/, 'vartauksen:');
+
 /** Why is the best move good? */
 function whyBest(fen: string, line: StoredLine | undefined, me: Color, tags?: string[]): string {
   if (!line || !line.pv.length) return '';
@@ -469,19 +475,27 @@ function whyBest(fen: string, line: StoredLine | undefined, me: Color, tags?: st
   const pin = motifs.find((x) => x.kind === 'pin' || x.kind === 'skewer');
   if (pin && !fork) {
     tags?.push(pin.kind === 'pin' ? 'missedPin' : 'missedSkewer');
-    parts.push(`se tekee ${pin.text}`);
+    parts.push(`se tekee ${objective(pin.text)}`);
   }
-  if (sw.swing >= 2 && sw.firstGain) {
+  if (sw.swing >= 2) {
     tags?.push('missedMaterial');
-    parts.push(`se voittaa ${NAME[sw.firstGain.piece].gen}`);
-  } else if (sw.swing >= 2) {
-    tags?.push('missedMaterial');
-    parts.push(`se voittaa materiaalia (+${sw.swing})`);
+    const g = sw.firstGain?.piece;
+    parts.push(`se voittaa ${g && VALUE[g] === sw.swing ? NAME[g].gen : materialWord(sw.swing)}`);
   }
+  const disc = !parts.length ? discoveredThreats(c.fen(), mv.to)[0] : undefined;
+  if (disc)
+    parts.push(
+      disc.target === 'k'
+        ? `se valmistelee paljastetun shakin (${NAME[disc.blocker].nom} ${disc.blockerSq} siirtyy ja ${NAME[disc.slider].nom} ${disc.sliderSq} antaa shakin)`
+        : `se valmistelee paljastetun hyökkäyksen (${NAME[disc.blocker].nom} ${disc.blockerSq} siirtyy ja ${NAME[disc.slider].nom} ${disc.sliderSq} hyökkää vastustajan ${NAME[disc.target].gen} kimppuun)`,
+    );
   if (!parts.length) {
-    if (mv.san.includes('+')) parts.push('shakki pitää aloitteen');
-    else parts.push('se pitää asemasi parempana');
+    const long = materialSettle(fen, line.pv, me, 12);
+    if (long.swing >= 1 && long.at <= 8) parts.push(long.swing === 1 ? 'se voittaa sotilaan' : 'se voittaa materiaalia');
   }
+  if (!parts.length && mv.san.startsWith('O-O')) parts.push('linnoittautuminen vie kuninkaan turvaan ja tuo tornin peliin');
+  if (!parts.length && mv.san.includes('+')) parts.push('shakki pitää aloitteen');
+  // nothing concrete found: say nothing rather than a filler reason
   return parts.join(' ja ');
 }
 
@@ -499,23 +513,30 @@ function whyBad(a: ExplainArgs): string {
   const boardAfter = parseFen(m.after);
   const hanging = hangingPieces(boardAfter, me);
   const sw = materialSwing(m.after, reply.pv, me, 6);
+  // the played capture's own gain counts: re-taking after Qxd8 is a trade, not a loss
+  const gain = m.captured ? VALUE[m.captured as PieceType] : 0;
+  const net = sw.swing + gain;
   const replySan = line[0];
   const c = new Chess(m.after);
   const rm = c.move(replySan);
   const motifs = motifsAfterMove(c.fen(), rm.from, rm.to);
   const parts: string[] = [];
-  if (sw.swing <= -2 && sw.firstGain) {
+  // show the line up to where the material is actually won
+  const lossLine = () => formatLine(m.after, uciLineToSan(m.after, reply.pv, Math.min(10, Math.max(4, materialSettle(m.after, reply.pv, me, 6).at))));
+  if (net <= -2 && sw.firstGain) {
     const lost = sw.firstGain.piece;
     const wasHanging = hanging.some((h) => h.p.type === lost);
-    if (wasHanging && sw.firstGain.ply === 0) {
+    // after a capture, being taken back is a trade: then the loss shows in the line, not as a hanging piece
+    const retaken = !!m.captured && reply.pv[0].slice(2, 4) === m.to;
+    if (wasHanging && sw.firstGain.ply === 0 && !retaken) {
       a.tags.push('hangingPiece');
       parts.push(`Tämä jättää ${NAME[lost].gen} suojattomaksi – ${replySan} lyö sen.`);
     } else {
-      parts.push(`Vastustaja voittaa ${NAME[lost].gen}: ${formatLine(m.after, line.slice(0, 4))}.`);
+      parts.push(`Vastustaja voittaa ${-net === VALUE[lost] ? NAME[lost].gen : materialWord(-net)}: ${lossLine()}.`);
       a.tags.push('lostMaterial');
     }
-  } else if (sw.swing <= -2) {
-    parts.push(`Vastustaja voittaa materiaalia: ${formatLine(m.after, line.slice(0, 4))}.`);
+  } else if (net <= -2) {
+    parts.push(`Vastustaja voittaa ${materialWord(-net)}: ${lossLine()}.`);
     a.tags.push('lostMaterial');
   }
   const fork = motifs.find((x) => x.kind === 'fork');
@@ -526,16 +547,41 @@ function whyBad(a: ExplainArgs): string {
   const pin = motifs.find((x) => x.kind === 'pin' || x.kind === 'skewer');
   if (pin && !fork) {
     a.tags.push(pin.kind === 'pin' ? 'allowedPin' : 'allowedSkewer');
-    parts.push(`${replySan} tekee ${pin.text}.`);
+    parts.push(`${replySan} tekee ${objective(pin.text)}.`);
+  }
+  const tactical = parts.length > 0;
+  if (!parts.length) {
+    const disc = discoveredThreats(c.fen(), rm.to)[0];
+    if (disc)
+      parts.push(
+        disc.target === 'k'
+          ? `Vastustajan ${replySan} valmistelee paljastetun shakin: kun ${NAME[disc.blocker].nom} ${disc.blockerSq} siirtyy, ${NAME[disc.slider].nom} ${disc.sliderSq} antaa shakin.`
+          : `Vastustajan ${replySan} valmistelee paljastetun hyökkäyksen: kun ${NAME[disc.blocker].nom} ${disc.blockerSq} siirtyy, ${NAME[disc.slider].nom} ${disc.sliderSq} hyökkää ${POSS[disc.target]} kimppuun.`,
+      );
+  }
+  if (!parts.length) {
+    // material that goes a bit later in the line (a pawn, or after a longer exchange)
+    const long = materialSettle(m.after, reply.pv, me, 12);
+    const lost = -(long.swing + gain);
+    if (lost >= 1 && long.at <= 8) {
+      const shown = uciLineToSan(m.after, reply.pv, Math.max(4, long.at));
+      parts.push(`Vastustaja voittaa ${lost === 1 ? 'sotilaan' : materialWord(lost)}: ${formatLine(m.after, shown)}.`);
+    }
   }
   if (!parts.length) {
     const pieceMoved = parseFen(m.before)[sqIndex(m.from)]?.type as PieceType | undefined;
-    if (pieceMoved && m.captured && VALUE[m.captured as PieceType] < VALUE[pieceMoved]) {
+    const rights = m.before.split(' ')[2] ?? '-';
+    const couldCastle = me === 'w' ? /[KQ]/.test(rights) : /[kq]/.test(rights);
+    if (pieceMoved === 'k' && !m.san.startsWith('O-O') && couldCastle) {
+      parts.push('Kuninkaan siirto vie linnoittautumisen mahdollisuuden ja jättää kuninkaan alttiiksi.');
+    } else if (pieceMoved && m.captured && VALUE[m.captured as PieceType] < VALUE[pieceMoved]) {
       parts.push(`Lyönti ${m.san} ei kannata.`);
     }
-    parts.push(`Paras vastaus on ${replySan}, jonka jälkeen asemasi on selvästi huonompi.`);
-    a.tags.push('positional');
+    parts.push(
+      `${parts.length ? '' : 'Materiaalia ei menetetä suoraan, mutta asemasi heikkenee. '}Vastustajan paras jatko: ${formatLine(m.after, line.slice(0, 3))}.`,
+    );
   }
+  if (!tactical) a.tags.push('positional');
   return parts.join(' ');
 }
 

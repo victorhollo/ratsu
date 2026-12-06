@@ -614,8 +614,6 @@ function PhaseIc({ acc }: { acc?: number }) {
   );
 }
 
-const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
-
 /** "Paras jatko": the better move against the played one, and in one or two sentences why. */
 function BestWhy({ a, ply }: { a: GameAnalysis; ply: number }) {
   const w = useMemo(() => whyBetter(a, ply), [a, ply]);
@@ -643,7 +641,7 @@ function BestWhy({ a, ply }: { a: GameAnalysis; ply: number }) {
           </>
         ) : (
           <>
-            <strong>{w.bestSan}</strong> on parempi{w.why ? <>, koska {w.why}</> : null}. {w.bad.startsWith('Tämä ') ? <><strong>{w.playedSan}</strong> {w.bad.slice(5)}</> : cap(w.bad)}
+            <strong>{w.bestSan}</strong> on parempi{w.why ? <>, koska {w.why}</> : null}. {w.bad.startsWith('Tämä ') ? <><strong>{w.playedSan}</strong> {w.bad.slice(5)}</> : w.bad}
           </>
         )}
       </p>

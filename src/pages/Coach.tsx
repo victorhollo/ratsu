@@ -292,6 +292,42 @@ function evalOrNull(fen: string, ms = 12000) {
   return Promise.race([evalOnce(fen, 14), new Promise<null>((r) => setTimeout(() => r(null), ms))]);
 }
 
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+/** Why the played move was a mistake and why the best move is better, with the win chances side by side. */
+function DrillWhy({ d }: { d: MistakeDrill }) {
+  const w = d.why;
+  if (!w || w.same) return <p className="small">{d.text}</p>;
+  // whyBad already writes full sentences; never capitalise: "b6" → "B6" would name a bishop move
+  const bad = w.bad.startsWith('Tämä ') ? `${w.playedSan} ${w.bad.slice(5)}` : w.bad;
+  return (
+    <div className="best-why drill-why">
+      <div className="bw-cmp">
+        <span className="bw good">
+          <b>{w.bestSan}</b>
+          <small>{Math.round(w.wpBest)} %</small>
+        </span>
+        <span className="bw-vs">vs</span>
+        <span className="bw bad">
+          <b>{w.playedSan}</b>
+          <small>{Math.round(w.wpPlayed)} %</small>
+        </span>
+        <span className="bw-note">voitto&shy;mahdollisuus</span>
+      </div>
+      {bad && (
+        <p className="small">
+          <strong>Miksi {w.playedSan} oli virhe?</strong> {bad}
+        </p>
+      )}
+      {w.why && (
+        <p className="small">
+          <strong>Miksi {w.bestSan}?</strong> {cap(w.why)}.
+        </p>
+      )}
+    </div>
+  );
+}
+
 function Drills({ drills, all }: { drills: MistakeDrill[]; all: number }) {
   const [queue] = useState(() => [...drills].sort(() => Math.random() - 0.5).slice(0, 20));
   const [i, setI] = useState(0);
@@ -379,7 +415,7 @@ function Drills({ drills, all }: { drills: MistakeDrill[]; all: number }) {
               <p className={res.ok ? 'ok-text' : checking ? 'muted' : 'error-text'}>{res.text}</p>
               {!checking && (
                 <>
-                  <p className="small">{d.text}</p>
+                  <DrillWhy d={d} />
                   {d.bestLine && <p className="small muted">Paras jatko: {d.bestLine}</p>}
                   <div className="row wrap">
                     {!res.ok && <button className="btn" onClick={() => setRes(null)}>Yritä uudelleen</button>}

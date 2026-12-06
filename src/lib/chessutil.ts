@@ -195,6 +195,66 @@ export function motifsAfterMove(fenAfter: string, from: string, to: string): Mot
   return out;
 }
 
+/** "your <piece>" in the genitive, for "… hyökkää kuningattaresi kimppuun" */
+export const POSS: Record<PieceType, string> = {
+  p: 'sotilaasi', n: 'ratsusi', b: 'lähettisi', r: 'tornisi', q: 'kuningattaresi', k: 'kuninkaasi',
+};
+
+export interface Battery {
+  slider: PieceType;
+  sliderSq: string;
+  blocker: PieceType;
+  blockerSq: string;
+  target: PieceType;
+  targetSq: string;
+}
+
+/**
+ * Discovered-attack set-ups made by the line piece that just moved to `to` (position AFTER the move): it now aims at
+ * a valuable enemy piece through exactly one of its own pieces, so moving that piece away uncovers the attack.
+ */
+export function discoveredThreats(fenAfter: string, to: string): Battery[] {
+  const b = parseFen(fenAfter);
+  const ti = sqIndex(to);
+  const s = b[ti];
+  if (!s || (s.type !== 'b' && s.type !== 'r' && s.type !== 'q')) return [];
+  const opp = other(s.color);
+  const dirs = s.type === 'r' ? ROOK_DIRS : s.type === 'b' ? BISHOP_DIRS : [...ROOK_DIRS, ...BISHOP_DIRS];
+  const out: Battery[] = [];
+  for (const [df, dr] of dirs) {
+    const hits: number[] = [];
+    let nf = (ti % 8) + df;
+    let nr = Math.floor(ti / 8) + dr;
+    while (nf >= 0 && nf < 8 && nr >= 0 && nr < 8 && hits.length < 2) {
+      if (b[nr * 8 + nf]) hits.push(nr * 8 + nf);
+      nf += df;
+      nr += dr;
+    }
+    if (hits.length < 2) continue;
+    const [bl, tg] = hits.map((j) => b[j]!);
+    if (bl.color !== s.color || bl.type === 'k' || tg.color !== opp) continue;
+    const worth = tg.type === 'k' || (VALUE[tg.type] >= 5 && VALUE[tg.type] >= VALUE[s.type]) ||
+      (tg.type !== 'p' && attackersOf(b, hits[1], opp).length === 0);
+    if (!worth) continue;
+    // the blocker must be able to step off the line, else nothing is uncovered (a pawn pushed along a file still blocks)
+    const between = new Set<string>();
+    for (let f = (ti % 8) + df, r = Math.floor(ti / 8) + dr; r * 8 + f !== hits[1]; f += df, r += dr) between.add(sqName(r * 8 + f));
+    const fields = fenAfter.split(' ');
+    fields[1] = s.color;
+    fields[3] = '-';
+    let leaves = false;
+    try {
+      leaves = new Chess(fields.join(' '), { skipValidation: true })
+        .moves({ square: sqName(hits[0]) as Square, verbose: true })
+        .some((mv) => !between.has(mv.to));
+    } catch {
+      leaves = false;
+    }
+    if (leaves) out.push({ slider: s.type, sliderSq: to, blocker: bl.type, blockerSq: sqName(hits[0]), target: tg.type, targetSq: sqName(hits[1]) });
+  }
+  return out;
+}
+
 export function joinFi(items: string[]): string {
   if (items.length <= 1) return items.join('');
   return items.slice(0, -1).join(', ') + ' ja ' + items[items.length - 1];
@@ -261,6 +321,30 @@ export function materialSwing(fen: string, uci: string[], me: Color, plies = 6):
   const b = parseFen(c.fen());
   const now = material(b, me) - material(b, other(me));
   return { swing: now - base, firstGain };
+}
+
+/** Like materialSwing, plus how many plies of the line it takes before the material balance stops changing. */
+export function materialSettle(fen: string, uci: string[], me: Color, plies = 12): { swing: number; at: number } {
+  const c = new Chess(fen);
+  const diff = () => {
+    const b = parseFen(c.fen());
+    return material(b, me) - material(b, other(me));
+  };
+  const base = diff();
+  const seq = [base];
+  for (const u of uci.slice(0, plies + 4)) {
+    if (seq.length > plies && !c.get(u.slice(2, 4) as Square)) break;
+    try {
+      c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || undefined });
+    } catch {
+      break;
+    }
+    seq.push(diff());
+  }
+  const last = seq[seq.length - 1];
+  let at = seq.length - 1;
+  while (at > 0 && seq[at - 1] === last) at--;
+  return { swing: last - base, at };
 }
 
 export function isSquare(s: string): s is Square {
