@@ -204,9 +204,9 @@ export function parsePgn(pgn: string): ParsedGame {
 
 // ---------------------------------------------------------------- engine pass
 
-const toStored = (l: EngineLine): StoredLine => ({ s: l.score, pv: l.pv.slice(0, 14) });
+export const toStored = (l: EngineLine): StoredLine => ({ s: l.score, pv: l.pv.slice(0, 14) });
 
-function terminalEval(fen: string): PositionEval | null {
+export function terminalEval(fen: string): PositionEval | null {
   const c = new Chess(fen);
   if (c.isCheckmate()) {
     return { fen, depth: 0, lines: [{ s: { mate: 0 }, pv: [] }], terminal: 'mate' };
@@ -314,11 +314,13 @@ export async function reclassify(pgn: string, a: GameAnalysis): Promise<GameAnal
   return buildAnalysis(parsePgn(pgn), a.positions, a.depth);
 }
 
-export function buildAnalysis(g: ParsedGame, positions: PositionEval[], depth: number): GameAnalysis {
+/** `from`: the moves continue a game from this many plies in (used for variations off a game). */
+export function buildAnalysis(g: ParsedGame, positions: PositionEval[], depth: number, from?: { ply: number; inBook: boolean }): GameAnalysis {
   const plies: PlyAnalysis[] = [];
+  const off = from?.ply ?? 0;
   const baseTime = g.meta.timeControl && /^\d+/.test(g.meta.timeControl) ? parseInt(g.meta.timeControl, 10) : undefined;
 
-  let inBook = true;
+  let inBook = from?.inBook ?? true;
   let openingName: { eco: string; name: string } | undefined;
 
   g.moves.forEach((m, i) => {
@@ -340,7 +342,7 @@ export function buildAnalysis(g: ParsedGame, positions: PositionEval[], depth: n
 
     const boardBefore = parseFen(m.before);
     const pc = pieceCount(boardBefore);
-    const phase: Phase = pc <= 6 ? 'endgame' : i < 20 ? 'opening' : 'middlegame';
+    const phase: Phase = pc <= 6 ? 'endgame' : i + off < 20 ? 'opening' : 'middlegame';
 
     let cls: Cls;
     if (book) {
@@ -401,7 +403,7 @@ export function buildAnalysis(g: ParsedGame, positions: PositionEval[], depth: n
     });
 
     plies.push({
-      ply: i + 1, san: m.san, uci: m.uci, color: me, fenBefore: m.before, fenAfter: m.after,
+      ply: i + 1 + off, san: m.san, uci: m.uci, color: me, fenBefore: m.before, fenAfter: m.after,
       wpBefore, wpAfter, loss, accuracy, cls, tags, text,
       bestSan, bestUci: best?.pv[0], bestLine: bestLineSan.length ? formatLine(m.before, bestLineSan) : undefined,
       phase, clock, opening: book ? fiOpeningName(book.name) : undefined,

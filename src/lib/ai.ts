@@ -170,7 +170,7 @@ export async function askCoach(opts: {
     if (e instanceof Anthropic.APIError) {
       const msg = String(e.message);
       if (/credit balance/i.test(msg)) throw new CoachError('API-tilin saldo on loppu. Lisää krediittejä Anthropic Consolessa.');
-      if (e.status === 529 || e.status === 503) throw new CoachError('Palvelu on ruuhkautunut. Yritä hetken päästä uudelleen.');
+      if (e.status === 529 || e.status === 503) throw new CoachError('Tekoälypalvelu on juuri nyt ruuhkautunut. Yritä hetken päästä uudelleen.');
       throw new CoachError(`Virhe AI-palvelussa (${e.status ?? '?'}): ${msg}`);
     }
     throw e;
@@ -244,6 +244,8 @@ async function askCompat(opts: CompatOpts, p: { name: string; url: string; body:
         ? 'Kysymys ja peli ovat liian pitkiä tämän mallin ilmaiselle rajalle. Kokeile Llama 3.3 -mallia asetuksista.'
         : 'Ilmaisen tason käyttöraja tuli vastaan. Odota hetki (tai huomiseen) tai vaihda mallia asetuksista.');
     if (res.status === 413) throw new CoachError('Kysymys ja peli ovat liian pitkiä tälle mallille. Kokeile toista mallia asetuksista.');
+    if (res.status === 503 || res.status === 529 || res.status === 502 || /high demand|overloaded/i.test(msg))
+      throw new CoachError('Tekoälypalvelu on juuri nyt ruuhkautunut. Yritä hetken päästä uudelleen.');
     throw new CoachError(`Virhe AI-palvelussa (${res.status}): ${msg.slice(0, 200)}`);
   }
   const reader = res.body!.getReader();
@@ -265,7 +267,10 @@ async function askCompat(opts: CompatOpts, p: { name: string; url: string; body:
         if (payload === '[DONE]') continue;
         try {
           const j = JSON.parse(payload);
-          if (j.error) throw new CoachError(`Virhe AI-palvelussa: ${j.error.message ?? ''}`);
+          if (j.error)
+            throw new CoachError(/high demand|overloaded|unavailable/i.test(String(j.error.message))
+              ? 'Tekoälypalvelu on juuri nyt ruuhkautunut. Yritä hetken päästä uudelleen.'
+              : `Virhe AI-palvelussa: ${j.error.message ?? ''}`);
           const ch = j.choices?.[0];
           const delta: string = ch?.delta?.content ?? '';
           if (delta) {

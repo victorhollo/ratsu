@@ -10,9 +10,10 @@ import { CoachChat } from '../components/CoachChat';
 import { Insights } from '../components/Insights';
 import { Icon } from '../components/Icon';
 import { Card, ClsIcon, NavButtons, Spinner, useArrowKeys } from '../components/ui';
-import { CLS_INFO, CLS_ORDER, PHASE_FI, formatScore, whyBetter, type Cls, type GameAnalysis, type Phase } from '../lib/analysis';
+import { CLS_INFO, CLS_ORDER, PHASE_FI, formatScore, whyBetter, type Cls, type GameAnalysis, type Phase, type PlyAnalysis, type StoredLine } from '../lib/analysis';
+import { TOP_N, classifyLine, useEvals } from '../lib/variation';
 import { aiKey, gameContext } from '../lib/ai';
-import { formatLine } from '../lib/chessutil';
+import { formatLine, uciLineToSan } from '../lib/chessutil';
 import { courseForOpening } from '../lib/coach';
 import { loadGame, useSettings, type StoredGame } from '../lib/storage';
 import { CoachError } from '../lib/ai';
@@ -23,8 +24,13 @@ import type { Score } from '../lib/engine';
 const ERR = new Set<Cls>(['mistake', 'blunder', 'miss']);
 const GOODISH = new Set<Cls>(['best', 'book', 'forced', 'brilliant', 'great']);
 const KEY = new Set<Cls>(['brilliant', 'great', 'miss', 'mistake', 'blunder']);
-const BEST_ARROW = 'rgba(94, 196, 80, 0.9)';
-const ENGINE_ARROW = 'rgba(10, 132, 255, 0.8)';
+const BEST_RGB = '94, 196, 80';
+const ENGINE_RGB = '10, 132, 255';
+/** The best moves as arrows, fading with rank. */
+const topArrows = (uci: (string | undefined)[] | undefined, rgb: string) =>
+  (uci ?? []).filter((u): u is string => !!u).slice(0, TOP_N).flatMap((u, i) => uciArrow(u, `rgba(${rgb}, ${[0.9, 0.55, 0.35][i]})`));
+/** The bubble sits under the class pill and the win-chance line: drop what they already say. */
+const bubbleText = (t: string) => t.replace(/^(Epätarkkuus|Virhe)\. /, '').replace(/ ?Voittomahdollisuus \d+ % → \d+ %\./, '').trim();
 
 type Tab = 'summary' | 'moves' | 'insights' | 'ai';
 
@@ -141,6 +147,27 @@ function ReviewView({ g, startPly }: { g: StoredGame; startPly?: number }) {
   const stored = !vari ? a.positions[ply]?.lines[0]?.s : undefined;
   const evalScore: Score | undefined = live?.lines[0]?.score ?? stored;
 
+  // own lines are classified like the game's moves; every shown move also lists the engine's three best options
+  const baseFen = vari ? a.positions[vari.base].fen : null;
+  const evalFens = useMemo(
+    () => (vari ? [baseFen!, ...vari.moves.map((m) => m.fenAfter)] : p && tab === 'moves' ? [p.fenBefore] : []),
+    [vari?.moves, baseFen, p, tab], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const evals = useEvals(evalFens, a.depth);
+  const vPlies = useMemo(
+    () => (vari ? classifyLine(a, vari.base, vari.moves, evals.slice(1)) : []),
+    [a, vari?.base, vari?.moves, evals], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const vp: PlyAnalysis | undefined = vari && vari.idx > 0 ? vPlies[vari.idx - 1] : undefined;
+  /** the three best moves in the position before the move on show */
+  const topLines: StoredLine[] | undefined = vari
+    ? vari.idx > 0
+      ? (evals[vari.idx - 1]?.lines ?? (vari.idx === 1 ? a.positions[vari.base].lines : undefined))
+      : undefined
+    : p
+      ? (evals[0]?.lines ?? a.positions[p.ply - 1]?.lines)
+      : undefined;
+
   // multi-step board changes play out move by move instead of jumping
   const timers = useRef<number[]>([]);
   const stopSeq = useCallback(() => {
@@ -237,6 +264,21 @@ function ReviewView({ g, startPly }: { g: StoredGame; startPly?: number }) {
     seq([() => { setVari(v); setPly(k); }, () => setVari({ ...v, idx: 1 })]);
   };
 
+  /** Play one of the listed options instead of the move on show. */
+  const playAlt = (pv: string[], rank: number) => {
+    stopSeq();
+    if (vari) {
+      const i = vari.idx - 1;
+      const from = i > 0 ? vari.moves[i - 1].fenAfter : a.positions[vari.base].fen;
+      const v: Vari = { ...vari, moves: [...vari.moves.slice(0, i), ...uciToMoves(from, pv)], idx: i, best: undefined };
+      seq([() => setVari(v), () => setVari({ ...v, idx: i + 1 })]);
+    } else if (p) {
+      if (rank === 0) return showBest(p.ply);
+      const v: Vari = { base: p.ply - 1, moves: uciToMoves(p.fenBefore, pv), idx: 0, ret: p.ply };
+      seq([() => { setVari(v); setPly(p.ply); }, () => setVari({ ...v, idx: 1 })]);
+    }
+  };
+
   const nextMistake = () => {
     const k = a.plies.find((x) => x.ply > ply && ERR.has(x.cls) && (!me || x.color === me));
     if (k) goMove(k.ply);
@@ -252,7 +294,8 @@ function ReviewView({ g, startPly }: { g: StoredGame; startPly?: number }) {
   } else if (vari) {
     const m = vari.moves[vari.idx - 1];
     if (m) lastMove = [m.from, m.to];
-    if (live?.bestmove) arrows = uciArrow(live.bestmove, ENGINE_ARROW);
+    if (m && vp) badge = { square: m.to, cls: vp.cls };
+    arrows = topArrows(live?.lines.map((l) => l.pv[0]), ENGINE_RGB);
   } else if (p) {
     lastMove = [p.uci.slice(0, 2), p.uci.slice(2, 4)];
     badge = { square: p.uci.slice(2, 4), cls: p.cls };
@@ -262,9 +305,10 @@ function ReviewView({ g, startPly }: { g: StoredGame; startPly?: number }) {
       arrows = all
         .filter((x) => !seen.has(x.from + x.to) && seen.add(x.from + x.to))
         .map((x) => ({ from: x.from, to: x.to, color: ARROW_RGBA[x.color] }));
-    } else if (p.bestUci && p.bestUci !== p.uci && !GOODISH.has(p.cls)) arrows = uciArrow(p.bestUci, BEST_ARROW);
-    if (engineOn && live?.bestmove) arrows = [...arrows, ...uciArrow(live.bestmove, ENGINE_ARROW)];
-  } else if (engineOn && live?.bestmove) arrows = uciArrow(live.bestmove, ENGINE_ARROW);
+    } else if (p.bestUci && p.bestUci !== p.uci && !GOODISH.has(p.cls))
+      arrows = topArrows(topLines?.map((l) => l.pv[0]).filter((u) => u !== p.uci), BEST_RGB);
+    if (engineOn) arrows = [...arrows, ...topArrows(live?.lines.map((l) => l.pv[0]), ENGINE_RGB)];
+  } else if (engineOn) arrows = topArrows(live?.lines.map((l) => l.pv[0]), ENGINE_RGB);
 
   const top = flip ? 'w' : 'b';
   const player = (c: 'w' | 'b') => (
@@ -341,12 +385,35 @@ function ReviewView({ g, startPly }: { g: StoredGame; startPly?: number }) {
                 title={vari.best ? 'Paras jatko' : 'Oma muunnelma'}
                 actions={<button className="btn small" onClick={backToGame}>Palaa peliin</button>}
               >
-                {vari.best && <BestWhy a={a} ply={vari.best} />}
-                <p className="vari-line">
-                  {formatLine(a.positions[vari.base].fen, vari.moves.map((m) => m.san))
-                    .split(' ')
-                    .map((t, i) => <span key={i}>{t} </span>)}
-                </p>
+                {vari.best && vari.idx <= 1 && <BestWhy a={a} ply={vari.best} />}
+                {vari.idx > 0 &&
+                  (vp ? (
+                    <div className="vari-move">
+                      <span className="label-pill" style={{ background: CLS_INFO[vp.cls].color }}>
+                        <ClsIcon cls={vp.cls} size={20} title={false} /> {CLS_INFO[vp.cls].label}
+                      </span>
+                      <h2>
+                        {moveNo(vp.ply, vp.color)} {vp.san}
+                      </h2>
+                      <div className="wp-line">
+                        Arvio <b>{formatScore(evals[vari.idx]?.lines[0]?.s)}</b>
+                        {Math.abs(vp.wpBefore - vp.wpAfter) >= 1 && (
+                          <>
+                            {' '}· voittomahdollisuus <b>{Math.round(vp.wpBefore)} %</b> → <b>{Math.round(vp.wpAfter)} %</b>
+                          </>
+                        )}
+                      </div>
+                      {!vari.best && <div className="bubble">{bubbleText(vp.text)}</div>}
+                    </div>
+                  ) : (
+                    <p className="vari-wait muted">
+                      <span className="spinner" /> Arvioidaan siirtoa {vari.moves[vari.idx - 1].san}…
+                    </p>
+                  ))}
+                {vari.idx > 0 && topLines && (
+                  <TopMoves fen={vari.idx > 1 ? vari.moves[vari.idx - 2].fenAfter : a.positions[vari.base].fen} lines={topLines} played={vari.moves[vari.idx - 1].uci} tag="valittu" onPlay={playAlt} />
+                )}
+                <VariLine baseFen={a.positions[vari.base].fen} moves={vari.moves} plies={vPlies} idx={vari.idx} onSelect={(i) => { stopSeq(); setVari({ ...vari, idx: i }); }} />
               </Card>
             ) : p ? (
               <Card className="move-card">
@@ -366,15 +433,8 @@ function ReviewView({ g, startPly }: { g: StoredGame; startPly?: number }) {
                   {p.clock !== undefined && <> · kello {clockFmt(p.clock)}</>}
                 </div>
                 {p.opening && <div className="muted small">{p.opening}</div>}
-                {exNow?.state !== 'done' && <div className="bubble">
-                  {p.text}
-                  {p.bestSan && p.bestUci !== p.uci && !GOODISH.has(p.cls) && (
-                    <>
-                      {' '}Paras oli <strong>{p.bestSan}</strong>
-                      {p.bestLine && <span className="muted"> ({p.bestLine})</span>}.
-                    </>
-                  )}
-                </div>}
+                {exNow?.state !== 'done' && <div className="bubble">{bubbleText(p.text)}</div>}
+                {topLines && <TopMoves fen={p.fenBefore} lines={topLines} played={p.uci} onPlay={playAlt} />}
                 {exNow && (
                   <div className="explain">
                     <div className="explain-h">
@@ -647,6 +707,62 @@ function BestWhy({ a, ply }: { a: GameAnalysis; ply: number }) {
           </>
         )}
       </p>
+    </div>
+  );
+}
+
+/** The engine's best options in a position, each playable on the board. */
+function TopMoves({ fen, lines, played, tag = 'pelattu', onPlay }: { fen: string; lines: StoredLine[]; played: string; tag?: string; onPlay: (pv: string[], rank: number) => void }) {
+  const rows = useMemo(
+    () =>
+      lines
+        .slice(0, TOP_N)
+        .filter((l) => l.pv.length)
+        .map((l) => {
+          const san = uciLineToSan(fen, l.pv, 7);
+          return { l, san: san[0], rest: formatLine(fen, san).replace(/^\d+\.+\s*\S+\s*/, '') };
+        }),
+    [fen, lines],
+  );
+  if (!rows.length) return null;
+  return (
+    <div className="top-moves">
+      <div className="tm-h">{rows.length > 1 ? `${rows.length} parasta siirtoa` : 'Paras siirto'}</div>
+      {rows.map(({ l, san, rest }, i) => (
+        <button key={i} className={`tm-row ${i === 0 ? 'first' : ''}`} onClick={() => onPlay(l.pv, i)} title="Pelaa laudalla">
+          <span className="tm-rank">{i + 1}</span>
+          <span className="tm-main">
+            <b className="tm-san">{san}</b>
+            {l.pv[0] === played && <em className="tm-tag">{tag}</em>}
+            <span className="tm-line">{rest}</span>
+          </span>
+          <span className="tm-score">{formatScore(l.s)}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** The own line as tappable moves, each with its classification once evaluated. */
+function VariLine({ baseFen, moves, plies, idx, onSelect }: { baseFen: string; moves: BoardMove[]; plies: PlyAnalysis[]; idx: number; onSelect: (i: number) => void }) {
+  const [turn, , , , , full] = baseFen.split(' ');
+  const off = turn === 'b' ? 1 : 0;
+  return (
+    <div className="vari-line">
+      {moves.map((m, i) => {
+        const k = i + off;
+        const no = +full + Math.floor(k / 2);
+        const c = plies[i]?.cls;
+        return (
+          <span key={i} className="vl-item">
+            {k % 2 === 0 ? <span className="vl-no">{no}.</span> : i === 0 ? <span className="vl-no">{no}…</span> : null}
+            <button className={`vl-mv ${i === idx - 1 ? 'on' : ''}`} onClick={() => onSelect(i + 1)}>
+              {c ? <ClsIcon cls={c} size={15} /> : <span className="vl-wait" title="Arvioidaan…" />}
+              {m.san}
+            </button>
+          </span>
+        );
+      })}
     </div>
   );
 }
