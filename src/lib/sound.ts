@@ -23,16 +23,32 @@ let ctx: AudioContext | null = null;
 let last: { kind: Sound; take: string; t: number } = { kind: 'move', take: '', t: -1e9 };
 const buffers = new Map<string, AudioBuffer>();
 
-function load(c: AudioContext) {
+const raw = new Map<string, Promise<ArrayBuffer>>();
+const decoding = new Set<string>();
+
+/** Download the sounds (again, if it failed the last time). */
+function download() {
   for (const [path, url] of Object.entries(files)) {
     const name = path.slice(path.lastIndexOf('/') + 1, -4);
-    fetch(url)
-      .then((r) => r.arrayBuffer())
-      // the callback form also works in older Safaris
-      .then((b) => new Promise<AudioBuffer>((ok, no) => void c.decodeAudioData(b, ok, no)))
+    if (raw.has(name)) continue;
+    const r = fetch(url).then((x) => (x.ok ? x.arrayBuffer() : Promise.reject(new Error(`${x.status}`))));
+    raw.set(name, r);
+    r.catch(() => raw.delete(name));
+  }
+}
+
+function load(c: AudioContext) {
+  download();
+  for (const [name, r] of raw) {
+    if (decoding.has(name)) continue;
+    decoding.add(name);
+    // the callback form also works in older Safaris
+    r.then((b) => new Promise<AudioBuffer>((ok, no) => void c.decodeAudioData(b, ok, no)))
       .then((b) => buffers.set(name, b))
       .catch(() => {
-        /* offline before the first load: stay silent */
+        // offline before the first load: the next touch tries again
+        raw.delete(name);
+        decoding.delete(name);
       });
   }
 }
@@ -46,13 +62,15 @@ function unlock() {
       const session = (navigator as { audioSession?: { type: string } }).audioSession;
       if (session) session.type = 'ambient';
       ctx = new AudioContext({ latencyHint: 'interactive' });
-      load(ctx);
     }
+    if (buffers.size < Object.keys(files).length) load(ctx);
     if (ctx.state !== 'running') void ctx.resume().catch(() => {});
   } catch {
     /* audio not available */
   }
 }
+// downloaded ahead once the page is up, so that the very first move is heard too
+if (getSettings().sound) window.addEventListener('load', () => setTimeout(download, 300), { once: true });
 for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(e, unlock, { capture: true, passive: true });
 
 export function playMoveSound(kind: Sound = 'move') {
