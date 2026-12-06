@@ -11,6 +11,9 @@ interface Req {
   drop?: (partial: EngineResult | null) => void;
 }
 
+/** A live search gives up after this: a phone would otherwise grind on (and heat up) for minutes. */
+const LIVE_MS = 20_000;
+
 let running = false;
 let wanted: Req | null = null;
 
@@ -33,15 +36,20 @@ async function loop() {
   while (wanted) {
     const w = wanted;
     wanted = null;
-    const r = await eng.analyze(w.fen, {
-      depth: w.depth,
-      multipv: w.multipv,
-      onInfo: (x) => {
-        if (!wanted) w.cb(x, false);
-      },
-    });
-    if (!wanted) w.cb(r, true);
-    else w.drop?.(r);
+    try {
+      const r = await eng.analyze(w.fen, {
+        depth: w.depth,
+        movetime: LIVE_MS,
+        multipv: w.multipv,
+        onInfo: (x) => {
+          if (!wanted) w.cb(x, false);
+        },
+      });
+      if (!wanted) w.cb(r, true);
+      else w.drop?.(r);
+    } catch {
+      w.drop?.(null); // the engine crashed twice; the next request starts a fresh one
+    }
   }
   running = false;
 }
@@ -57,7 +65,7 @@ export function evalOnce(fen: string, depth = 14, multipv = 1): Promise<EngineRe
       depth,
       multipv,
       (r, final) => {
-        if (final) resolve(r);
+        if (final) resolve(r.lines.length ? r : null);
       },
       (r) => resolve(r && r.bestmove ? r : null),
     );

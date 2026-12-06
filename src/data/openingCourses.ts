@@ -1,4 +1,8 @@
-// Opening courses. Lines are written as SAN moves with {comments} after the move they describe.
+// Opening courses. Lines are written as SAN moves with {comments} after the move they belong to:
+// - the trained side's move: one short sentence, shown BEFORE the move is played ("why this move")
+// - the opponent's move: shown when the opponent has played it
+// - last move: {why | closing words}; on an opponent's last move just {closing words}
+// A move that is shared by several lines needs its sentence only once (see promptFor).
 // Validated with `npm run check-content`.
 
 export type Side = 'w' | 'b';
@@ -39,17 +43,17 @@ export const COURSES: Course[] = [
       {
         id: 'keskusta',
         name: 'Keskustan valtaus',
-        pgn: 'e4 {Sotilas keskustaan: avaa linjat kuningattarelle ja lähetille ja valtaa ruudut d5 ja f5.} e5 {Musta vastaa samalla mitalla.} Nf3 {Kehittää nappulan ja hyökkää heti e5-sotilaaseen.} Nc6 {Paras tapa suojata: kehittää samalla nappulan.} d4 {Valkea avaa keskustan, kun kehitys on käynnissä.} exd4 Nxd4 {Valkealla on tilaa ja vapaa peli. Tämä on skotlantilainen peli.}',
+        pgn: 'e4 {Sotilas keskustaan. Se avaa tien lähetille ja kuningattarelle.} e5 {Musta vastaa samalla mitalla.} Nf3 {Ratsu peliin, ja samalla uhkaat e5-sotilasta.} Nc6 {Musta suojaa sotilaan.} d4 {Avaa keskusta, kun ratsu jo tukee sitä.} exd4 Nxd4 {Lyö takaisin: ratsu seisoo keskellä lautaa. | Sinulla on tilaa ja vapaa peli. Tämä on skotlantilainen peli.}',
       },
       {
         id: 'kehitys',
         name: 'Kehitys ja linnoitus',
-        pgn: 'e4 e5 Nf3 Nc6 Bc4 {Lähetti aktiiviselle diagonaalille, kohti mustan heikointa ruutua f7.} Bc5 {Musta tekee saman.} O-O {Linnoitus: kuningas turvaan ja torni kohti keskustaa.} Nf6 d3 {Rauhallinen siirto, joka suojaa e4:n ja avaa c1-lähetin linjan.} d6 c3 {Valmistelee d4-iskua ja antaa lähetille paluuruudun c2:ssa.} O-O {Molemmat ovat kehittyneet ja linnoittaneet – terve avausasema.}',
+        pgn: 'e4 e5 Nf3 Nc6 Bc4 {Lähetti kohti f7:ää, mustan heikointa ruutua.} Bc5 {Musta tekee saman.} O-O {Linnoita: kuningas turvaan ja torni mukaan peliin.} Nf6 d3 {Suojaa e4 ja avaa tie toiselle lähetille.} d6 c3 {Tue tulevaa d4-iskua.} O-O {Molemmat ovat kehittyneet ja linnoittaneet. Terve avausasema!}',
       },
       {
         id: 'kuningatar',
         name: 'Kuningatar liian aikaisin',
-        pgn: 'e4 d5 exd5 Qxd5 {Musta lyö takaisin kuningattarella, mutta se on nyt avoimessa keskustassa.} Nc3 {Valkea kehittää nappulan ja hyökkää samalla kuningattareen – tempovoitto!} Qa5 {Kuningattaren on väistettävä. Valkea on yhden kehityssiirron edellä.} d4 Nf6 Nf3 {Valkealla on enemmän nappuloita pelissä. Kuningattaren varhainen peliintulo maksaa aikaa.}',
+        pgn: 'e4 d5 {Musta haastaa e4-sotilaan.} exd5 {Lyö, niin kuningatar joutuu esiin.} Qxd5 {Kuningatar on nyt keskellä lautaa.} Nc3 {Kehitä ratsu ja uhkaa samalla kuningatarta!} Qa5 {Sen oli pakko väistää. Voitit siirron.} d4 {Ota keskusta sillä välin.} Nf6 Nf3 {Toinenkin ratsu peliin. | Sinulla on enemmän nappuloita pelissä. Liian aikainen kuningatar maksaa aikaa.}',
       },
     ],
   },
@@ -69,22 +73,22 @@ export const COURSES: Course[] = [
       {
         id: 'pianissimo',
         name: 'Giuoco Pianissimo',
-        pgn: 'e4 e5 Nf3 Nc6 Bc4 Bc5 c3 {Valmistelee d4:ää ja avaa kuningattarelle b3-ruudun.} Nf6 d3 {Rauhallinen ja vankka: suojaa e4:n.} d6 O-O a6 {Musta varaa lähetilleen paluuruudun a7.} a4 {Vie tilaa kuningatarsivustalla.} Ba7 Re1 {Torni tukee e-linjaa ja valmistelee Nbd2–f1-reittiä.} O-O h3 {Estää ...Bg4-kiinnityksen.} h6 Nbd2 Re8 Nf1 {Ratsu matkalla g3:een, josta se tähtää f5-ruutuun.} Be6 Bxe6 Rxe6 Ng3 {Tyypillinen asema: valkealla on pieni mutta pitkäkestoinen etu.}',
+        pgn: 'e4 e5 Nf3 Nc6 Bc4 Bc5 c3 {Valmistele d4. Kuningatar saa samalla b3-ruudun.} Nf6 d3 {Suojaa e4 rauhassa. Kiirettä ei ole.} d6 O-O {Kuningas turvaan ennen kuin peli avautuu.} a6 {Musta varaa lähetilleen ruudun a7.} a4 {Ota tilaa ja hidasta ...b5:tä.} Ba7 Re1 {Torni tukemaan e4:ää. Samalla f1 vapautuu ratsulle.} O-O h3 {Estä lähetin kiinnitys g4:stä.} h6 Nbd2 {Ratsu lähtee matkalle: d2–f1–g3.} Re8 Nf1 {Jatka matkaa kohti g3:a.} Be6 Bxe6 {Vaihda lähetit.} Rxe6 Ng3 {Ratsu on perillä ja tähtää f5-ruutuun. | Sinulla on pieni mutta pitkäkestoinen etu.}',
       },
       {
         id: 'piano-d4',
         name: 'Giuoco Piano: c3 ja d4',
-        pgn: 'e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d4 {Valkea iskee keskustaan heti.} exd4 cxd4 {Valkealla on ihanteellinen sotilaskeskusta e4–d4.} Bb4+ {Musta vastaa shakilla.} Bd2 Bxd2+ Nbxd2 d5 {Tärkeä vastaisku: musta hajottaa valkean keskustan.} exd5 Nxd5 Qb3 {Painostaa d5-ratsua ja b7-sotilasta.} Nce7 O-O O-O Rfe1 c6 {Valkealla on aktiivisemmat nappulat; d4 on eristetty mutta antaa tilaa.}',
+        pgn: 'e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d4 {Iske keskustaan heti!} exd4 cxd4 {Lyö takaisin: kaksi sotilasta hallitsee keskustaa.} Bb4+ {Shakki!} Bd2 {Torju shakki ja kehitä lähetti.} Bxd2+ Nbxd2 {Lyö ratsulla, niin sekin tulee peliin.} d5 {Musta iskee keskustaasi vastaan.} exd5 {Lyö, ennen kuin musta lyö e4:n.} Nxd5 Qb3 {Paina d5-ratsua ja b7-sotilasta yhtä aikaa.} Nce7 O-O {Nyt kuningas turvaan.} O-O Rfe1 {Torni avoimelle e-linjalle.} c6 {Nappulasi ovat aktiivisemmat. d4-sotilas on yksin, mutta antaa tilaa.}',
       },
       {
         id: 'kahden-ratsun',
         name: 'Kahden ratsun puolustus: 4.Ng5',
-        pgn: 'e4 e5 Nf3 Nc6 Bc4 Nf6 {Kahden ratsun puolustus – terävä valinta mustalle.} Ng5 {Hyökkää f7:ään kahdella nappulalla.} d5 {Ainoa hyvä puolustus: suljetaan lähetin linja.} exd5 Na5 {Oikea siirto! (4...Nxd5? johtaa paistettuun maksaan.) Musta hyökkää lähettiin ja uhraa sotilaan kehityksen vuoksi.} Bb5+ c6 dxc6 bxc6 Be2 {Valkea on sotilaan plussalla, mutta mustalla on kehitysetu.} h6 Nf3 e4 Ne5 Bd6 {Mustalla on kompensaatiota, mutta valkea pitää lisäsotilaan.}',
+        pgn: 'e4 e5 Nf3 Nc6 Bc4 Nf6 {Kahden ratsun puolustus, terävä valinta.} Ng5 {Hyökkää f7:ään kahdella nappulalla.} d5 {Musta sulkee lähetin linjan.} exd5 {Lyö sotilas ja pidä paine.} Na5 {Oikea vastaus: musta uhkaa lähettiäsi.} Bb5+ {Väistä shakilla.} c6 dxc6 {Lyö sotilas.} bxc6 Be2 {Lähetti turvaan.} h6 Nf3 {Ratsu takaisin.} e4 {Musta jahtaa ratsua.} Ne5 {Hyppää eteenpäin keskustaan.} Bd6 {Sinulla on lisäsotilas, mustalla nopeampi kehitys.}',
       },
       {
         id: 'paistettu-maksa',
         name: 'Paistettu maksa (Fried Liver)',
-        pgn: 'e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nxd5 {Luonnollinen mutta virheellinen lyönti.} Nxf7 {Paistetun maksan hyökkäys: ratsu uhrataan f7:ään!} Kxf7 Qf3+ {Kuningas pakotetaan keskelle lautaa.} Ke6 {Kuningas joutuu suojaamaan d5-ratsua.} Nc3 {Valkea lisää painetta kiinnitettyyn d5-ratsuun. Mustan kuningas on vaarassa – käytännön peleissä tämä on valkealle erittäin vaarallinen hyökkäys.}',
+        pgn: 'e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nxd5 {Luonnollinen lyönti, mutta virhe!} Nxf7 {Uhraa ratsu! Kuningas joutuu esiin.} Kxf7 Qf3+ {Shakki, ja samalla uhkaat d5-ratsua.} Ke6 {Kuningas jää suojaamaan ratsua.} Nc3 {Lisää painetta kiinnitettyyn d5-ratsuun. | Mustan kuningas on keskellä lautaa. Tätä on todella vaikea puolustaa.}',
       },
     ],
   },
@@ -104,17 +108,17 @@ export const COURSES: Course[] = [
       {
         id: 'suljettu',
         name: 'Suljettu pääjatko (Tšigorin)',
-        pgn: 'e4 e5 Nf3 Nc6 Bb5 {Painostaa e5:n puolustajaa.} a6 {Morphyn puolustus: kysytään lähetiltä.} Ba4 Nf6 O-O {Valkea linnoittaa – e4 on epäsuorasti suojattu.} Be7 Re1 {Suojaa e4:n ja valmistautuu keskustaan.} b5 Bb3 d6 c3 {Valmistelee d4:ää ja turvaa lähetin.} O-O h3 {Estää ...Bg4:n ennen d4:ää.} Na5 {Musta ajaa lähetin pois aktiiviselta diagonaalilta.} Bc2 c5 d4 Qc7 Nbd2 cxd4 cxd4 {Klassinen espanjalainen asema: valkealla on tilaa ja suunnitelmana Nf1–g3 tai d5.}',
+        pgn: 'e4 e5 Nf3 Nc6 Bb5 {Paina ratsua, joka suojaa e5-sotilasta.} a6 {Musta kysyy: lyötkö vai väistätkö?} Ba4 {Väistä ja pidä paine ratsuun.} Nf6 O-O {Linnoita. Jos musta lyö e4:n, saat sotilaan takaisin.} Be7 Re1 {Suojaa e4 tornilla.} b5 Bb3 {Lähetti uudelle linjalle, kohti f7:ää.} d6 c3 {Valmistele d4 ja anna lähetille ruutu c2.} O-O h3 {Estä ...Bg4 ennen kuin pelaat d4.} Na5 {Musta ajaa lähettiä pois.} Bc2 {Säästä lähetti, se on tärkeä hyökkääjä.} c5 d4 {Nyt keskustaan!} Qc7 Nbd2 {Viimeinen ratsu peliin, kohti f1:tä ja g3:a.} cxd4 cxd4 {Lyö takaisin ja pidä keskusta. | Klassinen espanjalainen: sinulla on tilaa. Jatka Nf1–g3 tai d5.}',
       },
       {
         id: 'berliini',
         name: 'Berliinin puolustus',
-        pgn: 'e4 e5 Nf3 Nc6 Bb5 Nf6 {Berliinin puolustus – erittäin vankka.} O-O Nxe4 {Musta ottaa sotilaan, mutta valkea saa sen takaisin.} d4 Nd6 Bxc6 dxc6 dxe5 Nf5 Qxd8+ Kxd8 {Berliinin loppupeli: musta ei voi enää linnoittaa, mutta sillä on lähettipari.} Nc3 Ke8 h3 {Valkea rakentaa kuningassivustan enemmistöä. Suunnitelma: g4, Rd1 ja kuninkaan aktivointi.}',
+        pgn: 'e4 e5 Nf3 Nc6 Bb5 Nf6 {Berliinin puolustus, todella vankka.} O-O {Linnoita, vaikka e4 jää hetkeksi ilman suojaa.} Nxe4 d4 {Avaa keskusta, kun mustan kuningas on vielä siellä.} Nd6 {Musta uhkaa lähettiäsi.} Bxc6 {Vaihda lähetti, ennen kuin se lyödään.} dxc6 dxe5 {Ota sotilas takaisin ja uhkaa ratsua.} Nf5 Qxd8+ {Vaihda kuningattaret: musta ei voi enää linnoittaa.} Kxd8 {Mustalla on vastineeksi lähettipari.} Nc3 {Kehitä ratsu.} Ke8 h3 {Valmistele g4. | Kuningassivustalla sinulla on neljä sotilasta kolmea vastaan. Jatka g4 ja Rd1.}',
       },
       {
         id: 'vaihto',
         name: 'Vaihtomuunnelma',
-        pgn: 'e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 {Vaihtomuunnelma: valkea luopuu lähettiparista.} dxc6 O-O {e5 ei ole vielä uhattuna, mutta d4 tulee seuraavaksi.} f6 {Vankin tapa suojata e5.} d4 exd4 Nxd4 c5 Nb3 Qxd1 Rxd1 {Loppupelissä valkean kuningassivustan enemmistö (4 vs 3) voi luoda vapaasotilaan, kun taas mustan kaksoissotilaat estävät saman.}',
+        pgn: 'e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 {Lyö ratsu ja riko mustan sotilasrakenne.} dxc6 O-O {Linnoita. d4 tulee seuraavaksi.} f6 {Musta suojaa e5:n.} d4 {Avaa keskusta.} exd4 Nxd4 {Lyö takaisin: ratsu keskustaan.} c5 Nb3 {Väistä ja katso c5-sotilasta.} Qxd1 Rxd1 {Lyö tornilla, niin saat avoimen d-linjan. | Loppupeli sopii sinulle: kuningassivustalla on neljä sotilasta kolmea vastaan.}',
       },
     ],
   },
@@ -134,17 +138,17 @@ export const COURSES: Course[] = [
       {
         id: 'vs-d5',
         name: 'Pääasetelma ...d5-vastaan',
-        pgn: 'd4 d5 Bf4 {Lähetti ulos ennen e3:a.} Nf6 e3 e6 Nf3 c5 c3 {Vankistaa d4:n.} Nc6 Nbd2 Bd6 {Musta tarjoaa lähettivaihtoa.} Bg3 {Valkea säilyttää lähettinsä. Jos musta lyö g3:een, h-linja avautuu valkean tornille.} O-O Bd3 b6 Ne5 {Ratsu vahvaan keskustaruutuun.} Bb7 f4 {Stonewall-tyylinen rakenne – valkea valmistelee hyökkäystä kuningassivustalla.}',
+        pgn: 'd4 {Sotilas keskustaan. Kuningatar suojaa sitä valmiiksi.} d5 Bf4 {Lähetti ulos heti, ennen kuin e3 sulkee sen tien.} Nf6 e3 {Tue d4 ja avaa tie toiselle lähetille.} e6 Nf3 {Ratsu luonnolliselle paikalleen.} c5 {Musta haastaa d4-sotilaan.} c3 {Tue d4. Tämä kolmio on Lontoon perusta.} Nc6 Nbd2 {Toinenkin ratsu peliin. Se tukee e4:ää.} Bd6 {Musta tarjoaa lähettien vaihtoa.} Bg3 {Väistä. Jos musta lyö, h-linja avautuu tornillesi.} O-O Bd3 {Lähetti tähtää kohti h7:ää ja kuningasta.} b6 Ne5 {Ratsu keskelle lautaa.} Bb7 f4 {Lukitse ratsu paikalleen. | Hyökkäysasema on valmis. Jatka esimerkiksi Qf3.}',
       },
       {
         id: 'vs-kid',
         name: 'Kuninkaan-intialaista asetelmaa vastaan',
-        pgn: 'd4 Nf6 Bf4 g6 e3 Bg7 Nf3 O-O Be2 {Vaatimaton mutta tukeva paikka lähetille.} d6 h3 {Antaa lähetille paluuruudun h2 ...Nh5-hyppyä vastaan.} c5 c3 b6 O-O Bb7 {Rauhallinen asema: valkea jatkaa a4:llä tai Nbd2:lla ja vankalla pelillä.}',
+        pgn: 'd4 Nf6 Bf4 {Sama siirto kuin aina: lähetti ulos ensin.} g6 e3 {Tue d4 ja avaa tie toiselle lähetille.} Bg7 Nf3 {Ratsu peliin. Se valvoo e5-ruutua.} O-O Be2 {Tukeva paikka lähetille, ja linnoitus on valmis.} d6 h3 {Tee lähetille pakoruutu h2. Musta voi pelata ...Nh5.} c5 c3 {Tue d4:ää tutulla kolmiolla.} b6 O-O {Kuningas turvaan.} Bb7 {Vankka asema. Jatka Nbd2 tai a4.}',
       },
       {
         id: 'vs-qb6',
         name: 'Varhainen ...c5 ja ...Qb6',
-        pgn: 'd4 d5 Bf4 c5 {Musta iskee heti keskustaan.} e3 Nc6 c3 Qb6 {Hyökkää b2-sotilaaseen.} Qb3 {Paras vastaus: tarjotaan kuningatarvaihtoa.} c4 {Musta torjuu vaihdon ja vie tilaa.} Qc2 Bf5 {Hyökkää kuningattareen.} Qc1 {Kuningatar suojaa b2:n. Valkea jatkaa Nd2:lla, Nf3:lla ja Be2:lla, ja myöhemmin e4 avaa keskustan.}',
+        pgn: 'd4 d5 Bf4 c5 {Musta iskee heti keskustaan.} e3 {Tue d4 rauhassa.} Nc6 c3 {Vielä yksi tuki d4:lle.} Qb6 {Musta uhkaa b2-sotilasta.} Qb3 {Suojaa b2 ja tarjoa kuningattarien vaihtoa.} c4 {Musta ei vaihda vaan ottaa tilaa.} Qc2 {Väistä, mutta pidä b2 suojattuna.} Nf6 Nd2 {Ratsu peliin. Se valmistelee e4:ää.} g6 h3 {Tee f4-lähetille pakoruutu h2.} Bf5 {Musta uhkaa kuningatarta.} Qc1 {Väistä niin, että b2 pysyy suojassa.} Bg7 Ngf3 {Toinenkin ratsu peliin.} O-O Be2 {Valmistele linnoitus. | Vankka asema. Linnoita ja avaa keskusta myöhemmin e4:llä.}',
       },
     ],
   },
@@ -164,17 +168,17 @@ export const COURSES: Course[] = [
       {
         id: 'qgd-tartakower',
         name: 'Hylätty gambiitti: Tartakower',
-        pgn: 'd4 d5 c4 e6 {Hylätty kuningattaren gambiitti.} Nc3 Nf6 Bg5 {Kiinnittää ratsun, joka suojaa d5:tä.} Be7 e3 O-O Nf3 h6 Bh4 b6 {Tartakowerin puolustus: lähetti b7:ään.} cxd5 Nxd5 Bxe7 Qxe7 Nxd5 exd5 Rc1 {Painostaa c-linjaa ja c7-ruutua.} Be6 {Valkea pelaa usein Qa4 tai Be2 ja painostaa mustan "roikkuvia sotilaita".}',
+        pgn: 'd4 d5 c4 {Haasta d5. Jos musta lyö, saat sotilaan takaisin.} e6 {Musta tukee keskustaa: hylätty gambiitti.} Nc3 {Lisää painetta d5:een.} Nf6 Bg5 {Kiinnitä ratsu, joka suojaa d5:tä.} Be7 e3 {Tue d4 ja avaa tie toiselle lähetille.} O-O Nf3 {Toinenkin ratsu peliin.} h6 Bh4 {Väistä ja säilytä paine ratsuun.} b6 {Musta aikoo lähetin b7:ään.} cxd5 {Vaihda nyt, ennen kuin lähetti ehtii b7:ään.} Nxd5 Bxe7 {Vaihda lähetit.} Qxe7 Nxd5 {Vaihda ratsut: musta joutuu lyömään sotilaalla.} exd5 Rc1 {Torni c-linjalle kohti c7-sotilasta.} Be6 {Paina c7:ää. Jatka Qa4 tai Be2.}',
       },
       {
         id: 'qga',
         name: 'Vastaanotettu gambiitti',
-        pgn: 'd4 d5 c4 dxc4 {Musta ottaa sotilaan.} Nf3 {Estää ...e5:n ja kehittää.} Nf6 e3 {Avaa lähetille tien c4:ään.} e6 Bxc4 {Sotilas palautettu.} c5 O-O a6 dxc5 {Kuningatarvaihto johtaa tasaiseen, mutta valkealle hieman miellyttävämpään asemaan.} Qxd1 Rxd1 Bxc5 {Valkea jatkaa Kf1:llä tai Be2:lla ja tornien aktivoinnilla.}',
+        pgn: 'd4 d5 c4 dxc4 {Musta ottaa sotilaan.} Nf3 {Kehitä ensin ja estä ...e5. Sotilas ei karkaa.} Nf6 e3 {Avaa lähetille tie c4-sotilaaseen.} e6 Bxc4 {Ota sotilas takaisin.} c5 O-O {Kuningas turvaan.} a6 dxc5 {Avaa d-linja. Kuningattaret saavat vaihtua.} Qxd1 Rxd1 {Lyö tornilla avoimelle linjalle.} Bxc5 {Tasainen mutta mukava asema: tornisi on jo pelissä.}',
       },
       {
         id: 'slaavi',
         name: 'Slaavilainen pääjatko',
-        pgn: 'd4 d5 c4 c6 {Slaavilainen puolustus.} Nf3 Nf6 Nc3 dxc4 a4 {Estää ...b5:n, jolla musta pitäisi sotilaan.} Bf5 e3 e6 Bxc4 Bb4 O-O O-O Qe2 {Valmistelee e4:ää.} Nbd7 e4 Bg6 Bd3 {Valkealla on keskusta, mustalla vankka asema.}',
+        pgn: 'd4 d5 c4 c6 {Slaavilainen: c-sotilas tukee keskustaa.} Nf3 {Ratsu peliin. Se valvoo e5-ruutua.} Nf6 Nc3 {Toinenkin ratsu painamaan keskustaa.} dxc4 a4 {Estä ...b5, jolla musta pitäisi sotilaan.} Bf5 e3 {Avaa lähetille tie c4:ään.} e6 Bxc4 {Ota sotilas takaisin.} Bb4 O-O {Linnoita, niin ratsun kiinnitys päättyy.} O-O Qe2 {Valmistele e4.} Nbd7 e4 {Nyt koko keskusta!} Bg6 Bd3 {Suojaa e4. | Sinulla on keskusta, mustalla vankka asema.}',
       },
     ],
   },
@@ -194,32 +198,32 @@ export const COURSES: Course[] = [
       {
         id: 'najdorf-englanti',
         name: 'Najdorf: Englantilainen hyökkäys',
-        pgn: 'e4 c5 Nf3 d6 d4 cxd4 {Musta saa keskussotilaan enemmistön.} Nxd4 Nf6 Nc3 a6 {Najdorf: joustava ja terävä.} Be3 e5 {Häätää ratsun keskustasta. d5-ruutu heikkenee, mutta musta saa tilaa.} Nb3 Be6 {Lähetti valvoo d5-ruutua.} f3 Be7 Qd2 O-O O-O-O {Vastakkaiset linnoitukset: molemmat hyökkäävät!} Nbd7 g4 b5 {Kilpajuoksu: kumpi hyökkäys ehtii ensin?}',
+        pgn: 'e4 c5 {Taistele d4-ruudusta sivusta käsin.} Nf3 d6 {Valvo e5:tä ja avaa tie lähetille.} d4 cxd4 {Vaihda sivusotilas keskussotilaaseen.} Nxd4 Nf6 {Kehitä ratsu ja uhkaa e4-sotilasta.} Nc3 a6 {Najdorf! Pidä valkea poissa b5-ruudusta.} Be3 e5 {Häädä ratsu keskustasta.} Nb3 Be6 {Lähetti vartioimaan d5-ruutua.} f3 Be7 {Kehitä lähetti ja valmistele linnoitus.} Qd2 O-O {Kuningas turvaan.} O-O-O {Linnoitukset eri puolilla: molemmat hyökkäävät!} Nbd7 {Viimeinen ratsu peliin.} g4 b5 {Hyökkää kohti kuningasta! | Kilpajuoksu: kumman hyökkäys ehtii ensin?}',
       },
       {
         id: 'najdorf-bg5',
         name: 'Najdorf: 6.Bg5',
-        pgn: 'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6 Bg5 {Kiinnittää ratsun ja valmistelee f4:ää.} e6 f4 Be7 Qf3 Qc7 {Kuningatar c-linjalle.} O-O-O Nbd7 {Musta on joustava: ...b5 ja ...Bb7 seuraavat.}',
+        pgn: 'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6 Bg5 {Valkea painaa ratsuasi.} e6 {Avaa tie lähetille, niin se pääsee e7:ään.} f4 Be7 {Vapauta ratsu kiinnityksestä.} Qf3 Qc7 {Kuningatar c-linjalle. Se vartioi myös e5:tä.} O-O-O Nbd7 {Tue f6-ratsua. | Joustava asema. Jatka ...b5 ja ...Bb7.}',
       },
       {
         id: 'lohikaarme',
         name: 'Lohikäärme: Jugoslavialainen hyökkäys',
-        pgn: 'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 g6 {Lohikäärme: lähetti pitkälle diagonaalille.} Be3 Bg7 f3 O-O Qd2 Nc6 Bc4 {Valkea tähtää g8-ruutuun ja valmistelee O-O-O ja h4–h5.} Bd7 O-O-O Rc8 Bb3 Ne5 {Ratsu kohti c4:ää. Mustan vastapeli c-linjalla on nopeaa.}',
+        pgn: 'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 g6 {Lohikäärme! Tee lähetille paikka g7:ään.} Be3 Bg7 {Lähetti pitkälle linjalle.} f3 O-O {Kuningas turvaan lähetin taakse.} Qd2 Nc6 {Paina d4-ratsua.} Bc4 {Lähetti tähtää kohti kuningastasi.} Bd7 {Tee tilaa tornille c8:aan.} O-O-O Rc8 {Torni c-linjalle, kuningasta vastapäätä.} Bb3 Ne5 {Ratsu kohti c4:ää. | Hyökkäät c-linjalla, valkea h-linjalla. Nopeus ratkaisee!}',
       },
       {
         id: 'alapin',
         name: 'Alapin: 2.c3',
-        pgn: 'e4 c5 c3 {Alapin: valkea haluaa d4:n ja täyden keskustan.} Nf6 {Hyökkää heti e4:ään.} e5 Nd5 d4 cxd4 Nf3 Nc6 cxd4 d6 {Musta iskee valkean e5-sotilasta vastaan.} Bc4 Nb6 Bb5 dxe5 Nxe5 Bd7 {Musta on vapauttanut asemansa ja kehittyy mukavasti.}',
+        pgn: 'e4 c5 c3 {Valkea haluaa d4:n ja koko keskustan.} Nf6 {Uhkaa e4:ää. Valkea ei voi suojata sitä Nc3:lla.} e5 Nd5 {Ratsu turvaan keskelle lautaa.} d4 cxd4 {Vaihda sotilas.} Nf3 Nc6 {Kehitä ratsu ja paina keskustaa.} cxd4 d6 {Haasta e5-sotilas.} Bc4 Nb6 {Väistä ja uhkaa lähettiä.} Bb5 dxe5 {Riko valkean keskusta.} Nxe5 Bd7 {Vapauta c6-ratsu kiinnityksestä. | Valkean keskusta on purettu, ja kehityt helposti.}',
       },
       {
         id: 'moskova',
         name: 'Moskovan muunnelma: 3.Bb5+',
-        pgn: 'e4 c5 Nf3 d6 Bb5+ {Valkea välttää pitkän teorian.} Bd7 Bxd7+ Qxd7 O-O Nc6 c3 Nf6 Re1 e6 d4 cxd4 cxd4 d5 {Musta iskee keskustaan.} e5 Ne4 {Ratsu aktiivisessa ruudussa. Tasainen asema.}',
+        pgn: 'e4 c5 Nf3 d6 Bb5+ {Shakki! Valkea välttää pitkän teorian.} Bd7 {Torju shakki ja tarjoa vaihtoa.} Bxd7+ Qxd7 {Lyö kuningattarella, niin ratsu pääsee c6:een.} O-O Nc6 {Ratsu valvomaan d4:ää.} c3 Nf6 {Uhkaa e4:ää.} Re1 e6 {Avaa tie lähetille ja valmistele ...d5.} d4 cxd4 {Vaihda keskustassa.} cxd4 d5 {Iske keskustaan!} e5 Ne4 {Hyppää eteenpäin vahvaan ruutuun. | Tasainen asema, ja ratsusi seisoo hyvin.}',
       },
       {
         id: 'suljettu',
         name: 'Suljettu sisilialainen',
-        pgn: 'e4 c5 Nc3 {Suljettu sisilialainen.} Nc6 g3 g6 Bg2 Bg7 d3 d6 f4 {Valkea valmistelee kuningassivustan hyökkäystä.} e6 Nf3 Nge7 {Ratsu e7:ään, jotta f-sotilas voi tarvittaessa liikkua.} O-O O-O {Musta pelaa kuningatarsivustalla ...Rb8 ja ...b5.}',
+        pgn: 'e4 c5 Nc3 {Suljettu sisilialainen: valkea ei kiirehdi.} Nc6 {Ota ote d4-ruudusta.} g3 g6 {Tee lähetille paikka g7:ään.} Bg2 Bg7 {Lähetti pitkälle linjalle. Sekin valvoo d4:ää.} d3 d6 {Avaa tie toiselle lähetille.} f4 {Valkea valmistelee hyökkäystä.} e6 {Hidasta f5-etenemistä.} Nf3 Nge7 {Ratsu e7:ään, niin f-sotilas pääsee liikkumaan.} O-O O-O {Kuningas turvaan. | Etene kuningatarsivustalla: ...Rb8 ja ...b5.}',
       },
     ],
   },
@@ -239,27 +243,27 @@ export const COURSES: Course[] = [
       {
         id: 'klassinen',
         name: 'Klassinen: 4...Bf5',
-        pgn: 'e4 c6 d4 d5 {Musta haastaa keskustan.} Nc3 dxe4 Nxe4 Bf5 {Lähetti ulos ennen ...e6:ta – Caro-Kannin ydinidea.} Ng3 Bg6 h4 {Valkea ajaa lähettiä.} h6 Nf3 Nd7 h5 Bh7 Bd3 Bxd3 Qxd3 e6 Bd2 Ngf6 O-O-O Be7 {Vankka asema: musta linnoittaa ja pelaa ...c5 tai ...Qc7.}',
+        pgn: 'e4 c6 {Valmistele ...d5: c-sotilas tukee sitä.} d4 d5 {Haasta keskusta heti.} Nc3 dxe4 {Vaihda sotilaat.} Nxe4 Bf5 {Lähetti ulos ja ratsun kimppuun. Tämä on Caro-Kannin idea!} Ng3 Bg6 {Väistä ja pidä hyvä linja.} h4 {Valkea uhkaa vangita lähetin h5:llä.} h6 {Tee lähetille pakoruutu h7.} Nf3 Nd7 {Estä ratsun hyppy e5:een.} h5 Bh7 {Lähetti on turvassa.} Bd3 Bxd3 {Vaihda lähetit.} Qxd3 e6 {Avaa tie toiselle lähetille.} Bd2 Ngf6 {Toinenkin ratsu peliin.} O-O-O Be7 {Valmistele linnoitus. | Vankka asema: linnoita ja pelaa ...c5.}',
       },
       {
         id: 'edistys',
         name: 'Edistysmuunnelma',
-        pgn: 'e4 c6 d4 d5 e5 {Edistysmuunnelma: valkea vie tilaa.} Bf5 {Lähetti ulos ennen ...e6:ta.} Nf3 e6 Be2 c5 {Isku sotilasketjun tyveen!} Be3 cxd4 Nxd4 Ne7 {Ratsu kohti c6:ta tai g6:ta.} O-O Nbc6 {Musta painostaa e5:tä ja d4-ratsua.}',
+        pgn: 'e4 c6 d4 d5 e5 {Valkea ottaa tilaa.} Bf5 {Lähetti ulos ennen kuin ...e6 sulkee tien.} Nf3 e6 {Tue d5. Lähetti on jo ulkona.} Be2 c5 {Iske sotilasketjun tyveen!} Be3 cxd4 {Vaihda ja avaa c-linja.} Nxd4 Ne7 {Ratsu peliin, kohti c6:ta tai g6:ta.} O-O Nbc6 {Paina d4-ratsua ja e5-sotilasta. | Hyvä vastapeli valkean keskustaa vastaan.}',
       },
       {
         id: 'edistys-g4',
         name: 'Edistys: terävä 4.Nc3 ja g4',
-        pgn: 'e4 c6 d4 d5 e5 Bf5 Nc3 e6 g4 {Valkea jahtaa lähettiä.} Bg6 Nge2 c5 {Musta iskee keskustaan ennen kuin valkea ehtii hyökätä.} h4 h6 Be3 Nc6 {Terävä asema, jossa mustalla on hyvä vastapeli d4:ää vastaan.}',
+        pgn: 'e4 c6 d4 d5 e5 Bf5 Nc3 e6 {Tue d5. Lähetti on jo ulkona.} g4 {Valkea jahtaa lähettiä.} Bg6 {Väistä rauhassa.} Nge2 c5 {Vastaa keskustassa, kun valkea hyökkää laidalla.} h4 {Valkea uhkaa h5:tä.} h6 {Tee lähetille pakoruutu h7.} Be3 Nc6 {Lisää painetta d4:ään. | Terävä asema, mutta vastapelisi d4:ää vastaan on hyvä.}',
       },
       {
         id: 'vaihto',
         name: 'Vaihtomuunnelma',
-        pgn: 'e4 c6 d4 d5 exd5 cxd5 {Symmetrinen sotilasrakenne.} Bd3 Nc6 c3 Nf6 Bf4 Bg4 {Lähetti aktiiviseksi ennen ...e6:ta.} Qb3 {Hyökkää b7:ään.} Qd7 {Suojaa b7:n.} Nd2 e6 Ngf3 Bd6 Bxd6 Qxd6 {Tasainen asema; musta pelaa usein vähemmistöhyökkäystä ...b5–b4.}',
+        pgn: 'e4 c6 d4 d5 exd5 cxd5 {Lyö takaisin kohti keskustaa.} Bd3 Nc6 {Kehitä ratsu ja paina d4:ää.} c3 Nf6 {Toinenkin ratsu peliin.} Bf4 Bg4 {Lähetti ulos ennen ...e6:ta.} Qb3 {Valkea uhkaa b7-sotilasta.} Qd7 {Suojaa b7.} Nd2 e6 {Tue d5 ja avaa tie lähetille.} Ngf3 Bd6 {Tarjoa lähettien vaihtoa.} Bxd6 Qxd6 {Lyö takaisin. | Tasainen asema. Suunnitelmasi on ...b5–b4.}',
       },
       {
         id: 'panov',
         name: 'Panovin hyökkäys',
-        pgn: 'e4 c6 d4 d5 exd5 cxd5 c4 {Panov: valkea saa eristetyn d-sotilaan aseman.} Nf6 Nc3 e6 Nf3 Be7 cxd5 Nxd5 Bd3 Nc6 O-O O-O {Musta blokkaa eristetyn sotilaan d5:ssä ja vaihtaa nappuloita.}',
+        pgn: 'e4 c6 d4 d5 exd5 cxd5 c4 {Panovin hyökkäys: valkea painaa d5:tä.} Nf6 {Suojaa d5 ratsulla.} Nc3 e6 {Lisää tukea d5:lle.} Nf3 Be7 {Valmistele linnoitus.} cxd5 Nxd5 {Lyö ratsulla: se seisoo d5:ssä vahvasti.} Bd3 Nc6 {Paina yksinäistä d4-sotilasta.} O-O O-O {Kuningas turvaan. | Pidä ratsu d5:ssä ja vaihda nappuloita. d4-sotilas jää heikoksi.}',
       },
     ],
   },
@@ -279,22 +283,22 @@ export const COURSES: Course[] = [
       {
         id: 'edistys',
         name: 'Edistysmuunnelma',
-        pgn: 'e4 e6 d4 d5 e5 {Valkea sulkee keskustan.} c5 {Isku ketjun tyveen!} c3 Nc6 Nf3 Qb6 {Kolme nappulaa painostaa d4:ää.} a3 {Valmistelee b4:ää.} c4 {Sulkee kuningatarsivustan ja estää b4:n tehon.} Nbd2 Na5 {Ratsu vahvaan b3-ruutuun, jota valkea ei voi enää suojata sotilaalla.}',
+        pgn: 'e4 e6 {Valmistele ...d5: e-sotilas tukee sitä.} d4 d5 {Haasta e4-sotilas.} e5 {Valkea sulkee keskustan.} c5 {Iske sotilasketjun tyveen!} c3 Nc6 {Lisää painetta d4:ään.} Nf3 Qb6 {Kolmas hyökkääjä d4:n kimppuun. Samalla uhkaat b2:ta.} a3 {Valkea aikoo b4:n.} c4 {Lukitse kuningatarsivusta.} Nbd2 Na5 {Ratsu kohti b3-ruutua. | Valkean sotilaat eivät enää pysty vartioimaan b3:a.}',
       },
       {
         id: 'winawer',
         name: 'Winawer: myrkytetty sotilas',
-        pgn: 'e4 e6 d4 d5 Nc3 Bb4 {Winawer: kiinnittää ratsun.} e5 c5 a3 Bxc3+ bxc3 {Valkealla on lähettipari, mutta rikkinäiset sotilaat.} Ne7 Qg4 {Hyökkää g7:ään.} Qc7 {Musta uhraa kuningassivustan sotilaat vastapelin vuoksi.} Qxg7 Rg8 Qxh7 cxd4 Ne2 Nbc6 f4 Bd7 {Erittäin terävä: mustalla on vahva vastapeli keskustassa ja c-linjalla.}',
+        pgn: 'e4 e6 d4 d5 Nc3 Bb4 {Kiinnitä ratsu, joka suojaa e4:ää.} e5 c5 {Iske d4:ään.} a3 Bxc3+ {Vaihda ja riko valkean sotilaat.} bxc3 Ne7 {Ratsu peliin. Se vartioi f5:tä ja g6:ta.} Qg4 {Valkea uhkaa g7-sotilasta.} Qc7 {Anna sotilaat! Saat vastapelin keskustassa.} Qxg7 Rg8 {Torni uhkaa kuningatarta.} Qxh7 cxd4 {Avaa keskusta.} Ne2 Nbc6 {Paina e5:tä ja tue d4:ää.} f4 Bd7 {Lähetti peliin, niin voit linnoittaa pitkälle. | Erittäin terävä: sinulla on vahva vastapeli keskustassa ja c-linjalla.}',
       },
       {
         id: 'vaihto',
         name: 'Vaihtomuunnelma',
-        pgn: 'e4 e6 d4 d5 exd5 exd5 {Symmetrinen rakenne – c8-lähetti on nyt vapaa!} Nf3 Nf6 Bd3 Bd6 O-O O-O Bg5 Bg4 {Tasainen asema. Musta voi pelata ...Nbd7 ja ...c6 tai aktiivisesti ...Nc6.}',
+        pgn: 'e4 e6 d4 d5 exd5 exd5 {Lyö takaisin: c8-lähetti on nyt vapaa!} Nf3 Nf6 {Kehitä ratsu.} Bd3 Bd6 {Lähetti hyvälle linjalle.} O-O O-O {Kuningas turvaan.} Bg5 {Valkea kiinnittää ratsusi.} Bg4 {Tee sama takaisin! | Tasainen asema. Jatka ...Nbd7 ja ...c6.}',
       },
       {
         id: 'tarrasch',
         name: 'Tarrasch: 3.Nd2 c5',
-        pgn: 'e4 e6 d4 d5 Nd2 {Tarrasch: ratsu ei ole kiinnitettävissä.} c5 {Musta iskee heti.} exd5 Qxd5 {Kuningatar keskustaan.} Ngf3 cxd4 Bc4 Qd6 O-O Nf6 Nb3 Nc6 Nbxd4 Nxd4 Nxd4 a6 {Mustalla on hieman passiivinen mutta vankka asema ja hyvät loppupelinäkymät.}',
+        pgn: 'e4 e6 d4 d5 Nd2 {Tässä ratsua ei voi kiinnittää.} c5 {Iske heti keskustaan.} exd5 Qxd5 {Lyö kuningattarella. Nc3 ei nyt uhkaa sitä.} Ngf3 cxd4 {Ota sotilas.} Bc4 Qd6 {Väistä lähettiä.} O-O Nf6 {Kehitä ratsu.} Nb3 Nc6 {Suojaa d4-sotilasta ja kehitä ratsu.} Nbxd4 Nxd4 {Vaihda ratsut.} Nxd4 a6 {Pidä valkea poissa b5:stä. | Vankka asema ja hyvät loppupelinäkymät.}',
       },
     ],
   },
@@ -314,17 +318,17 @@ export const COURSES: Course[] = [
       {
         id: 'qa5',
         name: 'Pääjatko 3...Qa5',
-        pgn: 'e4 d5 exd5 Qxd5 Nc3 Qa5 {Kuningatar turvallisempaan paikkaan, kiinnittää c3-ratsun.} d4 Nf6 Nf3 c6 {Antaa kuningattarelle paluuruudun ja suojaa b5:n.} Bc4 Bf5 {Lähetti aktiiviseksi.} Bd2 e6 Qe2 Bb4 {Musta kiinnittää ratsun ja kehittyy. Vankka asema.}',
+        pgn: 'e4 d5 {Haasta e4-sotilas heti.} exd5 Qxd5 {Lyö takaisin.} Nc3 Qa5 {Väistä a5:een. Siellä kuningatar on turvassa.} d4 Nf6 {Kehitä ratsu.} Nf3 c6 {Tee kuningattarelle paluutie ja vartioi b5:tä.} Bc4 Bf5 {Lähetti ulos ennen ...e6:ta.} Bd2 {Varo: ratsun siirto avaisi hyökkäyksen kuningattareesi.} e6 {Avaa tie toiselle lähetille.} Qe2 Bb4 {Paina c3-ratsua. | Vankka asema. Linnoita seuraavaksi.}',
       },
       {
         id: 'qd6',
         name: 'Moderni 3...Qd6',
-        pgn: 'e4 d5 exd5 Qxd5 Nc3 Qd6 {Kuningatar d6:ssa – suojassa Bd2-tempoilta.} d4 Nf6 Nf3 a6 {Estää Nb5:n ja Bb5:n.} g3 b5 {Musta vie tilaa kuningatarsivustalla.} Bg2 Bb7 O-O e6 {Lähetti pitkällä diagonaalilla tasapainottaa valkean g2-lähettiä.}',
+        pgn: 'e4 d5 exd5 Qxd5 Nc3 Qd6 {Väistä d6:een: keskellä, mutta turvassa.} d4 Nf6 {Kehitä ratsu.} Nf3 a6 {Pidä ratsu ja lähetti poissa b5:stä.} g3 b5 {Ota tilaa ja tee paikka lähetille.} Bg2 Bb7 {Lähetti vastakkain valkean lähetin kanssa.} O-O e6 {Avaa tie viimeiselle lähetille. | Lähettisi pitää valkean g2-lähetin kurissa.}',
       },
       {
         id: 'bg4',
         name: 'Terävä 3.Nf3 Bg4',
-        pgn: 'e4 d5 exd5 Qxd5 Nf3 Bg4 {Kiinnittää ratsun.} Be2 Nc6 d4 O-O-O {Musta linnoittaa pitkälle ja painostaa d4:ää – terävä ja aktiivinen tapa pelata.}',
+        pgn: 'e4 d5 exd5 Qxd5 Nf3 Bg4 {Kiinnitä ratsu.} Be2 Nc6 {Kehitä ratsu ja valmistele pitkä linnoitus.} d4 O-O-O {Linnoita pitkälle: torni painaa heti d-linjaa. | Terävä ja aktiivinen asema.}',
       },
     ],
   },
@@ -344,17 +348,17 @@ export const COURSES: Course[] = [
       {
         id: 'mar-del-plata',
         name: 'Klassinen: Mar del Plata',
-        pgn: 'd4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O Be2 e5 {Isku keskustaan.} O-O Nc6 d5 Ne7 {Keskusta on suljettu: valkea hyökkää kuningatarsivustalla, musta kuningassivustalla.} Ne1 Nd7 {Vapauttaa f-sotilaan.} Nd3 f5 Bd2 Nf6 f3 f4 {Musta valmistelee ...g5–g4-hyökkäystä. Klassinen kilpajuoksu!}',
+        pgn: 'd4 Nf6 {Kehitä ratsu ja estä e4.} c4 g6 {Tee lähetille paikka g7:ään.} Nc3 Bg7 {Lähetti pitkälle linjalle.} e4 d6 {Anna valkean rakentaa, mutta pidä e5 hallussa.} Nf3 O-O {Kuningas turvaan.} Be2 e5 {Nyt isku keskustaan!} O-O Nc6 {Lisää painetta d4:ään.} d5 Ne7 {Ratsu kuningassivustalle, jonne hyökkäät.} Ne1 {Valkea etenee pian kuningatarsivustalla.} Nd7 {Tee tilaa f-sotilaalle.} Nd3 f5 {Hyökkäys alkaa!} Bd2 Nf6 {Ratsu takaisin painamaan e4:ää.} f3 f4 {Lukitse ja valmistele ...g5–g4. | Klassinen kilpajuoksu: sinä hyökkäät kohti kuningasta.}',
       },
       {
         id: 'samisch',
         name: 'Sämisch',
-        pgn: 'd4 Nf6 c4 g6 Nc3 Bg7 e4 d6 f3 {Sämisch: vankka keskusta ja g4-ruudun valvonta.} O-O Be3 e5 d5 Nh5 {Ratsu valmistelee ...f5:tä.} Qd2 f5 O-O-O Nd7 {Terävä asema vastakkaisilla linnoituksilla.}',
+        pgn: 'd4 Nf6 c4 g6 Nc3 Bg7 e4 d6 f3 {Valkea tukee keskustaa ja vartioi g4:ää.} O-O {Kuningas turvaan.} Be3 e5 {Iske keskustaan.} d5 Nh5 {Tee tilaa f-sotilaalle.} Qd2 f5 {Haasta valkean keskusta.} O-O-O Nd7 {Toinenkin ratsu peliin. | Terävä asema: linnoitukset ovat eri puolilla.}',
       },
       {
         id: 'fianketto',
         name: 'Fiankettomuunnelma',
-        pgn: 'd4 Nf6 c4 g6 Nf3 Bg7 g3 O-O Bg2 d6 O-O Nbd7 Nc3 e5 e4 c6 h3 Qb6 {Kuningatar painostaa d4:ää ja b2:ta.}',
+        pgn: 'd4 Nf6 c4 g6 Nf3 Bg7 {Lähetti pitkälle linjalle.} g3 {Valkea tekee saman lähetilleen.} O-O {Kuningas turvaan.} Bg2 d6 {Valvo e5-ruutua.} O-O Nbd7 {Valmistele ...e5.} Nc3 e5 {Iske keskustaan.} e4 c6 {Vartioi d5:tä ja avaa tie kuningattarelle.} h3 Qb6 {Paina d4- ja b2-sotilaita. | Hyvä paine valkean keskustaa vastaan.}',
       },
     ],
   },
@@ -373,17 +377,17 @@ export const COURSES: Course[] = [
       {
         id: 'paajatko',
         name: 'Pääjatko 4...dxc4',
-        pgn: 'd4 d5 c4 c6 Nf3 Nf6 Nc3 dxc4 {Musta ottaa sotilaan.} a4 {Estää ...b5:n.} Bf5 {Lähetti ulos ennen ...e6:ta.} e3 e6 Bxc4 Bb4 {Kiinnittää ratsun ja hidastaa e4:ää.} O-O O-O Qe2 Nbd7 e4 Bg6 Bd3 {Valkealla on keskusta, mustalla vankka ja joustava asema.}',
+        pgn: 'd4 d5 {Ota oma osasi keskustasta.} c4 c6 {Tue d5 niin, että c8-lähetti jää vapaaksi.} Nf3 Nf6 {Kehitä ratsu ja tue d5:tä.} Nc3 dxc4 {Ota sotilas. ...b5 uhkaa pitää sen.} a4 {Valkea estää ...b5:n.} Bf5 {Lähetti ulos ennen ...e6:ta.} e3 e6 {Avaa tie toiselle lähetille.} Bxc4 Bb4 {Kiinnitä ratsu, niin e4 viivästyy.} O-O O-O {Kuningas turvaan.} Qe2 Nbd7 {Viimeinen ratsu peliin.} e4 Bg6 {Väistä sotilaan uhkaa.} Bd3 {Valkealla on keskusta, sinulla vankka ja joustava asema.}',
       },
       {
         id: 'vaihto',
         name: 'Vaihtomuunnelma',
-        pgn: 'd4 d5 c4 c6 cxd5 cxd5 {Symmetrinen rakenne.} Nc3 Nf6 Bf4 Nc6 e3 Bf5 {Lähetti ulos ennen ...e6:ta.} Nf3 e6 Qb3 {Hyökkää b7:ään.} Bb4 {Vastahyökkäys: kiinnittää ratsun.}',
+        pgn: 'd4 d5 c4 c6 cxd5 cxd5 {Lyö takaisin.} Nc3 Nf6 {Kehitä ratsu.} Bf4 Nc6 {Toinenkin ratsu peliin.} e3 Bf5 {Lähetti ulos ennen ...e6:ta.} Nf3 e6 {Tue d5 ja avaa tie toiselle lähetille.} Qb3 {Valkea uhkaa b7-sotilasta.} Bb4 {Katkaise kuningattaren linja ja kiinnitä ratsu. | Tasainen asema, ja nappulasi ovat hyvillä paikoilla.}',
       },
       {
         id: 'e3',
         name: 'Rauhallinen 3.e3',
-        pgn: 'd4 d5 c4 c6 e3 Bf5 {Lähetti ulos heti, kun valkea sulki oman lähettinsä.} Nc3 e6 Nf3 Nd7 Bd3 Bxd3 Qxd3 Ngf6 O-O Bd6 {Musta on kehittynyt sujuvasti; ...O-O ja ...e5 vapauttavat aseman.}',
+        pgn: 'd4 d5 c4 c6 e3 {Valkea sulki oman lähettinsä.} Bf5 {Vie omasi ulos heti.} Nc3 e6 {Avaa tie toiselle lähetille.} Nf3 Nd7 {Kehitä ratsu ja valvo e5:tä.} Bd3 Bxd3 {Vaihda lähetit.} Qxd3 Ngf6 {Toinenkin ratsu peliin.} O-O Bd6 {Lähetti tähtää h2:een. | Kehitys sujui. Seuraavaksi ...O-O ja ...e5.}',
       },
     ],
   },
@@ -403,37 +407,37 @@ export const COURSES: Course[] = [
         id: 'paimenmatti',
         name: 'Paimenmatin torjunta',
         side: 'b',
-        pgn: 'e4 e5 Qh5 {Valkea uhkaa e5:tä ja f7:ää.} Nc6 {Suojaa e5:n.} Bc4 {Uhkaa Qxf7#!} g6 {Torjuu uhan ja ajaa kuningattaren pois.} Qf3 {Uusi mattiuhka f7:ään.} Nf6 {Sulkee f-linjan ja kehittää nappulan.} Qb3 {Kolmas uhka f7:ään.} Qe7 {Suojaa f7:n.} Nc3 Nd4 {Vastahyökkäys tempolla! Musta uhkaa kuningatarta ja c2:ta – kaikki valkean kuningatarsiirrot maksoivat aikaa.}',
+        pgn: 'e4 e5 {Sotilas keskustaan.} Qh5 {Valkea uhkaa e5-sotilasta.} Nc6 {Suojaa e5 ja kehitä ratsu.} Bc4 {Nyt uhkana on matti f7:ssä!} g6 {Torju matti ja häädä kuningatar.} Qf3 {Uusi mattiuhka f7:ssä.} Nf6 {Sulje f-linja ratsulla.} g4 {Valkea aikoo häätää ratsusi g5:llä.} Nd4 {Vastahyökkäys! Uhkaat kuningatarta ja c2-sotilasta.} Qd1 d5 {Avaa keskusta, kun valkea on kehittymättä. | Matti torjuttu, ja nyt sinä hyökkäät. Valkean kuningatar palasi lähtöruutuunsa.}',
       },
       {
         id: 'blackburne',
         name: 'Blackburnen ansa (Kostić)',
         side: 'b',
-        pgn: 'e4 e5 Nf3 Nc6 Bc4 Nd4 {Näyttää virheeltä – e5 jää suojatta.} Nxe5 {Ahne lyönti.} Qg5 {Musta uhkaa sekä g2:ta että e5-ratsua.} Nxf7 {Valkea jatkaa ahnehtimista.} Qxg2 Rf1 Qxe4+ Be2 Nf3# {Tukahdutettu matti!}',
+        pgn: 'e4 e5 Nf3 Nc6 {Suojaa e5 ja kehitä ratsu.} Bc4 Nd4 {Syötti: e5 näyttää olevan ilmainen.} Nxe5 {Ahne lyönti!} Qg5 {Uhkaa ratsua ja g2-sotilasta yhtä aikaa.} Nxf7 {Valkea ahnehtii lisää.} Qxg2 {Lyö g2 ja uhkaa tornia.} Rf1 Qxe4+ {Shakki!} Be2 Nf3# {Tukahdutusmatti ratsulla! | Matti! Ansa on kuitenkin riski: jos valkea ei lyö e5:tä, olet hieman huonommalla.}',
       },
       {
         id: 'legal',
         name: 'Légalin matti',
         side: 'w',
-        pgn: 'e4 e5 Nf3 d6 Bc4 Bg4 {Kiinnittää ratsun kuningattareen.} Nc3 g6 {Musta tuhlaa aikaa.} Nxe5 {Kiinnitys ei ole todellinen!} Bxd1 {Musta ottaa syötin.} Bxf7+ Ke7 Nd5# {Kolme kevyttä upseeria tekee matin.}',
+        pgn: 'e4 e5 Nf3 d6 Bc4 {Lähetti kohti f7:ää.} Bg4 {Musta kiinnittää ratsusi kuningattareen.} Nc3 {Kehitä rauhassa lisää.} g6 {Musta hukkaa siirron.} Nxe5 {Lyö silti! Kiinnitys ei pidä.} Bxd1 {Musta ottaa kuningattaren...} Bxf7+ {Shakki! Kuninkaalla on vain yksi ruutu.} Ke7 Nd5# {Toinen ratsu tekee matin. | Matti kolmella kevyellä upseerilla! Kuningatar oli vain syötti.}',
       },
       {
         id: 'elefantti',
         name: 'Elefanttiansa',
         side: 'b',
-        pgn: 'd4 d5 c4 e6 Nc3 Nf6 Bg5 Nbd7 {Asettaa ansan.} cxd5 exd5 Nxd5 {Valkea luulee f6-ratsun olevan kiinnitetty.} Nxd5 {Musta uhraa kuningattaren!} Bxd8 Bb4+ {Välishakki.} Qd2 Bxd2+ Kxd2 Kxd8 {Musta on voittanut kevyen upseerin.}',
+        pgn: 'd4 d5 c4 e6 {Tue d5.} Nc3 Nf6 {Kehitä ratsu.} Bg5 {Valkea kiinnittää ratsusi.} Nbd7 {Viritä ansa: d5 näyttää olevan ilmainen.} cxd5 exd5 {Lyö takaisin.} Nxd5 {Valkea luulee, ettei f6-ratsu voi liikkua.} Nxd5 {Lyö! Saat kuningattaren takaisin.} Bxd8 Bb4+ {Shakki! Valkean on pakko antaa kuningatar.} Qd2 Bxd2+ {Ota kuningatar.} Kxd2 Kxd8 {Ota vielä lähetti. | Voitit ratsun yhdestä sotilaasta.}',
       },
       {
         id: 'nooan-arkki',
         name: 'Nooan arkin ansa',
         side: 'b',
-        pgn: 'e4 e5 Nf3 Nc6 Bb5 a6 Ba4 d6 d4 b5 Bb3 Nxd4 Nxd4 exd4 Qxd4 {Valkea lyö sotilaan takaisin.} c5 {Kuningatar joutuu väistämään.} Qd5 Be6 Qc6+ Bd7 Qd5 c4 {b3-lähetti on ansassa sotilaiden välissä!}',
+        pgn: 'e4 e5 Nf3 Nc6 Bb5 a6 {Kysy lähetiltä: lyötkö vai väistätkö?} Ba4 d6 {Suojaa e5 ja viritä ansa.} d4 b5 {Aja lähetti b3:een.} Bb3 Nxd4 {Lyö ja vaihda ratsut.} Nxd4 exd4 {Lyö takaisin. Sotilas on syötti.} Qxd4 {Virhe! Valkea tarttui syöttiin.} c5 {Häädä kuningatar.} Qd5 {Valkea uhkaa mattia ja tornia.} Be6 {Torju matti ja uhkaa kuningatarta.} Qc6+ Bd7 {Torju shakki ja uhkaa taas kuningatarta.} Qd5 c4 {Sulje ansa! | b3-lähetti jäi sotilaiden väliin. Voitat sen.}',
       },
       {
         id: 'lasker',
         name: 'Laskerin ansa (Albinin vastagambiitti)',
         side: 'b',
-        pgn: 'd4 d5 c4 e5 {Albinin vastagambiitti.} dxe5 d4 e3 {Virhe.} Bb4+ Bd2 dxe3 Bxb4 exf2+ Ke2 fxg1=N+ {Alikorotus ratsuksi shakilla!} Ke1 Qh4+ Kd2 Nc6 {Musta hyökkää voittavasti.}',
+        pgn: 'd4 d5 c4 e5 {Vastagambiitti: tarjoa sotilas.} dxe5 d4 {Työnnä sotilas valkean alueelle.} e3 {Virhe! Nf3 olisi ollut oikein.} Bb4+ {Ensin shakki, sitten lyönti.} Bd2 dxe3 {Lyö! Lähetti on syötti.} Bxb4 {Valkea ottaa lähetin.} exf2+ {Shakki!} Ke2 fxg1=N+ {Korota ratsuksi, niin se antaa shakin!} Ke1 Qh4+ {Kuningatar hyökkäykseen shakilla.} Kd2 Nc6 {Kehitä ratsu ja uhkaa b4-lähettiä. | Olet voitolla, ja valkean kuningas on pulassa.}',
       },
     ],
   },
@@ -457,3 +461,39 @@ export function parseLine(pgn: string): ParsedLine {
 }
 
 export const courseById = (id: string) => COURSES.find((c) => c.id === id);
+export const sideOf = (c: Course, l: CourseLine): Side => l.side ?? c.side;
+const mover = (i: number): Side => (i % 2 ? 'b' : 'w');
+
+/** Course id → "moves so far + move" → the sentence shown before that move. '' holds all courses. */
+let prompts: Map<string, Map<string, string>> | null = null;
+function allPrompts() {
+  if (prompts) return prompts;
+  prompts = new Map([['', new Map()]]);
+  for (const c of COURSES) {
+    const own = new Map<string, string>();
+    prompts.set(c.id, own);
+    for (const l of c.lines) {
+      const { moves, comments } = parseLine(l.pgn);
+      moves.forEach((_, i) => {
+        const text = comments[i]?.split('|')[0].trim();
+        if (mover(i) !== sideOf(c, l) || !text) return;
+        const k = moves.slice(0, i + 1).join(' ');
+        if (!own.has(k)) own.set(k, text);
+        if (!prompts!.get('')!.has(k)) prompts!.get('')!.set(k, text);
+      });
+    }
+  }
+  return prompts;
+}
+
+/** The "why" of the trained side's move `i`, written in this line or in another one that starts the same way. */
+export function promptFor(c: Course, moves: string[], i: number): string | undefined {
+  const k = moves.slice(0, i + 1).join(' ');
+  return allPrompts().get(c.id)?.get(k) ?? allPrompts().get('')?.get(k);
+}
+
+/** Closing words of a line. */
+export function summaryOf(p: ParsedLine): string | undefined {
+  const last = p.comments[p.moves.length - 1];
+  return last?.split('|').pop()?.trim();
+}

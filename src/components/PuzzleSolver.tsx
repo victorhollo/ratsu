@@ -2,14 +2,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import { Board, uciArrow, type BoardMove } from './Board';
 import type { Puzzle } from '../lib/puzzles';
-import { playMoveSound } from '../lib/sound';
+import { playMoveSound, playSan } from '../lib/sound';
 
 export type PuzzleState = 'playing' | 'solved' | 'failed';
 
-function applyUci(fen: string, u: string): { fen: string; from: string; to: string; san: string; check: boolean; capture: boolean } {
+function applyUci(fen: string, u: string): { fen: string; from: string; to: string; san: string } {
   const c = new Chess(fen);
   const m = c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || undefined });
-  return { fen: c.fen(), from: m.from, to: m.to, san: m.san, check: c.inCheck(), capture: !!m.captured };
+  return { fen: c.fen(), from: m.from, to: m.to, san: m.san };
 }
 
 /**
@@ -60,7 +60,7 @@ export function PuzzleSolver({
   // play the opponent's first move
   useEffect(() => {
     later(() => {
-      playMoveSound('move');
+      playSan(applyUci(fens[0], puzzle.moves[0]).san);
       setK(1);
     }, 600);
   }, []);
@@ -85,8 +85,7 @@ export function PuzzleSolver({
         report(!failed);
       } else {
         later(() => {
-          const r = applyUci(fens[nk], puzzle.moves[nk]);
-          playMoveSound(r.check ? 'check' : r.capture ? 'capture' : 'move');
+          playSan(applyUci(fens[nk], puzzle.moves[nk]).san);
           setK(nk + 1);
         }, 380);
       }
@@ -111,9 +110,9 @@ export function PuzzleSolver({
     let kk = k;
     const step = () => {
       if (kk >= n) return;
+      playSan(applyUci(fens[kk], puzzle.moves[kk]).san);
       kk++;
       setK(kk);
-      playMoveSound('move');
       later(step, 650);
     };
     step();

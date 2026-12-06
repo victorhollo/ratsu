@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ARROW_RGBA } from '../lib/explain';
 import { Chess } from 'chess.js';
 import { Board, uciArrow, type BoardMove } from '../components/Board';
@@ -327,14 +327,22 @@ function DrillWhy({ d }: { d: MistakeDrill }) {
   );
 }
 
+type DrillRes = null | { ok: boolean; text: string; move?: BoardMove };
+/** The round in progress: a look at the game (or any other page) comes back to the same position. */
+let round: { queue: MistakeDrill[]; i: number; res: DrillRes; score: number; graded: string } | null = null;
+
 function Drills({ drills, all }: { drills: MistakeDrill[]; all: number }) {
-  const [queue] = useState(() => [...drills].sort(() => Math.random() - 0.5).slice(0, 20));
-  const [i, setI] = useState(0);
-  const [res, setRes] = useState<null | { ok: boolean; text: string; move?: BoardMove }>(null);
+  const [was] = useState(round);
+  const [queue] = useState(() => was?.queue ?? [...drills].sort(() => Math.random() - 0.5).slice(0, 20));
+  const [i, setI] = useState(was?.i ?? 0);
+  const [res, setRes] = useState<DrillRes>(was?.res ?? null);
   const [checking, setChecking] = useState(false);
-  const [score, setScore] = useState(0);
-  const [graded, setGraded] = useState('');
+  const [score, setScore] = useState(was?.score ?? 0);
+  const [graded, setGraded] = useState(was?.graded ?? '');
   const d = queue[i];
+  useEffect(() => {
+    round = d ? { queue, i, res: checking ? null : res, score, graded } : null;
+  }, [d, queue, i, res, checking, score, graded]);
 
   if (!d)
     return (
@@ -356,13 +364,13 @@ function Drills({ drills, all }: { drills: MistakeDrill[]; all: number }) {
 
   async function onMove(m: BoardMove) {
     if (res || checking) return;
-    let ok = d.best.includes(m.uci);
+    let ok = d.best.includes(m.uci) || m.san.endsWith('#');
     let text = '';
     if (ok) text = m.uci === d.best[0] || m.san === d.bestSan ? `Oikein! ${d.bestSan} on paras siirto.` : `Hyvä siirto! ${m.san} on yhtä vahva kuin moottorin ${d.bestSan}.`;
     else if (m.uci === d.playedUci) text = `${m.san} on sama siirto, jonka pelasit pelissä – ja se oli virhe. Paras oli ${d.bestSan} (${moveWords(d.fen, d.best[0])}).`;
     else {
       setChecking(true);
-      setRes({ ok: false, text: 'Tarkistetaan moottorilla…', move: m });
+      setRes({ ok: false, text: 'Tarkistetaan…', move: m });
       // sequential: the live engine is latest-wins, parallel requests would starve each other
       const before = await evalOrNull(d.fen);
       const after = before ? await evalOrNull(m.fenAfter) : null;
@@ -419,7 +427,7 @@ function Drills({ drills, all }: { drills: MistakeDrill[]; all: number }) {
                   <div className="row wrap">
                     {!res.ok && <button className="btn" onClick={() => setRes(null)}>Yritä uudelleen</button>}
                     <button className="btn primary" onClick={() => { setRes(null); setI(i + 1); }}>Seuraava</button>
-                    <button className="btn ghost small" onClick={() => navigate(`peli/${d.gameId}?siirto=${d.ply}`)}>Katso pelissä</button>
+                    <button className="btn ghost small" onClick={() => navigate(`peli/${d.gameId}?siirto=${d.ply}&paluu=virheet`)}>Katso pelissä</button>
                   </div>
                 </>
               )}

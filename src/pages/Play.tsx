@@ -1,15 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Chess } from 'chess.js';
 import { Board, uciArrow, type BoardMove } from '../components/Board';
 import { MoveList } from '../components/MoveList';
-import { Card, Go, PageHead } from '../components/ui';
+import { Back, Card, Go, HubItem, PageHead } from '../components/ui';
+import { courseById } from '../data/openingCourses';
 import { Engine } from '../lib/engine';
 import { evalOnce } from '../lib/live';
 import { runAnalysis } from '../lib/jobs';
 import { logActivity } from '../lib/activity';
 import { navigate } from '../lib/router';
 import { createLocalStore } from '../lib/storage';
-import { playMoveSound } from '../lib/sound';
+import { playMoveSound, playSan, useStepSound } from '../lib/sound';
 
 interface Bot {
   id: string;
@@ -45,40 +46,71 @@ interface GameState {
   result?: string;
 }
 
+/** The game in progress: leaving the page or closing the app must not lose it. */
+const savedGame = createLocalStore<GameState | null>('ratsu.game', null);
+
+const normal = (fen: string) => {
+  try {
+    return new Chess(fen).fen();
+  } catch {
+    return null;
+  }
+};
+
 export function Play({ query }: { query: URLSearchParams }) {
   const prefs = playPrefs.use();
-  const [game, setGame] = useState<GameState | null>(null);
   const fromFen = query.get('fen') ?? undefined;
+  const open = savedGame.use();
+  // an unfinished game goes on where it was, unless a game from another position was asked for
+  const [game, setGame] = useState<GameState | null>(() => (open && (!fromFen || normal(fromFen) === open.startFen) ? open : null));
+  const course = courseById(query.get('kurssi') ?? '');
+  const back = course && <Back to={`avaukset/${course.id}`}>{course.name}</Back>;
   const v = query.get('vari');
   const side = fromFen && (v === 'w' || v === 'b') ? v : undefined;
-  if (!game) return <Setup prefs={prefs} fen={fromFen} side={side} onStart={setGame} />;
-  return <Game key={game.startFen + game.bot.id + game.user} initial={game} onNew={() => setGame(null)} />;
+  // both views start from the top: "Aloita peli" sits far down the setup page
+  const started = !!game;
+  const first = useRef(true);
+  useEffect(() => {
+    if (!first.current) window.scrollTo(0, 0);
+    first.current = false;
+  }, [started]);
+  if (!game) return <Setup prefs={prefs} fen={fromFen} side={side} open={open} back={back} onStart={setGame} />;
+  return <Game key={game.startFen + game.bot.id + game.user} initial={game} back={back} onNew={() => setGame(null)} />;
 }
 
 function Setup({
-  prefs, fen, side, onStart,
-}: { prefs: { bot: string; color: 'w' | 'b' | 'r' }; fen?: string; side?: 'w' | 'b'; onStart: (g: GameState) => void }) {
+  prefs, fen, side, open, back, onStart,
+}: {
+  prefs: { bot: string; color: 'w' | 'b' | 'r' };
+  fen?: string;
+  side?: 'w' | 'b';
+  open: GameState | null;
+  back?: ReactNode;
+  onStart: (g: GameState) => void;
+}) {
   const start = () => {
     const bot = BOTS.find((b) => b.id === prefs.bot) ?? BOTS[3];
-    let startFen = new Chess().fen();
-    if (fen) {
-      try {
-        startFen = new Chess(fen).fen();
-      } catch {
-        /* ignore bad fen */
-      }
-    }
+    const startFen = (fen && normal(fen)) || START_FEN;
     const user = side ?? (prefs.color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : prefs.color);
     onStart({ startFen, moves: [], user, bot });
   };
   return (
     <div className="page">
+      {back}
       <PageHead
         title="Pelaa."
         grey="Valitse sopiva vastus."
         sub={fen && (side ? `Peli alkaa asemasta omasta pelistäsi. Pelaat ${side === 'w' ? 'valkeilla' : 'mustilla'}.` : 'Peli alkaa valitusta asemasta.')}
         art="play"
       />
+      {open && (
+        <HubItem
+          solo
+          title="Jatka kesken olevaa peliä"
+          sub={`${open.bot.name} · siirto ${Math.floor(open.moves.length / 2) + 1}`}
+          onClick={() => onStart(open)}
+        />
+      )}
       <Card title="Valitse vastustaja">
         <div className="bot-list">
           {BOTS.map((b) => (
@@ -127,7 +159,7 @@ function replay(startFen: string, moves: BoardMove[]): Chess {
   return c;
 }
 
-function Game({ initial, onNew }: { initial: GameState; onNew: () => void }) {
+function Game({ initial, back, onNew }: { initial: GameState; back?: ReactNode; onNew: () => void }) {
   const [g, setG] = useState(initial);
   const [view, setView] = useState<number | null>(null); // browsing history
   const nMoves = g.moves.length;
@@ -140,8 +172,13 @@ function Game({ initial, onNew }: { initial: GameState; onNew: () => void }) {
   useEffect(() => {
     engine.current = new Engine();
     void engine.current.newGame();
-    return () => engine.current?.terminate();
+    return () => {
+      gen.current++;
+      engine.current?.terminate();
+    };
   }, []);
+
+  useEffect(() => savedGame.set(g.over || !g.moves.length ? null : g), [g]);
 
   // a finished game counts once towards the daily plan (undo + replay does not count twice)
   const logged = useRef(false);
@@ -173,17 +210,20 @@ function Game({ initial, onNew }: { initial: GameState; onNew: () => void }) {
         await new Promise((r) => setTimeout(r, 500));
       } else {
         const t0 = performance.now();
-        const r = await engine.current!.analyze(fen, { depth: bot.depth, movetime: bot.movetime, multipv: 1, options: bot.options });
-        uci = r.bestmove;
+        const r = await engine.current!.analyze(fen, { depth: bot.depth, movetime: bot.movetime, multipv: 1, options: bot.options }).catch(() => null);
+        const any = legal[Math.floor(Math.random() * legal.length)];
+        // the engine is gone (crashed twice): any legal move keeps the game alive
+        uci = r ? r.bestmove : any.from + any.to + (any.promotion ?? '');
         const spent = performance.now() - t0;
         if (spent < 400) await new Promise((res) => setTimeout(res, 400 - spent));
       }
       if (my !== gen.current || !uci) return;
       const c = replay(startFen, played);
       const m = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || undefined });
-      playMoveSound(c.inCheck() ? 'check' : m.captured ? 'capture' : 'move');
+      playSan(m.san, c.fen());
       const bm: BoardMove = { from: m.from, to: m.to, promotion: m.promotion, san: m.san, uci, fenAfter: c.fen() };
       const end = gameOver(c);
+      if (end && !c.isCheckmate()) playMoveSound('end');
       setG((x) => ({ ...x, moves: [...x.moves, bm], ...(end ?? {}) }));
       setThinking(false);
     })();
@@ -194,6 +234,7 @@ function Game({ initial, onNew }: { initial: GameState; onNew: () => void }) {
     setView(null);
     const moves = [...g.moves, m];
     const end = gameOver(replay(g.startFen, moves));
+    if (end && !m.san.endsWith('#')) playMoveSound('end');
     setG({ ...g, moves, ...(end ?? {}) });
   };
 
@@ -226,6 +267,7 @@ function Game({ initial, onNew }: { initial: GameState; onNew: () => void }) {
     gen.current++;
     engine.current?.stop();
     setThinking(false);
+    playMoveSound('end');
     setG({ ...g, over: 'Luovutit.', result: g.user === 'w' ? '0-1' : '1-0' });
   };
 
@@ -257,12 +299,14 @@ function Game({ initial, onNew }: { initial: GameState; onNew: () => void }) {
 
   const shownFen = view !== null ? (view === 0 ? g.startFen : g.moves[view - 1].fenAfter) : fen;
   const last = (view ?? g.moves.length) > 0 ? g.moves[(view ?? g.moves.length) - 1] : null;
+  useStepSound(shownFen, view ?? g.moves.length, last?.san);
   const canMove = !g.over && view === null && turn === g.user && !thinking;
   const startTurn = g.startFen.split(' ')[1] as 'w' | 'b';
 
   return (
     <div className="analysis-layout">
       <div className="board-col">
+        {back}
         <div className="pstrip">
           <span className={`pdot ${g.user === 'w' ? 'b' : 'w'}`} />
           <strong>{g.bot.name}</strong> <span className="muted">(~{g.bot.elo})</span>

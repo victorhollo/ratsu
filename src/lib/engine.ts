@@ -27,40 +27,77 @@ export interface AnalyzeOptions {
 
 const ENGINE_URL = `${import.meta.env.BASE_URL}engine/stockfish-19-lite-single.js`;
 
+/** The worker crashed or went silent (phones do this when memory runs low). */
+export class EngineDied extends Error {}
+
+const BOOT_MS = 60_000; // first load downloads the engine
+const STOP_MS = 5_000; // a stopped or timed search must answer within this
+
 export class Engine {
-  private worker: Worker;
+  private worker: Worker | null = null;
   private listeners = new Set<(line: string) => void>();
-  private ready: Promise<void>;
+  private waiting = new Set<(e: Error) => void>();
+  private ready: Promise<void> = Promise.resolve();
   private chain: Promise<unknown> = Promise.resolve();
   private current: { stop: () => void } | null = null;
   private appliedOptions: Record<string, string> = {};
+  private closed = false;
 
   constructor() {
-    this.worker = new Worker(ENGINE_URL);
-    this.worker.onmessage = (e: MessageEvent) => {
+    this.boot();
+  }
+
+  private boot() {
+    const w = new Worker(ENGINE_URL);
+    this.worker = w;
+    this.appliedOptions = {};
+    w.onmessage = (e: MessageEvent) => {
       const line = typeof e.data === 'string' ? e.data : String(e.data);
-      for (const l of this.listeners) l(line);
+      for (const l of [...this.listeners]) l(line);
+    };
+    w.onerror = () => {
+      if (this.worker === w) this.die();
     };
     this.ready = (async () => {
-      await this.cmdWait('uci', (l) => l === 'uciok');
+      await this.cmdWait('uci', (l) => l === 'uciok', BOOT_MS);
       this.send('setoption name Hash value 32');
-      await this.cmdWait('isready', (l) => l === 'readyok');
+      await this.cmdWait('isready', (l) => l === 'readyok', BOOT_MS);
     })();
+    this.ready.catch(() => undefined);
+  }
+
+  /** Drop a broken worker; everything waiting for it fails, the next search starts a fresh one. */
+  private die() {
+    this.worker?.terminate();
+    this.worker = null;
+    this.current = null;
+    this.listeners.clear();
+    const w = [...this.waiting];
+    this.waiting.clear();
+    w.forEach((f) => f(new EngineDied('engine')));
   }
 
   private send(cmd: string) {
-    this.worker.postMessage(cmd);
+    this.worker?.postMessage(cmd);
   }
 
-  private cmdWait(cmd: string, done: (l: string) => boolean): Promise<string> {
-    return new Promise((resolve) => {
+  private cmdWait(cmd: string, done: (l: string) => boolean, ms = 8_000): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const t = setTimeout(() => this.die(), ms);
+      const fail = (e: Error) => {
+        clearTimeout(t);
+        reject(e);
+      };
       const fn = (l: string) => {
         if (done(l)) {
+          clearTimeout(t);
           this.listeners.delete(fn);
+          this.waiting.delete(fail);
           resolve(l);
         }
       };
       this.listeners.add(fn);
+      this.waiting.add(fail);
       this.send(cmd);
     });
   }
@@ -72,94 +109,122 @@ export class Engine {
     this.send(`setoption name ${name} value ${v}`);
   }
 
-  /** Stops the running search (its promise resolves with what it has). */
+  /** Stops the running search (its promise resolves with what it has), also while the engine is still loading. */
   stop() {
     this.current?.stop();
   }
 
   newGame() {
-    this.chain = this.chain.then(async () => {
+    const p = this.chain.then(async () => {
+      if (!this.worker) this.boot();
       await this.ready;
       this.send('ucinewgame');
       await this.cmdWait('isready', (l) => l === 'readyok');
     });
+    this.chain = p.catch(() => undefined);
     return this.chain;
   }
 
   analyze(fen: string, opts: AnalyzeOptions = {}): Promise<EngineResult> {
-    const run = async (): Promise<EngineResult> => {
-      await this.ready;
-      const multipv = opts.multipv ?? 1;
-      const white = fen.split(' ')[1] === 'w';
-      const defaults: Record<string, string | number | boolean> = {
-        MultiPV: multipv,
-        'Skill Level': 20,
-        UCI_LimitStrength: false,
-      };
-      for (const [k, v] of Object.entries({ ...defaults, ...(opts.options ?? {}) })) this.setOption(k, v);
-      await this.cmdWait('isready', (l) => l === 'readyok');
-
-      const lines: EngineLine[] = [];
-      let depth = 0;
-      let lastEmit = 0;
-      const result = (): EngineResult => ({
-        fen,
-        depth,
-        lines: lines.filter(Boolean).slice(0, multipv),
-        bestmove: lines[0]?.pv[0] ?? null,
+    // a crashed worker gets one fresh try
+    const run = () =>
+      this.search(fen, opts).catch((e) => {
+        if (this.closed || !(e instanceof EngineDied)) throw e;
+        return this.search(fen, opts);
       });
-
-      return new Promise<EngineResult>((resolve) => {
-        let stopped = false;
-        const fn = (l: string) => {
-          if (l.startsWith('info') && l.includes(' pv ') && !l.includes('bound')) {
-            const parsed = parseInfo(l, white);
-            if (!parsed) return;
-            const idx = parsed.multipv - 1;
-            lines[idx] = parsed.line;
-            if (idx === 0) depth = parsed.line.depth;
-            if (opts.onInfo && idx === multipv - 1) {
-              const now = performance.now();
-              if (now - lastEmit > 120) {
-                lastEmit = now;
-                opts.onInfo(result());
-              }
-            }
-          } else if (l.startsWith('bestmove')) {
-            this.listeners.delete(fn);
-            this.current = null;
-            const bm = l.split(' ')[1];
-            const r = result();
-            if (bm && bm !== '(none)') r.bestmove = bm;
-            else r.bestmove = null;
-            if (r.bestmove && r.lines[0] && r.lines[0].pv[0] !== r.bestmove) {
-              r.lines[0] = { ...r.lines[0], pv: [r.bestmove] };
-            }
-            opts.onInfo?.(r);
-            resolve(r);
-          }
-        };
-        this.listeners.add(fn);
-        this.current = {
-          stop: () => {
-            if (!stopped) {
-              stopped = true;
-              this.send('stop');
-            }
-          },
-        };
-        this.send(`position fen ${fen}`);
-        if (opts.movetime) this.send(`go movetime ${opts.movetime}${opts.depth ? ` depth ${opts.depth}` : ''}`);
-        else this.send(`go depth ${opts.depth ?? 16}`);
-      });
-    };
     const p = this.chain.then(run, run);
     this.chain = p.catch(() => undefined);
     return p;
   }
 
+  private async search(fen: string, opts: AnalyzeOptions): Promise<EngineResult> {
+    if (this.closed) throw new EngineDied('closed');
+    if (!this.worker) this.boot();
+    let early = false; // stopped before the search began
+    this.current = { stop: () => void (early = true) };
+    await this.ready;
+    const multipv = opts.multipv ?? 1;
+    const white = fen.split(' ')[1] === 'w';
+    const defaults: Record<string, string | number | boolean> = {
+      MultiPV: multipv,
+      'Skill Level': 20,
+      UCI_LimitStrength: false,
+    };
+    for (const [k, v] of Object.entries({ ...defaults, ...(opts.options ?? {}) })) this.setOption(k, v);
+    await this.cmdWait('isready', (l) => l === 'readyok');
+    if (early) {
+      this.current = null;
+      return { fen, depth: 0, lines: [], bestmove: null };
+    }
+
+    const lines: EngineLine[] = [];
+    let depth = 0;
+    let lastEmit = 0;
+    const result = (): EngineResult => ({
+      fen,
+      depth,
+      lines: lines.filter(Boolean).slice(0, multipv),
+      bestmove: lines[0]?.pv[0] ?? null,
+    });
+
+    return new Promise<EngineResult>((resolve, reject) => {
+      let stopped = false;
+      let guard = 0;
+      const fail = (e: Error) => {
+        clearTimeout(guard);
+        reject(e);
+      };
+      const stop = () => {
+        if (stopped) return;
+        stopped = true;
+        this.send('stop');
+        clearTimeout(guard);
+        guard = window.setTimeout(() => this.die(), STOP_MS);
+      };
+      const fn = (l: string) => {
+        if (l.startsWith('info') && l.includes(' pv ') && !l.includes('bound')) {
+          const parsed = parseInfo(l, white);
+          if (!parsed) return;
+          const idx = parsed.multipv - 1;
+          lines[idx] = parsed.line;
+          if (idx === 0) depth = parsed.line.depth;
+          if (opts.onInfo && idx === multipv - 1) {
+            const now = performance.now();
+            if (now - lastEmit > 120) {
+              lastEmit = now;
+              opts.onInfo(result());
+            }
+          }
+        } else if (l.startsWith('bestmove')) {
+          clearTimeout(guard);
+          this.listeners.delete(fn);
+          this.waiting.delete(fail);
+          this.current = null;
+          const bm = l.split(' ')[1];
+          const r = result();
+          if (bm && bm !== '(none)') r.bestmove = bm;
+          else r.bestmove = null;
+          if (r.bestmove && r.lines[0] && r.lines[0].pv[0] !== r.bestmove) {
+            r.lines[0] = { ...r.lines[0], pv: [r.bestmove] };
+          }
+          opts.onInfo?.(r);
+          resolve(r);
+        }
+      };
+      this.listeners.add(fn);
+      this.waiting.add(fail);
+      this.current = { stop };
+      this.send(`position fen ${fen}`);
+      if (opts.movetime) {
+        this.send(`go movetime ${opts.movetime}${opts.depth ? ` depth ${opts.depth}` : ''}`);
+        guard = window.setTimeout(stop, opts.movetime + 1500);
+      } else this.send(`go depth ${opts.depth ?? 16}`);
+    });
+  }
+
   terminate() {
-    this.worker.terminate();
+    this.closed = true;
+    this.die();
   }
 }
 
@@ -197,13 +262,23 @@ function parseInfo(l: string, whiteToMove: boolean): { multipv: number; line: En
 // ---- Engine pool for parallel game analysis -------------------------------
 
 let pool: Engine[] | null = null;
+let poolTimer = 0;
 export function enginePool(): Engine[] {
+  clearTimeout(poolTimer);
   if (!pool) {
     const cores = navigator.hardwareConcurrency || 2;
     const n = Math.max(1, Math.min(cores >= 10 ? 6 : 4, cores - 1));
     pool = Array.from({ length: n }, () => new Engine());
   }
   return pool;
+}
+/** Free the pool once it has been idle for a while: each engine holds tens of megabytes. */
+export function releasePool(ms = 15_000) {
+  clearTimeout(poolTimer);
+  poolTimer = window.setTimeout(() => {
+    pool?.forEach((e) => e.terminate());
+    pool = null;
+  }, ms);
 }
 
 let shared: Engine | null = null;

@@ -9,9 +9,10 @@ import { EngineLines, useLiveEval } from '../components/EngineLines';
 import { CoachChat } from '../components/CoachChat';
 import { Insights } from '../components/Insights';
 import { Icon } from '../components/Icon';
-import { Card, ClsIcon, Go, NavButtons, Spinner, useArrowKeys } from '../components/ui';
+import { Back, Card, ClsIcon, Go, NavButtons, Spinner, useArrowKeys } from '../components/ui';
+import { useStepSound } from '../lib/sound';
 import { CLS_INFO, CLS_ORDER, PHASE_FI, formatScore, whyBetter, type Cls, type GameAnalysis, type Phase, type PlyAnalysis, type StoredLine } from '../lib/analysis';
-import { TOP_N, classifyLine, useEvals } from '../lib/variation';
+import { TOP_N, classifyLine, offerEval, useEvals } from '../lib/variation';
 import { aiKey, gameContext } from '../lib/ai';
 import { formatLine, uciLineToSan } from '../lib/chessutil';
 import { courseForOpening } from '../lib/coach';
@@ -69,7 +70,7 @@ const moveNo = (ply: number, color: 'w' | 'b') => `${Math.ceil(ply / 2)}${color 
 const accCls = (acc: number): Cls =>
   acc >= 90 ? 'best' : acc >= 80 ? 'excellent' : acc >= 65 ? 'good' : acc >= 50 ? 'inaccuracy' : acc >= 35 ? 'mistake' : 'blunder';
 
-export function Review({ id, startPly }: { id: string; startPly?: number }) {
+export function Review({ id, startPly, drill }: { id: string; startPly?: number; drill?: boolean }) {
   const [g, setG] = useState<StoredGame | null | undefined>(undefined);
   useEffect(() => {
     setG(undefined);
@@ -86,10 +87,10 @@ export function Review({ id, startPly }: { id: string; startPly?: number }) {
         <button className="btn" onClick={() => navigate('analyysi')}>Takaisin</button>
       </Card>
     );
-  return <ReviewView key={id} g={g} startPly={startPly} />;
+  return <ReviewView key={id} g={g} startPly={startPly} drill={drill} />;
 }
 
-function ReviewView({ g, startPly }: { g: StoredGame; startPly?: number }) {
+function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; drill?: boolean }) {
   const a: GameAnalysis = g.analysis;
   const me = g.summary.userColor;
   const n = a.plies.length;
@@ -153,7 +154,10 @@ function ReviewView({ g, startPly }: { g: StoredGame; startPly?: number }) {
     () => (vari ? [baseFen!, ...vari.moves.map((m) => m.fenAfter)] : p && tab === 'moves' ? [p.fenBefore] : []),
     [vari?.moves, baseFen, p, tab], // eslint-disable-line react-hooks/exhaustive-deps
   );
-  const evals = useEvals(evalFens, a.depth);
+  const evals = useEvals(evalFens, a.depth, vari || engineOn ? fen : null, vari ? vari.idx + 1 : 1);
+  useEffect(() => {
+    if (live) offerEval(live, a.depth);
+  }, [live, a.depth]);
   const vPlies = useMemo(
     () => (vari ? classifyLine(a, vari.base, vari.moves, evals.slice(1)) : []),
     [a, vari?.base, vari?.moves, evals], // eslint-disable-line react-hooks/exhaustive-deps
@@ -310,6 +314,8 @@ function ReviewView({ g, startPly }: { g: StoredGame; startPly?: number }) {
     if (engineOn) arrows = [...arrows, ...topArrows(live?.lines.map((l) => l.pv[0]), ENGINE_RGB)];
   } else if (engineOn) arrows = topArrows(live?.lines.map((l) => l.pv[0]), ENGINE_RGB);
 
+  useStepSound(fen, vari ? vari.base + vari.idx : ply, vari ? (vari.idx ? vari.moves[vari.idx - 1]?.san : a.plies[vari.base - 1]?.san) : p?.san);
+
   const top = flip ? 'w' : 'b';
   const player = (c: 'w' | 'b') => (
     <div className="pstrip">
@@ -344,6 +350,7 @@ function ReviewView({ g, startPly }: { g: StoredGame; startPly?: number }) {
   return (
     <div className="analysis-layout tall">
       <div className="board-col">
+        {drill && <Back to="valmentaja/virheet">Takaisin harjoitukseen</Back>}
         {player(top)}
         <div className="board-row">
           <EvalBar score={evalScore} orientation={flip ? 'black' : 'white'} />

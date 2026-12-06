@@ -8,6 +8,7 @@ import { MoveList } from '../components/MoveList';
 import { Icon } from '../components/Icon';
 import { Card, NavButtons, useArrowKeys } from '../components/ui';
 import { navigate } from '../lib/router';
+import { useStepSound } from '../lib/sound';
 
 const START = new Chess().fen();
 
@@ -27,6 +28,7 @@ export function FreeBoard({ initialFen }: { initialFen?: string }) {
   const [multipv, setMultipv] = useState(3);
   const fen = idx > 0 ? moves[idx - 1].fenAfter : startFen;
   const live = useLiveEval(fen, 24, multipv);
+  useStepSound(fen, idx, moves[idx - 1]?.san);
 
   useArrowKeys(() => setIdx(Math.max(0, idx - 1)), () => setIdx(Math.min(moves.length, idx + 1)), () => setIdx(0), () => setIdx(moves.length));
 

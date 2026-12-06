@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, 
 import { Chessboard } from 'react-chessboard';
 import { Chess, type Square } from 'chess.js';
 import { CLS_INFO, type Cls } from '../lib/analysis';
-import { playMoveSound } from '../lib/sound';
+import { playSan } from '../lib/sound';
 import { useSettings } from '../lib/storage';
 import { BoardArrows, type ArrowSpec } from './BoardArrows';
 import { ClsIcon } from './ClsIcon';
@@ -252,7 +252,7 @@ function BoardImpl({
     const m = c.move({ from, to, promotion });
     setSel(null);
     setPromo(null);
-    playMoveSound(c.inCheck() ? 'check' : m.captured ? 'capture' : 'move');
+    playSan(m.san, c.fen());
     onMove?.({ from, to, promotion, san: m.san, uci: from + to + (promotion ?? ''), fenAfter: c.fen() });
     return true;
   }

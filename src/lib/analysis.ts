@@ -1,5 +1,5 @@
 import { Chess } from 'chess.js';
-import { enginePool, type EngineLine, type EngineResult, type Score } from './engine';
+import { enginePool, releasePool, type EngineLine, type EngineResult, type Score } from './engine';
 import {
   NAME, POSS, VALUE, discoveredThreats, formatLine, hangingPieces, materialSettle, materialSwing, motifsAfterMove, parseFen, pieceCount, sqIndex,
   uciLineToSan, type Color, type PieceType,
@@ -217,6 +217,8 @@ export function terminalEval(fen: string): PositionEval | null {
   return null;
 }
 
+let poolUsers = 0;
+
 /**
  * Evaluate all positions in parallel with the engine pool.
  * Each engine walks a contiguous run of positions (consecutive positions share most of the
@@ -231,6 +233,7 @@ export async function evaluatePositions(
   depthAt?: (i: number) => number,
 ): Promise<PositionEval[]> {
   const engines = enginePool();
+  poolUsers++;
   await Promise.all(engines.map((e) => e.newGame()));
   const out: PositionEval[] = new Array(fens.length);
   const k = engines.length;
@@ -263,7 +266,11 @@ export async function evaluatePositions(
       onProgress?.(done, fens.length);
     }
   };
-  await Promise.all(engines.map(worker));
+  try {
+    await Promise.all(engines.map(worker));
+  } finally {
+    if (!--poolUsers) releasePool();
+  }
   if (signal?.aborted) throw new DOMException('aborted', 'AbortError');
   return out;
 }

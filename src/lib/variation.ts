@@ -1,18 +1,29 @@
 // Engine evaluation and move classification for the user's own lines on the review board.
-// A separate engine keeps this off the live analysis (eval bar / engine lines), so both run at once.
+// The live engine (eval bar / engine lines) already searches the position on show, so its results are
+// used as they come in. A second engine only fills in positions the live one never got to.
 import { useEffect, useMemo, useState } from 'react';
 import { Chess } from 'chess.js';
-import { Engine } from './engine';
+import { Engine, type EngineResult } from './engine';
 import { buildAnalysis, terminalEval, toStored, type GameAnalysis, type ParsedGame, type PlyAnalysis, type PositionEval } from './analysis';
 
 /** Lines kept per position: the three best moves are shown. */
 export const TOP_N = 3;
+/** Deep enough for a first verdict; it is refined once at full depth. */
+const FIRST = 12;
+/** Longest search per position on the second engine. */
+const SIDE_MS = 2500;
+/** The live engine gets this long with the position on show before the second engine steps in. */
+const LIVE_HEAD_START = 1500;
 
 const cache = new Map<string, PositionEval>();
+const settled = new Set<string>(); // full depth, or as deep as the time limit allowed
 const listeners = new Set<() => void>();
 let engine: Engine | null = null;
-let wanted: { fens: string[]; depth: number } | null = null;
+let wanted: { fens: string[]; head: number; depth: number; live: string | null; since: number } | null = null;
+let busy: string | null = null;
+let cut = false; // the running search was stopped for something more urgent
 let running = false;
+let wake = 0;
 
 const key = (fen: string, depth: number) => `${depth}|${fen}`;
 
@@ -20,43 +31,106 @@ export function cachedEval(fen: string, depth: number): PositionEval | undefined
   return cache.get(key(fen, depth));
 }
 
-/** Evaluate these positions in order (latest request wins; finished ones stay cached). */
-function request(fens: string[], depth: number) {
-  wanted = { fens, depth };
+function store(r: EngineResult, depth: number, done: boolean): boolean {
+  const k = key(r.fen, depth);
+  const old = cache.get(k);
+  if (!r.lines.length) return false;
+  if (old && old.depth >= r.depth) {
+    if (done) settled.add(k);
+    return false;
+  }
+  cache.set(k, { fen: r.fen, depth: r.depth, lines: r.lines.map(toStored) });
+  if (done) settled.add(k);
+  listeners.forEach((f) => f());
+  return true;
+}
+
+/** Use a live-engine result: a first verdict at depth 12, the final one at full depth. */
+export function offerEval(r: EngineResult, depth: number) {
+  const k = key(r.fen, depth);
+  if (settled.has(k)) return;
+  const full = r.depth >= depth;
+  if (!full && (cache.has(k) || r.depth < Math.min(FIRST, depth))) return;
+  store(r, depth, full);
+  if (full && busy === k) engine?.stop();
+}
+
+/** Evaluate these positions in order, the first `head` ones before the rest (latest request wins; finished ones stay cached). */
+function request(fens: string[], head: number, depth: number, live: string | null) {
+  wanted = { fens, head, depth, live, since: performance.now() };
+  if (busy && pick(wanted, true) !== busy.slice(busy.indexOf('|') + 1)) {
+    cut = true;
+    engine?.stop();
+  }
   if (!running) void loop();
+}
+
+/** Missing positions first, then ones that only have a first verdict; the live engine's own position only if it is slow. */
+function pick(w: NonNullable<typeof wanted>, peek = false): string | null {
+  for (const part of [w.fens.slice(0, w.head), w.fens.slice(w.head)]) {
+    const open = part.filter((f) => f !== w.live && !settled.has(key(f, w.depth)));
+    const hit = open.find((f) => !cache.has(key(f, w.depth))) ?? open[0];
+    if (hit) return hit;
+  }
+  if (!w.live || !w.fens.includes(w.live) || cache.has(key(w.live, w.depth)) || peek) return null;
+  const left = LIVE_HEAD_START - (performance.now() - w.since);
+  if (left <= 0) return w.live;
+  clearTimeout(wake);
+  wake = window.setTimeout(() => {
+    if (!running) void loop();
+  }, left + 20);
+  return null;
 }
 
 async function loop() {
   running = true;
-  engine ??= new Engine();
+  let fails = 0;
   for (;;) {
     const w = wanted;
-    const fen = w?.fens.find((f) => !cache.has(key(f, w.depth)));
+    const fen = w && pick(w);
     if (!w || !fen) break;
-    let pe = terminalEval(fen);
-    if (!pe) {
-      const r = await engine.analyze(fen, { depth: w.depth, multipv: TOP_N });
-      pe = { fen, depth: r.depth, lines: r.lines.map(toStored) };
+    const k = key(fen, w.depth);
+    const t = terminalEval(fen);
+    if (t) {
+      cache.set(k, t);
+      settled.add(k);
+      listeners.forEach((f) => f());
+      continue;
     }
-    cache.set(key(fen, w.depth), pe);
-    listeners.forEach((f) => f());
+    busy = k;
+    cut = false;
+    try {
+      engine ??= new Engine();
+      const r = await engine.analyze(fen, { depth: w.depth, movetime: SIDE_MS, multipv: TOP_N });
+      // a search cut short by a newer request only counts if it got deep enough
+      if (!cut || r.depth >= FIRST) store(r, w.depth, !cut);
+      if (!cut) settled.add(k);
+      fails = 0;
+    } catch {
+      if (++fails > 2) break;
+    } finally {
+      busy = null;
+    }
   }
   running = false;
 }
 
-/** Evaluations of `fens` (undefined until done), evaluated in the given order. */
-export function useEvals(fens: string[], depth: number): (PositionEval | undefined)[] {
+/**
+ * Evaluations of `fens` (undefined until the first verdict). `live`: the position the live engine is searching
+ * right now; `head`: how many of the positions matter for what is on screen.
+ */
+export function useEvals(fens: string[], depth: number, live: string | null = null, head = fens.length): (PositionEval | undefined)[] {
   const [v, setV] = useState(0);
   const sig = fens.join('\n');
   useEffect(() => {
     const f = () => setV((x) => x + 1);
     listeners.add(f);
-    if (fens.length) request(fens, depth);
+    request(fens, head, depth, live);
     return () => {
       listeners.delete(f);
     };
     // fens is captured through its signature
-  }, [sig, depth]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sig, depth, live, head]); // eslint-disable-line react-hooks/exhaustive-deps
   return useMemo(() => fens.map((f) => cachedEval(f, depth)), [sig, depth, v]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
