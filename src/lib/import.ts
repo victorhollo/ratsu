@@ -12,6 +12,8 @@ export interface RemoteGame {
   timeClass?: string;
   url?: string;
   userColor: Color;
+  /** chess.com's own game review accuracy, when the game has been reviewed there. */
+  ref?: { w: number; b: number };
 }
 
 const TIME_FI: Record<string, string> = {
@@ -45,6 +47,7 @@ export async function fetchChessCom(user: string, max = 40): Promise<RemoteGame[
         source: 'chess.com', pgn: g.pgn, white, black, whiteElo: g.white.rating, blackElo: g.black.rating,
         result, end: g.end_time * 1000, timeClass: g.time_class, url: g.url,
         userColor: white.toLowerCase() === user.trim().toLowerCase() ? 'w' : 'b',
+        ref: g.accuracies ? { w: g.accuracies.white, b: g.accuracies.black } : undefined,
       });
     }
     if (out.length >= max) break;
@@ -58,6 +61,7 @@ interface ChessComGame {
   end_time: number;
   time_class: string;
   rules?: string;
+  accuracies?: { white: number; black: number };
   white: { username: string; rating: number; result: string };
   black: { username: string; rating: number; result: string };
 }

@@ -321,7 +321,7 @@ function ReviewView({ g }: { g: StoredGame }) {
         </div>
 
         <div className="tabpane" hidden={tab !== 'summary'}>
-          <Summary a={a} me={me} ply={tab === 'summary' ? sidePly : -1} onGraph={go} onMoment={goMove} />
+          <Summary a={a} me={me} refAcc={g.summary.refAcc} ply={tab === 'summary' ? sidePly : -1} onGraph={go} onMoment={goMove} />
         </div>
 
         {seen.moves && (
@@ -481,10 +481,11 @@ function ReviewView({ g }: { g: StoredGame }) {
 }
 
 const Summary = memo(function Summary({
-  a, me, ply, onGraph, onMoment,
+  a, me, refAcc, ply, onGraph, onMoment,
 }: {
   a: GameAnalysis;
   me?: 'w' | 'b';
+  refAcc?: { w: number; b: number };
   ply: number;
   onGraph: (k: number) => void;
   onMoment: (k: number) => void;
@@ -499,6 +500,7 @@ const Summary = memo(function Summary({
         {me === c && <span className="muted"> (sinä)</span>}
       </span>
       <span className={`acc-box ${c}`}>{a.accuracy[c].toFixed(1)}</span>
+      {refAcc && <span className="ref-acc" title="Chess.comin oma tarkkuus tälle pelille">chess.com {refAcc[c].toFixed(1)}</span>}
       <span className="rating-est">
         Pelasi kuin <b>{a.rating[c]}</b>
       </span>

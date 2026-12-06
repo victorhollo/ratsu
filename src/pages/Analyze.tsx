@@ -182,7 +182,7 @@ export function Analyze() {
                   {done.has(id) ? (
                     <button className="btn small" onClick={() => navigate(`peli/${id}`)}>Avaa</button>
                   ) : (
-                    <button className="btn small primary" disabled={busy} onClick={() => analyze(r.pgn, { userColor: r.userColor, source: r.source, url: r.url })}>
+                    <button className="btn small primary" disabled={busy} onClick={() => analyze(r.pgn, { userColor: r.userColor, source: r.source, url: r.url, ref: r.ref })}>
                       Analysoi
                     </button>
                   )}

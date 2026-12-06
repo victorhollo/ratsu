@@ -38,7 +38,7 @@ export function cancelJob() {
 export async function runAnalysis(
   pgn: string,
   depth: number,
-  extra: { userColor?: Color; source?: string; url?: string } = {},
+  extra: { userColor?: Color; source?: string; url?: string; ref?: { w: number; b: number } } = {},
 ): Promise<string> {
   ctrl?.abort();
   ctrl = new AbortController();
@@ -72,6 +72,7 @@ export async function runAnalysis(
       moves: a.plies.length,
       source: extra.source,
       url: extra.url ?? a.meta.url,
+      refAcc: extra.ref,
     };
     await saveGame({ summary, pgn, analysis: a });
     job = { ...job!, finished: true };
@@ -112,7 +113,7 @@ export function cancelBatch() {
   cancelJob();
 }
 
-export async function runBatch(items: { pgn: string; userColor?: Color; source?: string; url?: string }[], depth: number) {
+export async function runBatch(items: { pgn: string; userColor?: Color; source?: string; url?: string; ref?: { w: number; b: number } }[], depth: number) {
   batchCancel = false;
   batch = { i: 0, n: items.length, done: 0 };
   bemit();
@@ -121,7 +122,7 @@ export async function runBatch(items: { pgn: string; userColor?: Color; source?:
     bemit();
     const it = items[i];
     try {
-      await runAnalysis(it.pgn, depth, { userColor: it.userColor, source: it.source, url: it.url });
+      await runAnalysis(it.pgn, depth, { userColor: it.userColor, source: it.source, url: it.url, ref: it.ref });
       batch = { ...batch, done: batch.done + 1 };
     } catch (e) {
       // cancelled, or the user started another analysis that took over the engine: stop the batch

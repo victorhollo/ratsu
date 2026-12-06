@@ -100,10 +100,12 @@ export function winPctWhite(s: Score): number {
 }
 export const winPct = (s: Score, c: Color) => (c === 'w' ? winPctWhite(s) : 100 - winPctWhite(s));
 
-// Accuracy is calibrated against chess.com on 60 rated games (mean error 8.4 → 4.3 points):
-// a flatter win% curve, a steeper per-move curve and a power mean that forgives a lone blunder in a clean game.
+// Accuracy is calibrated against chess.com on 60 rated games (mean error 8.4 → 4.1 points, bias +2.7 → +0.7):
+// a flatter win% curve, a steeper per-move curve, a power mean that forgives a lone blunder in a clean game,
+// and a stretch away from 100 so the average matches (no systematic over-estimate).
 const ACC_K = 0.003;
-const ACC_POW = 0.25;
+const ACC_POW = 0.5;
+const ACC_STRETCH = 1.4;
 /** Win% used only for accuracy (white POV). */
 function accWinPctWhite(s: Score): number {
   if (s.mate !== undefined) return s.mate > 0 ? 100 : s.mate < 0 ? 0 : 50;
@@ -112,7 +114,7 @@ function accWinPctWhite(s: Score): number {
 }
 
 export function moveAccuracy(loss: number): number {
-  const a = 103.1668 * Math.exp(-0.09 * loss) - 3.1669 + 1;
+  const a = 103.1668 * Math.exp(-0.07 * loss) - 3.1669 + 1;
   return Math.max(0, Math.min(100, a));
 }
 
@@ -127,12 +129,12 @@ export function formatScore(s: Score | undefined, pov: Color = 'w'): string {
   return (v > 0 ? '+' : '') + v.toFixed(1);
 }
 
-/** Game accuracy: power mean (p = 0.25) of the per-move accuracies, forced moves left out. */
+/** Game accuracy: stretched power mean (p = 0.5) of the per-move accuracies, forced moves left out. */
 function gameAccuracy(plies: PlyAnalysis[], color: Color): number {
   const own = plies.filter((p) => p.color === color && p.cls !== 'forced');
   if (!own.length) return 100;
   const m = own.reduce((t, p) => t + Math.max(1, p.accuracy) ** ACC_POW, 0) / own.length;
-  return m ** (1 / ACC_POW);
+  return Math.max(0, 100 - ACC_STRETCH * (100 - m ** (1 / ACC_POW)));
 }
 
 /** Very rough "played like" rating from accuracy and number of serious errors. */
@@ -303,7 +305,7 @@ export async function analyzeGame(
 }
 
 /** Bump when move classification changes: stored games are re-classified from their saved evals. */
-export const ANALYSIS_VERSION = 4;
+export const ANALYSIS_VERSION = 5;
 const accWp = (s: Score, c: Color) => (c === 'w' ? accWinPctWhite(s) : 100 - accWinPctWhite(s));
 
 /** Re-run classification on a stored analysis (no engine work: the saved evals are reused). */

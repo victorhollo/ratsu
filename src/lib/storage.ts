@@ -109,6 +109,8 @@ export interface GameSummary {
   moves: number;
   source?: string;
   url?: string;
+  /** chess.com's own accuracy for the game, kept for comparison. */
+  refAcc?: { w: number; b: number };
 }
 
 export interface StoredGame {
