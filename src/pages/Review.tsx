@@ -101,7 +101,9 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
   const [ply, setPly] = useState(start);
   const [vari, setVari] = useState<Vari | null>(null);
   const [flip, setFlip] = useState(me === 'b');
-  const [engineOn, setEngineOn] = useState(false);
+  // until the user touches the switch, the engine is on only in own lines
+  const [engine, setEngine] = useState<boolean | null>(null);
+  const engineOn = engine ?? !!vari;
   // a link to a given move opens straight on it, with the move's explanation
   const [tab, setTabRaw] = useState<Tab>(start ? 'moves' : 'summary');
   // panels stay mounted after the first visit: switching tabs (e.g. tapping a key moment) is just a visibility toggle
@@ -120,12 +122,8 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
   const fen = vari ? (vari.idx > 0 ? vari.moves[vari.idx - 1].fenAfter : a.positions[vari.base].fen) : a.positions[ply].fen;
   const ls = useLesson(a, me, tab === 'ai');
   const lf = ls.frame;
-  const live = useLiveEval((vari || engineOn) && !lf ? fen : null, 22, 3);
-  const stored = !vari ? a.positions[ply]?.lines[0]?.s : undefined;
-  // a tried move has no score until it is checked: the bar stays where it was
-  const lsScore = useRef<Score | undefined>(undefined);
-  if (lf?.score) lsScore.current = lf.score;
-  const evalScore: Score | undefined = lf ? lsScore.current : (live?.lines[0]?.score ?? stored);
+  const liveFen = engineOn && !lf ? fen : null;
+  const live = useLiveEval(liveFen, 22, 3);
 
   // own lines are classified like the game's moves; every shown move also lists the engine's three best options
   const baseFen = vari ? a.positions[vari.base].fen : null;
@@ -133,10 +131,15 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
     () => (vari ? [baseFen!, ...vari.moves.map((m) => m.fenAfter)] : p && tab === 'moves' ? [p.fenBefore] : []),
     [vari?.moves, baseFen, p, tab], // eslint-disable-line react-hooks/exhaustive-deps
   );
-  const evals = useEvals(evalFens, a.depth, vari || engineOn ? fen : null, vari ? vari.idx + 1 : 1);
+  const evals = useEvals(evalFens, a.depth, liveFen, vari ? vari.idx + 1 : 1);
   useEffect(() => {
     if (live) offerEval(live, a.depth);
   }, [live, a.depth]);
+  // the bar stays where it was until the position (or a move tried in the lesson) has a score
+  const lastScore = useRef<Score | undefined>(undefined);
+  const score = lf ? lf.score : (live?.lines[0]?.score ?? (vari ? evals[vari.idx]?.lines[0]?.s : a.positions[ply]?.lines[0]?.s));
+  if (score) lastScore.current = score;
+  const evalScore = lastScore.current;
   const vPlies = useMemo(
     () => (vari ? classifyLine(a, vari.base, vari.moves, evals.slice(1)) : []),
     [a, vari?.base, vari?.moves, evals], // eslint-disable-line react-hooks/exhaustive-deps
@@ -322,7 +325,7 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
     const m = vari.moves[vari.idx - 1];
     if (m) lastMove = [m.from, m.to];
     if (m && vp) badge = { square: m.to, cls: vp.cls };
-    arrows = engineArrows;
+    if (engineOn) arrows = engineArrows;
   } else if (p) {
     lastMove = [p.uci.slice(0, 2), p.uci.slice(2, 4)];
     badge = { square: p.uci.slice(2, 4), cls: p.cls };
@@ -363,9 +366,9 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
         <span className="row">
           <Icon name="engine" /> Moottori
         </span>
-        <button className={`switch ${engineOn || vari ? 'on' : ''}`} disabled={!!vari} aria-label="Moottori" onClick={() => setEngineOn(!engineOn)} />
+        <button className={`switch ${engineOn ? 'on' : ''}`} aria-label="Moottori" aria-pressed={engineOn} onClick={() => setEngine(!engineOn)} />
       </div>
-      {(engineOn || vari) && <EngineLines fen={fen} result={live} onPlay={playLine} depthTarget={22} rows={3} />}
+      {engineOn && <EngineLines fen={fen} result={live} onPlay={playLine} depthTarget={22} rows={3} />}
     </Card>
   );
 
