@@ -57,6 +57,8 @@ export interface ChatMsg {
 export class CoachError extends Error {}
 /** The service is busy (503 / "high demand"): worth retrying, or trying another model. */
 class BusyError extends CoachError {}
+/** This model won't answer now (its own free quota is used up, or it isn't available to the key): go straight to the next one. */
+class NextModelError extends CoachError {}
 const BUSY = 'Tekoälypalvelu on juuri nyt ruuhkautunut. Yritä hetken päästä uudelleen.';
 
 /**
@@ -65,15 +67,20 @@ const BUSY = 'Tekoälypalvelu on juuri nyt ruuhkautunut. Yritä hetken päästä
  */
 async function withFallback(opts: CompatOpts, models: string[], run: (o: CompatOpts, model: string) => Promise<string>): Promise<string> {
   const chain = [models[0], ...models];
-  for (let i = 0; ; i++) {
+  let first: unknown;
+  for (let i = 0; i < chain.length; i++) {
     let got = false;
     try {
       return await run({ ...opts, onText: (d) => ((got = true), opts.onText(d)) }, chain[i]);
     } catch (e) {
-      if (!(e instanceof BusyError) || got || i === chain.length - 1 || opts.signal?.aborted) throw e;
-      await new Promise((r) => setTimeout(r, i === 0 ? 1500 : 500));
+      const next = e instanceof NextModelError;
+      if ((!next && !(e instanceof BusyError)) || got || opts.signal?.aborted) throw e;
+      first ??= e;
+      if (next && i === 0) i++; // no second try on the same model
+      if (i < chain.length - 1) await new Promise((r) => setTimeout(r, next ? 0 : i === 0 ? 1500 : 500));
     }
   }
+  throw first;
 }
 
 const SYSTEM_BASE = `Olet Ratsu-sovelluksen shakkivalmentaja. Pelaaja kysyy sinulta omista peleistään ja shakista yleensä.
@@ -86,13 +93,15 @@ Periaatteet:
 - Sovita selitykset pelaajan tasoon (arvioitu vahvuus annetaan alla).
 - Pelaaja lukee vastauksen puhelimelta. Vastaa LYHYESTI: enintään noin 80 sanaa, eli 2–4 lyhyttä virkettä tai enintään 3 lyhyttä ranskalaista viivaa. Mene suoraan asiaan, älä toista kysymystä äläkä tee yhteenvetoa. Pidempi vastaus vain, jos pelaaja pyytää sitä erikseen.
 - Ei otsikoita, taulukoita eikä keksittyjä merkintöjä (kuten "Bb5-a4----"). Siirrot kirjoitetaan tavallisella notaatiolla, esim. 7...Nxd4.
-- Jos annat harjoitusvinkin, anna vain yksi.`;
+- Jos annat harjoitusvinkin, anna vain yksi.
+- Jokainen siirto on merkitty: SINÄ = pelaajan oma siirto, VASTUSTAJA = vastustajan siirto. Älä koskaan sano vastustajan siirtoa pelaajan tekemäksi.
+- Mainitsemasi siirrot näkyvät pelaajalle laudalla. Kirjoita pelin siirto aina numeron kanssa ilman välilyöntiä (valkean 17.d4, mustan 17...Nf6) ja parempi vaihtoehto heti sen perään samalla numerolla (17.Rf3). Kun puhut useasta hetkestä, tee jokaisesta oma ranskalainen viiva.`;
 
 export function gameContext(a: GameAnalysis, me: Color | undefined, focusPly?: number): string {
   const L: string[] = [];
   const m = a.meta;
   L.push(`PELI: ${m.white}${m.whiteElo ? ` (${m.whiteElo})` : ''} – ${m.black}${m.blackElo ? ` (${m.blackElo})` : ''}, tulos ${m.result}${m.date ? `, ${m.date}` : ''}${m.timeControl ? `, aikakontrolli ${m.timeControl}` : ''}${m.termination ? `, ${m.termination}` : ''}`);
-  if (me) L.push(`Pelaaja (käyttäjä) pelasi ${me === 'w' ? 'valkeilla' : 'mustilla'}.`);
+  if (me) L.push(`Pelaaja (käyttäjä, SINÄ) pelasi ${me === 'w' ? 'valkeilla: hänen siirtonsa ovat muotoa 12.e4' : 'mustilla: hänen siirtonsa ovat muotoa 12...e5'}. Muut siirrot ovat vastustajan.`);
   if (a.opening) L.push(`Avaus: ${a.opening.name} (${a.opening.eco})`);
   L.push(`Tarkkuus: valkea ${a.accuracy.w.toFixed(1)} %, musta ${a.accuracy.b.toFixed(1)} %. Arvioitu pelivahvuus tässä pelissä: valkea ~${a.rating.w}, musta ~${a.rating.b}.`);
   for (const c of ['w', 'b'] as Color[]) {
@@ -100,6 +109,7 @@ export function gameContext(a: GameAnalysis, me: Color | undefined, focusPly?: n
     const ph = Object.entries(a.phaseAcc[c]).map(([k, v]) => `${PHASE_FI[k as keyof typeof PHASE_FI]} ${v!.toFixed(0)} %`).join(', ');
     L.push(`${c === 'w' ? 'Valkea' : 'Musta'}: ${cnt}${ph ? `. Vaiheittain: ${ph}` : ''}`);
   }
+  const who = (c: Color) => (me ? (c === me ? 'SINÄ' : 'VASTUSTAJA') : c === 'w' ? 'VALKEA' : 'MUSTA');
   L.push('', 'SIIRROT (arvio valkean näkökulmasta siirron jälkeen):');
   const moves: string[] = [];
   for (const p of a.plies) {
@@ -112,13 +122,13 @@ export function gameContext(a: GameAnalysis, me: Color | undefined, focusPly?: n
   for (const p of a.plies) {
     if (!['inaccuracy', 'mistake', 'miss', 'blunder', 'brilliant', 'great'].includes(p.cls)) continue;
     const num = `${Math.ceil(p.ply / 2)}${p.color === 'w' ? '.' : '...'}`;
-    L.push(`- ${num}${p.san} [${CLS_INFO[p.cls].label}] voittomahdollisuus ${Math.round(p.wpBefore)} % → ${Math.round(p.wpAfter)} % (${p.color === 'w' ? 'valkean' : 'mustan'} kannalta). Paras: ${p.bestSan ?? '-'}${p.bestLine ? `, jatko ${p.bestLine}` : ''}. Huomio: ${explainText(gameMove(a, p.ply), me)}`);
+    L.push(`- ${who(p.color)}: ${num}${p.san} [${CLS_INFO[p.cls].label}] voittomahdollisuus ${Math.round(p.wpBefore)} % → ${Math.round(p.wpAfter)} % (${p.color === 'w' ? 'valkean' : 'mustan'} kannalta). Paras: ${p.bestSan ?? '-'}${p.bestLine ? `, jatko ${p.bestLine}` : ''}. Huomio: ${explainText(gameMove(a, p.ply), me)}`);
   }
   if (focusPly !== undefined && focusPly > 0) {
     const p = a.plies[focusPly - 1];
     const pos = a.positions[focusPly - 1];
     if (p) {
-      L.push('', `PELAAJA KATSOO NYT SIIRTOA ${Math.ceil(p.ply / 2)}${p.color === 'w' ? '.' : '...'}${p.san}`);
+      L.push('', `PELAAJA KATSOO NYT SIIRTOA ${Math.ceil(p.ply / 2)}${p.color === 'w' ? '.' : '...'}${p.san} (${who(p.color)})`);
       L.push(`Asema ennen siirtoa (FEN): ${p.fenBefore}`);
       L.push(`Luokitus: ${CLS_INFO[p.cls].label}. ${explainText(gameMove(a, p.ply), me)}`);
       pos?.lines.forEach((l, i) => {
@@ -264,14 +274,19 @@ async function askCompat(opts: CompatOpts, p: { name: string; url: string; body:
       const j = JSON.parse(body);
       msg = (Array.isArray(j) ? j[0] : j)?.error?.message ?? body;
     } catch { /* not json */ }
-    if (res.status === 401 || res.status === 403 || /valid api key|api key not valid|invalid api key|API_KEY_INVALID/i.test(msg))
-      throw new CoachError(`${p.name}-avain ei kelpaa. Tarkista avain asetuksista.`);
+    if (res.status === 401 || res.status === 403 || /valid (api|auth) ?key|api key not valid|API_KEY_INVALID/i.test(msg))
+      throw new CoachError(`${p.name} ei hyväksynyt avainta. Luo uusi avain ja tallenna se asetuksiin. (${res.status}: ${msg.slice(0, 160)})`);
     if (res.status === 429)
-      throw new CoachError(/tokens per (day|minute)|TPD|TPM/i.test(msg) && /request too large|too large/i.test(msg)
-        ? 'Kysymys ja peli ovat liian pitkiä tämän mallin ilmaiselle rajalle. Kokeile Llama 3.3 -mallia asetuksista.'
-        : 'Ilmaisen tason käyttöraja tuli vastaan. Odota hetki (tai huomiseen) tai vaihda mallia asetuksista.');
-    if (res.status === 413) throw new CoachError('Kysymys ja peli ovat liian pitkiä tälle mallille. Kokeile toista mallia asetuksista.');
-    if (res.status === 503 || res.status === 529 || res.status === 502 || /high demand|overloaded/i.test(msg))
+      throw new NextModelError(
+        /request too large/i.test(msg)
+          ? 'Kysymys ja peli ovat liian pitkiä tämän mallin ilmaiselle rajalle. Kokeile toista mallia asetuksista.'
+          : /limit: 0\b/.test(msg)
+            ? `${p.name}-avaimellasi ei ole ilmaista käyttöä. Luo avain uuteen projektiin tai vaihda palvelua asetuksista.`
+            : `Palvelun ${p.name} ilmainen käyttöraja tuli vastaan. Odota hetki (tai huomiseen) tai vaihda palvelua asetuksista.`,
+      );
+    if (res.status === 413) throw new NextModelError('Kysymys ja peli ovat liian pitkiä tälle mallille. Kokeile toista mallia asetuksista.');
+    if (res.status === 404) throw new NextModelError(`Malli ei ole käytettävissä avaimellasi. (${msg.slice(0, 160)})`);
+    if (res.status === 500 || res.status === 503 || res.status === 529 || res.status === 502 || /high demand|overloaded/i.test(msg))
       throw new BusyError(BUSY);
     throw new CoachError(`Virhe AI-palvelussa (${res.status}): ${msg.slice(0, 200)}`);
   }
@@ -315,5 +330,6 @@ async function askCompat(opts: CompatOpts, p: { name: string; url: string; body:
     if ((e as Error).name === 'AbortError') throw new CoachError('Keskeytetty.');
     throw e;
   }
+  if (!text.trim()) throw new BusyError(`${p.name} palautti tyhjän vastauksen. Yritä uudelleen.`);
   return finish === 'length' ? text + '\n\n(Vastaus katkesi pituusrajaan.)' : text;
 }

@@ -1,5 +1,5 @@
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { ARROW_RGBA, explain, gameMove, resolveRef, type Explained } from '../lib/explain';
+import { ARROW_RGBA, explain, gameMove, resolveRef, type ArrowColor, type Explained } from '../lib/explain';
 import { Chess } from 'chess.js';
 import { Board, uciArrow, type BoardMove } from '../components/Board';
 import { EvalBar } from '../components/EvalBar';
@@ -7,6 +7,7 @@ import { EvalGraph } from '../components/EvalGraph';
 import { MoveList } from '../components/MoveList';
 import { EngineLines, useLiveEval } from '../components/EngineLines';
 import { CoachChat } from '../components/CoachChat';
+import { LessonCard, useLesson } from '../components/Lesson';
 import { Insights } from '../components/Insights';
 import { Icon } from '../components/Icon';
 import { Back, Card, ClsIcon, Go, NavButtons, Spinner, Steady, useArrowKeys, useStill } from '../components/ui';
@@ -14,6 +15,7 @@ import { useStepSound } from '../lib/sound';
 import { CLS_INFO, CLS_ORDER, PHASE_FI, formatScore, type Cls, type GameAnalysis, type Phase, type PlyAnalysis, type StoredLine } from '../lib/analysis';
 import { TOP_N, classifyLine, offerEval, useEvals } from '../lib/variation';
 import { gameContext } from '../lib/ai';
+import { linkMoves, moveView } from '../lib/moveLinks';
 import { formatLine, uciLineToSan } from '../lib/chessutil';
 import { courseForOpening } from '../lib/coach';
 import { n1, loadGame, type StoredGame } from '../lib/storage';
@@ -112,9 +114,14 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
 
   const p = ply > 0 && !vari ? a.plies[ply - 1] : null;
   const fen = vari ? (vari.idx > 0 ? vari.moves[vari.idx - 1].fenAfter : a.positions[vari.base].fen) : a.positions[ply].fen;
-  const live = useLiveEval(vari || engineOn ? fen : null, 22, 3);
+  const ls = useLesson(a, me, tab === 'ai');
+  const lf = ls.frame;
+  const live = useLiveEval((vari || engineOn) && !lf ? fen : null, 22, 3);
   const stored = !vari ? a.positions[ply]?.lines[0]?.s : undefined;
-  const evalScore: Score | undefined = live?.lines[0]?.score ?? stored;
+  // a tried move has no score until it is checked: the bar stays where it was
+  const lsScore = useRef<Score | undefined>(undefined);
+  if (lf?.score) lsScore.current = lf.score;
+  const evalScore: Score | undefined = lf ? lsScore.current : (live?.lines[0]?.score ?? stored);
 
   // own lines are classified like the game's moves; every shown move also lists the engine's three best options
   const baseFen = vari ? a.positions[vari.base].fen : null;
@@ -146,6 +153,8 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
     if (vari.best && vi === 1) return gameMove(a, vari.best);
     return vp ? { p: vp, before: vi === 1 ? a.positions[vari.base] : evals[vi - 1], after: evals[vi], prev: vi === 1 ? a.plies[vari.base - 1] : vPlies[vi - 2] } : null;
   }, [a, ply, vari, vi, vp]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lfRef = useRef(lf);
+  lfRef.current = lf;
   const [refHover, setRefHover] = useState<string | null>(null);
   const [refPin, setRefPin] = useState<string | null>(null);
   useEffect(() => {
@@ -153,8 +162,22 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
     setRefPin(null);
   }, [ply, vari, tab]);
   const refNow = refHover ?? refPin;
-  const refView = useMemo(() => (x && refNow ? resolveRef(x, refNow) : null), [x, refNow]);
-  const why = x && <Why x={x} me={me} on={refNow} onHover={setRefHover} onPin={(r) => setRefPin((o) => (o === r ? null : r))} />;
+  const chatRef = !!refNow && /^\d+\//.test(refNow); // "answer/place/move": a move in the coach's answer
+  const chatView = useMemo(() => (chatRef ? moveView(a, refNow!.split('/')[2]) : null), [a, chatRef, refNow]);
+  const refView = useMemo(() => chatView ?? (x && refNow && !chatRef ? resolveRef(x, refNow) : null), [x, refNow, chatView, chatRef]);
+  const pinRef = (r: string) => setRefPin((o) => (o === r ? null : r));
+  /** the move the user was looking at when each question was asked */
+  const asked = useRef<Record<number, number>>({});
+  const linkAnswer = (i: number) => () => {
+    const ctx = { ply: asked.current[i] ?? 0 };
+    let k = 0;
+    return (text: string) =>
+      linkMoves(a, text, ctx).map((q, j) => {
+        const id = q.ref && `${i}/${k++}/${q.ref}`;
+        return id ? <RefLink key={j} id={id} color={moveView(a, q.ref!)?.color ?? 'blue'} on={refNow} onHover={setRefHover} onPin={pinRef}>{q.t}</RefLink> : q.t;
+      });
+  };
+  const why = x && <Why x={x} me={me} on={refNow} onHover={setRefHover} onPin={pinRef} />;
 
   // multi-step board changes play out move by move instead of jumping
   const timers = useRef<number[]>([]);
@@ -214,6 +237,7 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
     [go, setTab],
   );
   const prev = () => {
+    if (lf) return setRefPin(null), ls.step(-1);
     stopSeq();
     if (vari) {
       if (vari.idx > 1) setVari({ ...vari, idx: vari.idx - 1 });
@@ -221,12 +245,17 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
     } else go(ply - 1);
   };
   const next = () => {
+    if (lf) return setRefPin(null), ls.step(1);
     stopSeq();
     if (vari) {
       if (vari.idx < vari.moves.length) setVari({ ...vari, idx: vari.idx + 1 });
     } else go(ply + 1);
   };
-  useArrowKeys(prev, next, () => go(0), () => go(n));
+  const first = () => (lf ? (setRefPin(null), ls.step(-99)) : go(0));
+  const end = () => (lf ? (setRefPin(null), ls.step(99)) : go(n));
+  /** the graph picks a game move: the lesson gives the board back */
+  const graphGo = useCallback((k: number) => { ls.stop(); setRefPin(null); go(k); }, [go]); // eslint-disable-line react-hooks/exhaustive-deps
+  useArrowKeys(prev, next, first, end);
 
   const onMove = (m: BoardMove) => {
     stopSeq();
@@ -279,6 +308,11 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
   if (refView) {
     lastMove = [refView.from, refView.to];
     arrows = [{ from: refView.from, to: refView.to, color: ARROW_RGBA[refView.color] }];
+    if (chatView?.cls) badge = { square: chatView.to, cls: chatView.cls };
+  } else if (lf) {
+    lastMove = lf.last ?? null;
+    arrows = lf.arrows;
+    badge = lf.badge ?? null;
   } else if (vari) {
     const m = vari.moves[vari.idx - 1];
     if (m) lastMove = [m.from, m.to];
@@ -292,7 +326,7 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
     if (engineOn) arrows = [...arrows, ...topArrows(live?.lines.map((l) => l.pv[0]), ENGINE_RGB)];
   } else if (engineOn) arrows = topArrows(live?.lines.map((l) => l.pv[0]), ENGINE_RGB);
 
-  useStepSound(fen, vari ? vari.base + vari.idx : ply, vari ? (vari.idx ? vari.moves[vari.idx - 1]?.san : a.plies[vari.base - 1]?.san) : p?.san);
+  useStepSound(lf?.fen ?? fen, lf ? ls.n + 1 : vari ? vari.base + vari.idx : ply, lf ? lf.san : vari ? (vari.idx ? vari.moves[vari.idx - 1]?.san : a.plies[vari.base - 1]?.san) : p?.san);
 
   const top = flip ? 'w' : 'b';
   const player = (c: 'w' | 'b') => (
@@ -331,7 +365,7 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
   );
 
   return (
-    <div className={`analysis-layout still tall ${drill ? 'has-back' : ''} ${tab === 'moves' || tab === 'insights' ? 'pinned' : ''}`}>
+    <div className={`analysis-layout still tall ${drill ? 'has-back' : ''} ${tab !== 'summary' ? 'pinned' : ''}`}>
       <div className="board-col" onWheel={onWheel}>
         {drill && <Back to="valmentaja/virheet">Takaisin harjoitukseen</Back>}
         <div className="pin">
@@ -339,23 +373,24 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
         <div className="board-row">
           <EvalBar score={evalScore} orientation={flip ? 'black' : 'white'} />
           <Board
-            fen={refView?.fen ?? fen}
+            fen={refView?.fen ?? lf?.fen ?? fen}
             orientation={flip ? 'black' : 'white'}
-            interactive={refView ? false : 'both'}
-            onMove={onMove}
+            interactive={refView ? false : lf ? ls.movable : 'both'}
+            onMove={lf ? ls.onMove : onMove}
+            highlights={refView ? undefined : lf?.tint}
             lastMove={lastMove}
             arrows={arrows}
             badge={badge}
           />
         </div>
         {player(top === 'w' ? 'b' : 'w')}
-        <NavButtons onFirst={() => go(0)} onPrev={prev} onNext={next} onLast={() => go(n)}>
+        <NavButtons onFirst={first} onPrev={prev} onNext={next} onLast={end}>
           <button onClick={() => setFlip(!flip)} aria-label="Käännä lauta" title="Käännä lauta">
             <Icon name="flip" />
           </button>
         </NavButtons>
         </div>
-        {tab !== 'summary' && <EvalGraph a={a} ply={sidePly} onSelect={go} compact />}
+        {tab !== 'summary' && <EvalGraph a={a} ply={lf && ls.p ? ls.p.ply : sidePly} onSelect={graphGo} compact />}
       </div>
 
       <div className="side-col" ref={side}>
@@ -472,9 +507,21 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
         )}
 
         {seen.ai && (
-          <Card className={tab === 'ai' ? undefined : 'hidden'}>
+          <div className="tabpane" hidden={tab !== 'ai'}>
+          <LessonCard l={ls} onTouch={() => setRefPin(null)} />
+          <Card title="Kysy pelistä">
             <CoachChat
-              context={() => gameContext(a, me, vari ? undefined : ply)}
+              context={(i) => {
+                const at = lf && ls.p ? ls.p.ply : vari ? 0 : ply;
+                asked.current[i] = at;
+                return gameContext(a, me, at || undefined);
+              }}
+              link={linkAnswer}
+              onAnswer={(i, text) => {
+                // the first move of the answer goes straight to the board, unless a lesson is using it
+                const q = linkMoves(a, text, { ply: asked.current[i] ?? 0 }).find((t) => t.ref);
+                if (q && !lfRef.current) setRefPin(`${i}/0/${q.ref}`);
+              }}
               resetKey={g.summary.id}
               suggestions={[
                 'Mitkä olivat tämän pelin käännekohdat?',
@@ -484,6 +531,7 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
               ]}
             />
           </Card>
+          </div>
         )}
       </div>
     </div>
@@ -621,23 +669,28 @@ function Why({ x, me, on, onHover, onPin }: { x: Explained; me?: 'w' | 'b'; on: 
     <>
       {parts.map((q, i) =>
         q.color ? (
-          <span
-            key={i}
-            role="button"
-            tabIndex={0}
-            className={`ex-ref ${q.color} ${on === q.ref ? 'on' : ''}`}
-            onPointerEnter={(e) => e.pointerType === 'mouse' && onHover(q.ref!)}
-            onPointerLeave={(e) => e.pointerType === 'mouse' && onHover(null)}
-            onClick={() => onPin(q.ref!)}
-            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), e.currentTarget.click())}
-          >
-            {q.t}
-          </span>
+          <RefLink key={i} id={q.ref!} color={q.color} on={on} onHover={onHover} onPin={onPin}>{q.t}</RefLink>
         ) : (
           <span key={i}>{q.t}</span>
         ),
       )}
     </>
+  );
+}
+
+function RefLink({ id, color, on, onHover, onPin, children }: { id: string; color: ArrowColor; on: string | null; onHover: (ref: string | null) => void; onPin: (ref: string) => void; children: string }) {
+  return (
+    <span
+      role="button"
+      tabIndex={0}
+      className={`ex-ref ${color} ${on === id ? 'on' : ''}`}
+      onPointerEnter={(e) => e.pointerType === 'mouse' && onHover(id)}
+      onPointerLeave={(e) => e.pointerType === 'mouse' && onHover(null)}
+      onClick={() => onPin(id)}
+      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), e.currentTarget.click())}
+    >
+      {children}
+    </span>
   );
 }
 

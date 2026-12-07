@@ -1,11 +1,20 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { aiKey, askAI, CoachError, type ChatMsg } from '../lib/ai';
 import { useSettings } from '../lib/storage';
 import { navigate } from '../lib/router';
 import { Markdown } from './ui';
 
 /** Chat with the optional AI coach. `context` is rebuilt for every question (it changes as the user browses). */
-export function CoachChat({ context, suggestions, resetKey }: { context: () => string; suggestions: string[]; resetKey?: string }) {
+export function CoachChat({
+  context, suggestions, resetKey, link, onAnswer,
+}: {
+  context: (i: number) => string;
+  suggestions: string[];
+  resetKey?: string;
+  /** Turns the moves in an answer into links to the board; `i` is the answer's place in the chat (also for `context`). */
+  link?: (i: number) => () => (text: string) => ReactNode;
+  onAnswer?: (i: number, text: string) => void;
+}) {
   const s = useSettings();
   const [msgs, setMsgs] = useState<ChatMsg[]>([]);
   const [draft, setDraft] = useState('');
@@ -48,7 +57,7 @@ export function CoachChat({ context, suggestions, resetKey }: { context: () => s
     try {
       const full = await askAI(s, {
         effort: s.coachEffort,
-        context: context(),
+        context: context(history.length),
         messages: history,
         signal: ctrl.current.signal,
         onText: (d) =>
@@ -59,6 +68,7 @@ export function CoachChat({ context, suggestions, resetKey }: { context: () => s
           }),
       });
       setMsgs([...history, { role: 'assistant', content: full }]);
+      onAnswer?.(history.length, full);
     } catch (e) {
       setErr(e instanceof CoachError ? e.message : `Virhe: ${e instanceof Error ? e.message : String(e)}`);
       // drop the unanswered question so the conversation stays valid
@@ -83,7 +93,7 @@ export function CoachChat({ context, suggestions, resetKey }: { context: () => s
         )}
         {msgs.map((m, i) => (
           <div key={i} className={`msg ${m.role}`}>
-            {m.role === 'assistant' ? m.content ? <Markdown text={m.content} /> : <span className="typing">Valmentaja miettii…</span> : m.content}
+            {m.role === 'assistant' ? m.content ? <Markdown text={m.content} linker={link?.(i)} /> : <span className="typing">Valmentaja miettii…</span> : m.content}
           </div>
         ))}
         {err && <div className="msg error">{err}</div>}

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { BOARD_THEMES, PIECE_SETS, pieceUrl } from '../components/Board';
 import { Card, PageHead } from '../components/ui';
-import { AI_MODELS, GEMINI_MODELS, GROQ_MODELS, aiKey, type AiProvider } from '../lib/ai';
-import { clearAllGames, saveSettings, useSettings } from '../lib/storage';
+import { AI_MODELS, GEMINI_MODELS, GROQ_MODELS, aiKey, askAI, type AiProvider } from '../lib/ai';
+import { clearAllGames, getSettings, saveSettings, useSettings } from '../lib/storage';
 import { DEPTHS } from './Analyze';
 
 export function Settings() {
@@ -23,6 +23,18 @@ export function Settings() {
     saveSettings(keyPatch(key.trim()));
     setSaved(true);
     setTimeout(() => setSaved(false), 1500);
+  };
+
+  // one small question to the chosen service: tells at once whether the key works
+  const [test, setTest] = useState<{ prov: AiProvider; ok?: boolean; text: string } | null>(null);
+  const runTest = async () => {
+    setTest({ prov, text: 'Testataan…' });
+    try {
+      await askAI(getSettings(), { effort: 'low', context: '', system: 'Vastaa yhdellä sanalla.', messages: [{ role: 'user', content: 'Sano: toimii' }], onText: () => {} });
+      setTest({ prov, ok: true, text: 'Yhteys toimii.' });
+    } catch (e) {
+      setTest({ prov, ok: false, text: e instanceof Error ? e.message : String(e) });
+    }
   };
 
   const reset = async () => {
@@ -139,7 +151,7 @@ export function Settings() {
             type={show ? 'text' : 'password'}
             value={key}
             onChange={(e) => setKey(e.target.value)}
-            placeholder={gemini ? 'AIza...' : groq ? 'gsk_...' : 'sk-ant-...'}
+            placeholder={gemini ? 'AQ... tai AIza...' : groq ? 'gsk_...' : 'sk-ant-...'}
             autoComplete="off"
           />
           <button className="btn small ghost" onClick={() => setShow(!show)}>{show ? 'Piilota' : 'Näytä'}</button>
@@ -147,8 +159,12 @@ export function Settings() {
         </div>
         {saved && <p className="ok-text small">Tallennettu.</p>}
         {curKey && (
-          <button className="btn small ghost" onClick={() => { setKey(''); saveSettings(keyPatch('')); }}>Poista avain</button>
+          <div className="row wrap">
+            <button className="btn small" onClick={runTest} disabled={test?.ok === undefined && !!test}>Testaa yhteys</button>
+            <button className="btn small ghost" onClick={() => { setKey(''); setTest(null); saveSettings(keyPatch('')); }}>Poista avain</button>
+          </div>
         )}
+        {test?.prov === prov && <p className={`small ${test.ok ? 'ok-text' : test.ok === false ? 'error-text' : 'muted'}`}>{test.text}</p>}
 
         <h3>Malli</h3>
         <div className="model-list">

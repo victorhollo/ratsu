@@ -7,6 +7,7 @@ import pawns from '../assets/art/pawns.webp';
 import play from '../assets/art/play.webp';
 import queen from '../assets/art/queen.webp';
 import steps from '../assets/art/steps.webp';
+import { SAN } from '../lib/moveLinks';
 import { Icon } from './Icon';
 export { ClsIcon } from './ClsIcon';
 
@@ -120,15 +121,18 @@ export function NavButtons({ onFirst, onPrev, onNext, onLast, children }: { onFi
 }
 
 /** Very small markdown renderer for AI replies: paragraphs, lists, **bold**. */
-export function Markdown({ text }: { text: string }) {
-  const blocks = text.split(/\n{2,}/);
+export function Markdown({ text, linker }: { text: string; linker?: () => (t: string) => ReactNode }) {
+  const link = linker?.() ?? ((t: string) => t);
+  const inline = (s: string) => rich(s, link);
+  // a list right under its lead-in is still a list
+  const blocks = text.replace(/^(?!\s*[-*]\s)(.+)\n(?=\s*[-*]\s)/gm, '$1\n\n').split(/\n{2,}/);
   return (
     <div className="md">
       {blocks.map((b, i) => {
         const lines = b.split('\n');
-        if (lines.every((l) => /^\s*([-*]|\d+\.)\s/.test(l))) {
+        if (lines.every((l) => ITEM.test(l))) {
           const ordered = /^\s*\d+\./.test(lines[0]);
-          const items = lines.map((l, j) => <li key={j}>{inline(l.replace(/^\s*([-*]|\d+\.)\s/, ''))}</li>);
+          const items = lines.map((l, j) => <li key={j}>{inline(l.replace(ITEM, ''))}</li>);
           return ordered ? <ol key={i}>{items}</ol> : <ul key={i}>{items}</ul>;
         }
         const h = /^(#{1,4})\s+(.*)$/.exec(b);
@@ -148,17 +152,20 @@ export function Markdown({ text }: { text: string }) {
   );
 }
 
-function inline(s: string): ReactNode[] {
+// "7. a3 oli virhe" is a move, not item 7
+const ITEM = new RegExp(`^\\s*([-*]|\\d+\\.(?!\\s${SAN}))\\s`);
+
+function rich(s: string, link: (t: string) => ReactNode): ReactNode[] {
   const out: ReactNode[] = [];
   const re = /\*\*(.+?)\*\*|`([^`]+)`/g;
   let last = 0;
   let m: RegExpExecArray | null;
   while ((m = re.exec(s))) {
-    if (m.index > last) out.push(s.slice(last, m.index));
-    out.push(m[1] ? <strong key={m.index}>{m[1]}</strong> : <code key={m.index}>{m[2]}</code>);
+    if (m.index > last) out.push(<span key={`t${last}`}>{link(s.slice(last, m.index))}</span>);
+    out.push(m[1] ? <strong key={m.index}>{link(m[1])}</strong> : <code key={m.index}>{link(m[2])}</code>);
     last = re.lastIndex;
   }
-  if (last < s.length) out.push(s.slice(last));
+  if (last < s.length) out.push(<span key={`t${last}`}>{link(s.slice(last))}</span>);
   return out;
 }
 

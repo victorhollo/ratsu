@@ -2,7 +2,7 @@
 // Moves in the text are links: pointing at one shows it on the board.
 import { Chess, type Move } from 'chess.js';
 import { mateScoreFor, type Cls, type GameAnalysis, type PlyAnalysis, type PositionEval } from './analysis';
-import { NAME, POSS, VALUE, attackersOf, attacksFrom, joinFi, material, other, parseFen, sqIndex, type Board, type Color, type PieceType } from './chessutil';
+import { NAME, POSS, VALUE, attackersOf, attacksFrom, joinFi, material, other, parseFen, sqIndex, sqName, type Board, type Color, type PieceType } from './chessutil';
 
 export type ArrowColor = 'green' | 'red' | 'blue';
 export const ARROW_RGBA: Record<ArrowColor, string> = {
@@ -37,6 +37,38 @@ export function resolveRef({ p, before, after }: Explained, ref: string): RefVie
   const isA = ref[0] === 'A';
   const s = walk(isA ? p.fenAfter : p.fenBefore, (isA ? after : before)?.lines[0]?.pv ?? [])[Number(ref.slice(1)) - 1];
   return s ? { fen: s.after, from: s.m.from, to: s.m.to, color: !isA ? 'green' : s.m.color === p.color ? 'blue' : 'red' } : null;
+}
+
+export interface ShowStep extends RefView {
+  san: string;
+  /** pieces that the moved one now attacks, when that is the point of the move */
+  hits: string[];
+}
+
+/** The explanation in two halves, why the move was bad and what was better, each with the moves that show it on the board. */
+export function lesson(x: Explained, you?: Color): Record<'bad' | 'good', { text: string; steps: ShowStep[] }> {
+  const parts = explain(x, you);
+  const k = parts.findIndex((q) => q.ref?.[0] === 'B');
+  const text = parts.map((q) => q.t).join('');
+  const head = k < 0 ? text : parts.slice(0, k).map((q) => q.t).join('');
+  const cut = k < 0 ? text.length : head.lastIndexOf('. ') + 1 && head.lastIndexOf('. ') + 2;
+  const half = (side: 'A' | 'B', t: string, e: PositionEval | undefined, mater: Color) => {
+    const mate = e?.lines[0] ? mateScoreFor(e.lines[0].s, mater) : null;
+    const refs = parts.filter((q) => q.ref?.[0] === side).map((q) => Number(q.ref!.slice(1)));
+    const far = Math.max(0, ...refs);
+    // a short mate is played to the end, otherwise up to the last move the text mentions
+    const n = mate !== null && mate > 0 && mate <= 3 ? mate * 2 - 1 : far > 5 ? 1 : far;
+    const line = walk(side === 'A' ? x.p.fenAfter : x.p.fenBefore, e?.lines[0]?.pv ?? []).slice(0, n);
+    const steps = line.map((s, i): ShowStep => ({
+      ...resolveRef(x, `${side}${i + 1}`)!,
+      // in the better line only the mover's own moves are green
+      ...(side === 'B' && s.m.color !== x.p.color ? { color: 'blue' as const } : {}),
+      san: s.m.san,
+      hits: i === 0 && n === 1 && /uhkaa|uhannut/.test(t) && !/mattia/.test(t) ? targets(parseFen(s.after), sqIndex(s.m.to)).slice(0, 3).map((q) => sqName(q.sq)) : [],
+    }));
+    return { text: t.trim(), steps };
+  };
+  return { bad: half('A', text.slice(0, cut), x.after, other(x.p.color)), good: half('B', text.slice(cut), x.before, x.p.color) };
 }
 
 // ---------------------------------------------------------------- engine lines

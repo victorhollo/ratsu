@@ -432,6 +432,18 @@ section > .sec-h { margin-bottom: 16px; }
 .msg.error { background: var(--t-bad); color: var(--bad); }
 .typing { color: var(--muted); animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.4; } }
+.ls-dots { display: flex; gap: 4px; }
+.ls-dot { position: relative; width: 36px; height: 36px; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--btn); color: var(--text2); font-size: var(--s); font-weight: 500; cursor: pointer; transition: background 0.15s; }
+.ls-dot::after { content: ''; position: absolute; inset: -4px -2px; }
+.ls-dot.on { background: var(--solid); color: var(--on-solid); }
+.lesson > h2 { display: flex; align-items: center; gap: 8px; font-size: var(--l); font-weight: 400; letter-spacing: -0.03em; line-height: 1.2; margin: 0 0 4px; }
+.lesson p { margin: 4px 0 0; }
+/* phone: the buttons stay right under the heading, so a long text can't push them behind the bottom bar */
+@media (max-width: 900px) {
+  .lesson { display: flex; flex-direction: column; }
+  .lesson > div:not(.move-actions) { order: 1; }
+  .lesson > .move-actions { margin: 8px 0; }
+}
 .chat-form { display: flex; gap: 8px; align-items: flex-end; }
 .chat-form textarea { flex: 1; resize: vertical; min-height: 48px; border-radius: 24px; padding: 11px 18px; }
 .chat-form .btn { min-height: 48px; }
