@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { BOARD_THEMES, PIECE_SETS, pieceUrl } from '../components/Board';
 import { Card, PageHead } from '../components/ui';
-import { AI_MODELS, GEMINI_MODELS, GROQ_MODELS, aiKey, askAI, type AiProvider } from '../lib/ai';
+import { AI_MODELS, GEMINI_MODELS, GROQ_MODELS, aiKey, askAI, cleanKey, type AiProvider } from '../lib/ai';
 import { clearAllGames, getSettings, saveSettings, useSettings } from '../lib/storage';
 import { DEPTHS } from './Analyze';
 
@@ -20,20 +20,27 @@ export function Settings() {
   const [saved, setSaved] = useState(false);
 
   const saveKey = () => {
-    saveSettings(keyPatch(key.trim()));
+    saveSettings(keyPatch(cleanKey(key)));
     setSaved(true);
     setTimeout(() => setSaved(false), 1500);
   };
 
-  // one small question to the chosen service: tells at once whether the key works
-  const [test, setTest] = useState<{ prov: AiProvider; ok?: boolean; text: string } | null>(null);
+  // one small question to the chosen service with the key in the field, saved or not
+  const [test, setTest] = useState<{ prov: AiProvider; key: string; ok?: boolean; text: string } | null>(null);
+  const shown = test?.prov === prov && test.key === cleanKey(key) ? test : null;
   const runTest = async () => {
-    setTest({ prov, text: 'Testataan…' });
+    const t = { prov, key: cleanKey(key) };
+    const done = (ok: boolean, text: string) => setTest((o) => (o?.prov === t.prov && o.key === t.key ? { ...t, ok, text } : o));
+    setTest({ ...t, text: 'Testataan…' });
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 30000);
     try {
-      await askAI(getSettings(), { effort: 'low', context: '', system: 'Vastaa yhdellä sanalla.', messages: [{ role: 'user', content: 'Sano: toimii' }], onText: () => {} });
-      setTest({ prov, ok: true, text: 'Yhteys toimii.' });
+      await askAI({ ...getSettings(), ...keyPatch(t.key) }, { effort: 'low', context: '', system: 'Vastaa yhdellä sanalla.', messages: [{ role: 'user', content: 'Sano: toimii' }], signal: ctrl.signal, onText: () => {} });
+      done(true, 'Avain toimii.');
     } catch (e) {
-      setTest({ prov, ok: false, text: e instanceof Error ? e.message : String(e) });
+      done(false, ctrl.signal.aborted ? 'Palvelu ei vastannut 30 sekunnissa. Yritä hetken päästä uudelleen.' : e instanceof Error ? e.message : String(e));
+    } finally {
+      clearTimeout(timer);
     }
   };
 
@@ -155,16 +162,16 @@ export function Settings() {
             autoComplete="off"
           />
           <button className="btn small ghost" onClick={() => setShow(!show)}>{show ? 'Piilota' : 'Näytä'}</button>
-          <button className="btn small primary" onClick={saveKey} disabled={key.trim() === curKey}>Tallenna</button>
+          <button className="btn small primary" onClick={saveKey} disabled={cleanKey(key) === curKey}>Tallenna</button>
         </div>
-        {saved && <p className="ok-text small">Tallennettu.</p>}
-        {curKey && (
-          <div className="row wrap">
-            <button className="btn small" onClick={runTest} disabled={test?.ok === undefined && !!test}>Testaa yhteys</button>
-            <button className="btn small ghost" onClick={() => { setKey(''); setTest(null); saveSettings(keyPatch('')); }}>Poista avain</button>
+        {(curKey || cleanKey(key)) && (
+          <div className="row wrap key-btns">
+            <button className="btn small" onClick={runTest} disabled={!cleanKey(key) || (!!shown && shown.ok === undefined)}>Testaa avain</button>
+            {curKey && <button className="btn small ghost" onClick={() => { setKey(''); setTest(null); saveSettings(keyPatch('')); }}>Poista avain</button>}
           </div>
         )}
-        {test?.prov === prov && <p className={`small ${test.ok ? 'ok-text' : test.ok === false ? 'error-text' : 'muted'}`}>{test.text}</p>}
+        {saved && <p className="ok-text small">Tallennettu.</p>}
+        {shown && <p className={`small ${shown.ok ? 'ok-text' : shown.ok === false ? 'error-text' : 'muted'}`} role="status">{shown.text}{shown.ok && shown.key !== curKey ? ' Paina vielä Tallenna.' : ''}</p>}
 
         <h3>Malli</h3>
         <div className="model-list">

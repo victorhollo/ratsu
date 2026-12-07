@@ -36,7 +36,9 @@ interface AiSettings {
   geminiModel: string;
 }
 
-export const aiKey = (s: AiSettings) => (s.aiProvider === 'gemini' ? s.geminiKey : s.aiProvider === 'groq' ? s.groqKey : s.apiKey);
+/** Copying can add line breaks and invisible characters, which the browser refuses to send. */
+export const cleanKey = (k: string) => k.replace(/[^\x21-\x7e]/g, '');
+export const aiKey = (s: AiSettings) => cleanKey(s.aiProvider === 'gemini' ? s.geminiKey : s.aiProvider === 'groq' ? s.groqKey : s.apiKey);
 
 /** One call into whichever AI provider the user picked in the settings. Free providers think before answering, so they get a larger token budget. */
 export function askAI(

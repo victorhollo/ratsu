@@ -432,6 +432,7 @@ section > .sec-h { margin-bottom: 16px; }
 .msg.error { background: var(--t-bad); color: var(--bad); }
 .typing { color: var(--muted); animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.4; } }
+.key-btns { margin-top: 16px; }
 .ls-dots { display: flex; gap: 4px; }
 .ls-dot { position: relative; width: 36px; height: 36px; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--btn); color: var(--text2); font-size: var(--s); font-weight: 500; cursor: pointer; transition: background 0.15s; }
 .ls-dot::after { content: ''; position: absolute; inset: -4px -2px; }
