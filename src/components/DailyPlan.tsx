@@ -5,7 +5,7 @@ import type { SkillProfile } from '../lib/skills';
 import type { ProfileData } from '../lib/useProfile';
 import { runPlan } from '../pages/Coach';
 import { Icon } from './Icon';
-import { Art, Card, Spinner, type ArtName } from './ui';
+import { Card, Spinner } from './ui';
 
 const DAYS = ['ma', 'ti', 'ke', 'to', 'pe', 'la', 'su'];
 /** actions the app cannot see being done: ticked by hand */
@@ -18,9 +18,9 @@ export function DailyPlan({ data, skills }: { data: ProfileData | null; skills: 
   return <PlanCard d={useDaily(data, skills)} />;
 }
 
-/** The day's exercises. `arrow` marks the next one with the orange button, `art` is a piece standing on the card. */
-export function PlanCard({ d, className = '', arrow, art }: { d: DailyState | null; className?: string; arrow?: boolean; art?: ArtName }) {
-  if (!d) return <Card className={`daily-card ${className}`}><Spinner text="Ladataan päivän suunnitelmaa…" /></Card>;
+/** The day's exercises. */
+export function PlanCard({ d }: { d: DailyState | null }) {
+  if (!d) return <Card className="daily-card"><Spinner text="Ladataan päivän suunnitelmaa…" /></Card>;
   const { plan, progress, done, minutes, streak, week } = d;
   const total = plan.items.length;
   const all = total > 0 && done === total;
@@ -29,8 +29,7 @@ export function PlanCard({ d, className = '', arrow, art }: { d: DailyState | nu
   const h = plan.headline;
   const next = nextItem(d);
   return (
-    <Card className={`daily-card ${className}`}>
-      {art && <Art name={art} />}
+    <Card className="daily-card">
       <div className="dp-head">
         <div>
           <h2>Päivän suunnitelma</h2>
@@ -99,11 +98,6 @@ export function PlanCard({ d, className = '', arrow, art }: { d: DailyState | nu
                     </>
                   )}
                 </span>
-                {arrow && it === next && (
-                  <i className="go-arr">
-                    <Icon name="arrow" />
-                  </i>
-                )}
               </button>
             </div>
           );

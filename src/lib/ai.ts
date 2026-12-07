@@ -1,6 +1,7 @@
 // Optional AI coach (Claude) – runs directly from the browser with the user's own API key.
 import Anthropic from '@anthropic-ai/sdk';
 import { CLS_INFO, PHASE_FI, formatScore, type GameAnalysis } from './analysis';
+import { explainText, gameMove } from './explain';
 import type { Color } from './chessutil';
 import type { Profile } from './coach';
 import { formatLine, uciLineToSan } from './chessutil';
@@ -111,7 +112,7 @@ export function gameContext(a: GameAnalysis, me: Color | undefined, focusPly?: n
   for (const p of a.plies) {
     if (!['inaccuracy', 'mistake', 'miss', 'blunder', 'brilliant', 'great'].includes(p.cls)) continue;
     const num = `${Math.ceil(p.ply / 2)}${p.color === 'w' ? '.' : '...'}`;
-    L.push(`- ${num}${p.san} [${CLS_INFO[p.cls].label}] voittomahdollisuus ${Math.round(p.wpBefore)} % → ${Math.round(p.wpAfter)} % (${p.color === 'w' ? 'valkean' : 'mustan'} kannalta). Paras: ${p.bestSan ?? '-'}${p.bestLine ? `, jatko ${p.bestLine}` : ''}. Huomio: ${p.text}`);
+    L.push(`- ${num}${p.san} [${CLS_INFO[p.cls].label}] voittomahdollisuus ${Math.round(p.wpBefore)} % → ${Math.round(p.wpAfter)} % (${p.color === 'w' ? 'valkean' : 'mustan'} kannalta). Paras: ${p.bestSan ?? '-'}${p.bestLine ? `, jatko ${p.bestLine}` : ''}. Huomio: ${explainText(gameMove(a, p.ply), me)}`);
   }
   if (focusPly !== undefined && focusPly > 0) {
     const p = a.plies[focusPly - 1];
@@ -119,7 +120,7 @@ export function gameContext(a: GameAnalysis, me: Color | undefined, focusPly?: n
     if (p) {
       L.push('', `PELAAJA KATSOO NYT SIIRTOA ${Math.ceil(p.ply / 2)}${p.color === 'w' ? '.' : '...'}${p.san}`);
       L.push(`Asema ennen siirtoa (FEN): ${p.fenBefore}`);
-      L.push(`Luokitus: ${CLS_INFO[p.cls].label}. ${p.text}`);
+      L.push(`Luokitus: ${CLS_INFO[p.cls].label}. ${explainText(gameMove(a, p.ply), me)}`);
       pos?.lines.forEach((l, i) => {
         L.push(`Moottorin linja ${i + 1}: ${formatScore(l.s)} ${formatLine(p.fenBefore, uciToSanSafe(p.fenBefore, l.pv))}`);
       });

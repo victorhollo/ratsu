@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { ARROW_RGBA } from '../lib/explain';
+import { useEffect, useMemo, useState } from 'react';
+import { ARROW_RGBA, explainText } from '../lib/explain';
 import { Chess } from 'chess.js';
 import { Board, uciArrow, type BoardMove } from '../components/Board';
 import { CoachChat } from '../components/CoachChat';
@@ -291,38 +291,25 @@ function evalOrNull(fen: string, ms = 12000) {
   return Promise.race([evalOnce(fen, 14), new Promise<null>((r) => setTimeout(() => r(null), ms))]);
 }
 
-const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
-
 /** Why the played move was a mistake and why the best move is better, with the win chances side by side. */
 function DrillWhy({ d }: { d: MistakeDrill }) {
-  const w = d.why;
-  if (!w || w.same) return <p className="small">{d.text}</p>;
-  // whyBad already writes full sentences; never capitalise: "b6" → "B6" would name a bishop move
-  const bad = w.bad.startsWith('Tämä ') ? `${w.playedSan} ${w.bad.slice(5)}` : w.bad;
+  const { p } = d.move;
+  const text = useMemo(() => explainText(d.move, d.color), [d]);
   return (
     <div className="best-why drill-why">
       <div className="bw-cmp">
         <span className="bw good">
-          <b>{w.bestSan}</b>
-          <small>{Math.round(w.wpBest)} %</small>
+          <b>{d.bestSan}</b>
+          <small>{Math.round(p.wpBefore)} %</small>
         </span>
         <span className="bw-vs">vs</span>
         <span className="bw bad">
-          <b>{w.playedSan}</b>
-          <small>{Math.round(w.wpPlayed)} %</small>
+          <b>{d.played}</b>
+          <small>{Math.round(p.wpAfter)} %</small>
         </span>
         <span className="bw-note">voitto&shy;mahdollisuus</span>
       </div>
-      {bad && (
-        <p className="small">
-          <strong>Miksi {w.playedSan} oli virhe?</strong> {bad}
-        </p>
-      )}
-      {w.why && (
-        <p className="small">
-          <strong>Miksi {w.bestSan}?</strong> {cap(w.why)}.
-        </p>
-      )}
+      <p className="small">{text}</p>
     </div>
   );
 }

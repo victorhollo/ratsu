@@ -1,5 +1,5 @@
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { ARROW_RGBA, baseArrows, cachedExplanation, explainMove, refTone, resolveRef, type ExplainPart } from '../lib/explain';
+import { ARROW_RGBA, explain, gameMove, resolveRef, type Explained } from '../lib/explain';
 import { Chess } from 'chess.js';
 import { Board, uciArrow, type BoardMove } from '../components/Board';
 import { EvalBar } from '../components/EvalBar';
@@ -9,15 +9,14 @@ import { EngineLines, useLiveEval } from '../components/EngineLines';
 import { CoachChat } from '../components/CoachChat';
 import { Insights } from '../components/Insights';
 import { Icon } from '../components/Icon';
-import { Back, Card, ClsIcon, Go, NavButtons, Spinner, useArrowKeys } from '../components/ui';
+import { Back, Card, ClsIcon, Go, NavButtons, Spinner, Steady, useArrowKeys, useStill } from '../components/ui';
 import { useStepSound } from '../lib/sound';
-import { CLS_INFO, CLS_ORDER, PHASE_FI, formatScore, whyBetter, type Cls, type GameAnalysis, type Phase, type PlyAnalysis, type StoredLine } from '../lib/analysis';
+import { CLS_INFO, CLS_ORDER, PHASE_FI, formatScore, type Cls, type GameAnalysis, type Phase, type PlyAnalysis, type StoredLine } from '../lib/analysis';
 import { TOP_N, classifyLine, offerEval, useEvals } from '../lib/variation';
-import { aiKey, gameContext } from '../lib/ai';
+import { gameContext } from '../lib/ai';
 import { formatLine, uciLineToSan } from '../lib/chessutil';
 import { courseForOpening } from '../lib/coach';
-import { n1, loadGame, useSettings, type StoredGame } from '../lib/storage';
-import { CoachError } from '../lib/ai';
+import { n1, loadGame, type StoredGame } from '../lib/storage';
 import { logActivity, activity, dayStart } from '../lib/activity';
 import { navigate } from '../lib/router';
 import type { Score } from '../lib/engine';
@@ -30,8 +29,6 @@ const ENGINE_RGB = '52, 98, 163';
 /** The best moves as arrows, fading with rank. */
 const topArrows = (uci: (string | undefined)[] | undefined, rgb: string) =>
   (uci ?? []).filter((u): u is string => !!u).slice(0, TOP_N).flatMap((u, i) => uciArrow(u, `rgba(${rgb}, ${[0.9, 0.55, 0.35][i]})`));
-/** The bubble sits under the class pill and the win-chance line: drop what they already say. */
-const bubbleText = (t: string) => t.replace(/^(Epätarkkuus|Virhe)\. /, '').replace(/ ?Voittomahdollisuus \d+ % → \d+ %\./, '').trim();
 
 type Tab = 'summary' | 'moves' | 'insights' | 'ai';
 
@@ -111,38 +108,9 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
     });
   }, []);
 
-  const settings = useSettings();
-  // explanations cost API quota: only fetch when the user taps "Selitä" for this move (cached ones show for free)
-  const [ask, setAsk] = useState<{ key: string; n: number } | null>(null);
-  const [ex, setEx] = useState<{ key: string; state: 'loading' | 'done' | 'error' | 'nokey'; e?: ExplainPart[]; err?: string } | null>(null);
+  const { side, onWheel } = useStill(tab);
+
   const p = ply > 0 && !vari ? a.plies[ply - 1] : null;
-  const exKey = `${g.summary.id}:${ply}`;
-  const hasKey = !!aiKey(settings);
-  useEffect(() => {
-    if (!p || tab !== 'moves') return;
-    const hit = cachedExplanation(exKey);
-    if (hit) return setEx({ key: exKey, state: 'done', e: hit });
-    if (ask?.key !== exKey) return;
-    if (!hasKey) return setEx({ key: exKey, state: 'nokey' });
-    setEx({ key: exKey, state: 'loading' });
-    const ctrl = new AbortController();
-    explainMove(settings, a, ply, exKey, me, ctrl.signal)
-      .then((e) => setEx({ key: exKey, state: 'done', e }))
-      .catch((e) => {
-        if (!ctrl.signal.aborted) setEx({ key: exKey, state: 'error', err: e instanceof CoachError ? e.message : 'Selitys epäonnistui.' });
-      });
-    return () => ctrl.abort();
-  }, [ask, exKey, tab, hasKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  const exNow = p && ex?.key === exKey ? ex : null;
-  // linked phrases in the explanation: hover (mouse) previews, click/tap pins the position on the board
-  const [refHover, setRefHover] = useState<string | null>(null);
-  const [refPin, setRefPin] = useState<{ key: string; ref: string } | null>(null);
-  useEffect(() => {
-    setRefHover(null);
-    setRefPin(null);
-  }, [exKey]);
-  const refNow = exNow?.state === 'done' && !vari ? (refHover ?? (refPin?.key === exKey ? refPin.ref : null)) : null;
-  const refView = useMemo(() => (refNow ? resolveRef(a, ply, refNow) : null), [a, ply, refNow]);
   const fen = vari ? (vari.idx > 0 ? vari.moves[vari.idx - 1].fenAfter : a.positions[vari.base].fen) : a.positions[ply].fen;
   const live = useLiveEval(vari || engineOn ? fen : null, 22, 3);
   const stored = !vari ? a.positions[ply]?.lines[0]?.s : undefined;
@@ -162,15 +130,31 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
     () => (vari ? classifyLine(a, vari.base, vari.moves, evals.slice(1)) : []),
     [a, vari?.base, vari?.moves, evals], // eslint-disable-line react-hooks/exhaustive-deps
   );
-  const vp: PlyAnalysis | undefined = vari && vari.idx > 0 ? vPlies[vari.idx - 1] : undefined;
+  // a line starts one step before its first move (it is played out on the board), but its card is about that move from the start
+  const vi = vari ? Math.max(1, vari.idx) : 0;
+  const vp: PlyAnalysis | undefined = vari ? vPlies[vi - 1] : undefined;
   /** the three best moves in the position before the move on show */
   const topLines: StoredLine[] | undefined = vari
-    ? vari.idx > 0
-      ? (evals[vari.idx - 1]?.lines ?? (vari.idx === 1 ? a.positions[vari.base].lines : undefined))
-      : undefined
+    ? (evals[vi - 1]?.lines ?? (vi === 1 ? a.positions[vari.base].lines : undefined))
     : p
       ? (evals[0]?.lines ?? a.positions[p.ply - 1]?.lines)
       : undefined;
+
+  // why the move on show is good or bad; linked phrases show their position on the board: hover (mouse) previews, a tap pins
+  const x = useMemo<Explained | null>(() => {
+    if (!vari) return ply > 0 ? gameMove(a, ply) : null;
+    if (vari.best && vi === 1) return gameMove(a, vari.best);
+    return vp ? { p: vp, before: vi === 1 ? a.positions[vari.base] : evals[vi - 1], after: evals[vi], prev: vi === 1 ? a.plies[vari.base - 1] : vPlies[vi - 2] } : null;
+  }, [a, ply, vari, vi, vp]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [refHover, setRefHover] = useState<string | null>(null);
+  const [refPin, setRefPin] = useState<string | null>(null);
+  useEffect(() => {
+    setRefHover(null);
+    setRefPin(null);
+  }, [ply, vari, tab]);
+  const refNow = refHover ?? refPin;
+  const refView = useMemo(() => (x && refNow ? resolveRef(x, refNow) : null), [x, refNow]);
+  const why = x && <Why x={x} me={me} on={refNow} onHover={setRefHover} onPin={(r) => setRefPin((o) => (o === r ? null : r))} />;
 
   // multi-step board changes play out move by move instead of jumping
   const timers = useRef<number[]>([]);
@@ -294,7 +278,7 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
   let badge = null as { square: string; cls: Cls } | null;
   if (refView) {
     lastMove = [refView.from, refView.to];
-    arrows = [{ from: refView.from, to: refView.to, color: refView.color }];
+    arrows = [{ from: refView.from, to: refView.to, color: ARROW_RGBA[refView.color] }];
   } else if (vari) {
     const m = vari.moves[vari.idx - 1];
     if (m) lastMove = [m.from, m.to];
@@ -303,13 +287,7 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
   } else if (p) {
     lastMove = [p.uci.slice(0, 2), p.uci.slice(2, 4)];
     badge = { square: p.uci.slice(2, 4), cls: p.cls };
-    if (exNow) {
-      const all = baseArrows(a, ply);
-      const seen = new Set<string>();
-      arrows = all
-        .filter((x) => !seen.has(x.from + x.to) && seen.add(x.from + x.to))
-        .map((x) => ({ from: x.from, to: x.to, color: ARROW_RGBA[x.color] }));
-    } else if (p.bestUci && p.bestUci !== p.uci && !GOODISH.has(p.cls))
+    if (p.bestUci && p.bestUci !== p.uci && !GOODISH.has(p.cls))
       arrows = topArrows(topLines?.map((l) => l.pv[0]).filter((u) => u !== p.uci), BEST_RGB);
     if (engineOn) arrows = [...arrows, ...topArrows(live?.lines.map((l) => l.pv[0]), ENGINE_RGB)];
   } else if (engineOn) arrows = topArrows(live?.lines.map((l) => l.pv[0]), ENGINE_RGB);
@@ -319,6 +297,11 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
   const top = flip ? 'w' : 'b';
   const player = (c: 'w' | 'b') => (
     <div className="pstrip">
+      {c === top && (
+        <a className="strip-back" href={drill ? '#/valmentaja/virheet' : '#/analyysi'} aria-label={drill ? 'Takaisin harjoitukseen' : 'Takaisin peleihin'}>
+          <Icon name="back" />
+        </a>
+      )}
       <span className={`pdot ${c}`} />
       <strong>{c === 'w' ? a.meta.white : a.meta.black}</strong>
       {(c === 'w' ? a.meta.whiteElo : a.meta.blackElo) && <span className="muted">({c === 'w' ? a.meta.whiteElo : a.meta.blackElo})</span>}
@@ -343,14 +326,15 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
         </span>
         <button className={`switch ${engineOn || vari ? 'on' : ''}`} disabled={!!vari} aria-label="Moottori" onClick={() => setEngineOn(!engineOn)} />
       </div>
-      {(engineOn || vari) && <EngineLines fen={fen} result={live} onPlay={playLine} depthTarget={22} />}
+      {(engineOn || vari) && <EngineLines fen={fen} result={live} onPlay={playLine} depthTarget={22} rows={3} />}
     </Card>
   );
 
   return (
-    <div className="analysis-layout tall">
-      <div className="board-col">
+    <div className={`analysis-layout still tall ${drill ? 'has-back' : ''} ${tab === 'moves' || tab === 'insights' ? 'pinned' : ''}`}>
+      <div className="board-col" onWheel={onWheel}>
         {drill && <Back to="valmentaja/virheet">Takaisin harjoitukseen</Back>}
+        <div className="pin">
         {player(top)}
         <div className="board-row">
           <EvalBar score={evalScore} orientation={flip ? 'black' : 'white'} />
@@ -370,10 +354,11 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
             <Icon name="flip" />
           </button>
         </NavButtons>
+        </div>
         {tab !== 'summary' && <EvalGraph a={a} ply={sidePly} onSelect={go} compact />}
       </div>
 
-      <div className="side-col">
+      <div className="side-col" ref={side}>
         <div className="tabs" role="tablist">
           <button className={tab === 'summary' ? 'on' : ''} onClick={() => setTab('summary')}>Katsaus</button>
           <button className={tab === 'moves' ? 'on' : ''} onClick={() => setTab('moves')}>Siirrot</button>
@@ -392,34 +377,34 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
                 title={vari.best ? 'Paras jatko' : 'Oma muunnelma'}
                 actions={<button className="btn small" onClick={backToGame}>Palaa peliin</button>}
               >
-                {vari.best && vari.idx <= 1 && <BestWhy a={a} ply={vari.best} />}
-                {vari.idx > 0 &&
-                  (vp ? (
-                    <div className="vari-move">
-                      <span className="label-pill">
-                        <ClsIcon cls={vp.cls} size={20} title={false} /> {CLS_INFO[vp.cls].label}
-                      </span>
-                      <h2>
-                        {moveNo(vp.ply, vp.color)} {vp.san}
-                      </h2>
-                      <div className="wp-line">
-                        Arvio <b>{formatScore(evals[vari.idx]?.lines[0]?.s)}</b>
-                        {Math.abs(vp.wpBefore - vp.wpAfter) >= 1 && (
-                          <>
-                            {' '}· voittomahdollisuus <b>{Math.round(vp.wpBefore)} %</b> → <b>{Math.round(vp.wpAfter)} %</b>
-                          </>
-                        )}
-                      </div>
-                      {!vari.best && <div className="bubble">{bubbleText(vp.text)}</div>}
+                <Steady>
+                  {vari.best && vi === 1 && <BestVs p={a.plies[vari.best - 1]} />}
+                  <div className="vari-move">
+                    <span className="label-pill">
+                      {vp ? <ClsIcon cls={vp.cls} size={20} title={false} /> : <span className="spinner" />} {vp ? CLS_INFO[vp.cls].label : 'Arvioidaan…'}
+                    </span>
+                    <h2>
+                      {moveNo(vari.base + vi, (vari.base + vi) % 2 === (startTurn === 'w' ? 1 : 0) ? 'w' : 'b')} {vari.moves[vi - 1].san}
+                    </h2>
+                    <div className="wp-line">
+                      Arvio <b>{vp ? formatScore(evals[vi]?.lines[0]?.s) : '…'}</b>
+                      {vp && Math.abs(vp.wpBefore - vp.wpAfter) >= 1 && (
+                        <>
+                          {' '}· voittomahdollisuus <b>{Math.round(vp.wpBefore)} %</b> → <b>{Math.round(vp.wpAfter)} %</b>
+                        </>
+                      )}
                     </div>
-                  ) : (
-                    <p className="vari-wait muted">
-                      <span className="spinner" /> Arvioidaan siirtoa {vari.moves[vari.idx - 1].san}…
-                    </p>
-                  ))}
-                {vari.idx > 0 && topLines && (
-                  <TopMoves fen={vari.idx > 1 ? vari.moves[vari.idx - 2].fenAfter : a.positions[vari.base].fen} lines={topLines} played={vari.moves[vari.idx - 1].uci} tag="valittu" onPlay={playAlt} />
-                )}
+                    <div className="bubble">
+                      {vari.best && vi === 1 && a.plies[vari.best - 1].uci !== vari.moves[0].uci && (
+                        <span className="why-of">
+                          Pelissä tuli {moveNo(vari.best, a.plies[vari.best - 1].color)} {a.plies[vari.best - 1].san}
+                        </span>
+                      )}
+                      {why ?? <span className="muted">Moottori arvioi siirtoa.</span>}
+                    </div>
+                  </div>
+                </Steady>
+                <TopMoves fen={vi > 1 ? vari.moves[vi - 2].fenAfter : a.positions[vari.base].fen} lines={topLines} played={vari.moves[vi - 1].uci} tag="valittu" onPlay={playAlt} />
                 <VariLine baseFen={a.positions[vari.base].fen} moves={vari.moves} plies={vPlies} idx={vari.idx} onSelect={(i) => { stopSeq(); setVari({ ...vari, idx: i }); }} />
               </Card>
             ) : p ? (
@@ -440,61 +425,9 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
                   {p.clock !== undefined && <> · kello {clockFmt(p.clock)}</>}
                 </div>
                 {p.opening && <div className="muted small">{p.opening}</div>}
-                {exNow?.state !== 'done' && <div className="bubble">{bubbleText(p.text)}</div>}
-                {topLines && <TopMoves fen={p.fenBefore} lines={topLines} played={p.uci} onPlay={playAlt} />}
-                {exNow && (
-                  <div className="explain">
-                    <div className="explain-h">
-                      <Icon name="spark" /> Valmentaja
-                    </div>
-                    {exNow.state === 'loading' && <p className="typing">Valmentaja miettii…</p>}
-                    {exNow.state === 'done' && (
-                      <p className="ex-text">
-                        {exNow.e!.map((x, i) =>
-                          x.ref ? (
-                            <span
-                              key={i}
-                              role="button"
-                              tabIndex={0}
-                              className={`ex-ref ${refTone(a, ply, x.ref)} ${refNow === x.ref ? 'on' : ''}`}
-                              onPointerEnter={(e) => e.pointerType === 'mouse' && setRefHover(x.ref!)}
-                              onPointerLeave={(e) => e.pointerType === 'mouse' && setRefHover(null)}
-                              onClick={() => setRefPin((r) => (r?.key === exKey && r.ref === x.ref ? null : { key: exKey, ref: x.ref! }))}
-                              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), e.currentTarget.click())}
-                            >
-                              {x.t}
-                            </span>
-                          ) : (
-                            <span key={i}>{x.t}</span>
-                          ),
-                        )}
-                      </p>
-                    )}
-                    {exNow.state === 'error' && <p className="error-text">{exNow.err}</p>}
-                    {exNow.state === 'nokey' && (
-                      <p className="small">
-                        Nuolet näyttävät paremman siirron (vihreä) ja vastustajan vastaiskun (punainen). Kirjoitetun selityksen saat, kun lisäät
-                        ilmaisen avaimen <a href="#/asetukset">asetuksissa</a>.
-                      </p>
-                    )}
-                    {exNow.state === 'done' && exNow.e!.some((x) => x.ref) ? (
-                      <div className="explain-legend">
-                        Osoita tai napauta alleviivattua kohtaa – lauta näyttää, mihin se johtaa.
-                      </div>
-                    ) : (
-                      <div className="explain-legend">
-                        <span><i style={{ background: ARROW_RGBA.green }} /> parempi</span>
-                        <span><i style={{ background: ARROW_RGBA.red }} /> uhka / vastaisku</span>
-                      </div>
-                    )}
-                  </div>
-                )}
+                <div className="bubble">{why}</div>
+                <TopMoves fen={p.fenBefore} lines={topLines} played={p.uci} onPlay={playAlt} />
                 <div className="move-actions">
-                  {exNow?.state !== 'done' && exNow?.state !== 'loading' && (
-                    <button className="btn primary" onClick={() => setAsk({ key: exKey, n: Date.now() })}>
-                      <Icon name="spark" /> Selitä
-                    </button>
-                  )}
                   {a.positions[p.ply - 1]?.lines[0]?.pv.length ? (
                     <button className="btn" onClick={() => showBest(p.ply)}>
                       <Icon name="bulb" /> Paras jatko
@@ -681,46 +614,57 @@ function PhaseIc({ acc }: { acc?: number }) {
   );
 }
 
-/** "Paras jatko": the better move against the played one, and in one or two sentences why. */
-function BestWhy({ a, ply }: { a: GameAnalysis; ply: number }) {
-  const w = useMemo(() => whyBetter(a, ply), [a, ply]);
-  if (!w) return null;
+/** The explanation of a move. Its linked phrases show on the board what they talk about. */
+function Why({ x, me, on, onHover, onPin }: { x: Explained; me?: 'w' | 'b'; on: string | null; onHover: (ref: string | null) => void; onPin: (ref: string) => void }) {
+  const parts = useMemo(() => explain(x, me).map((q) => ({ ...q, color: q.ref && resolveRef(x, q.ref)?.color })), [x, me]);
   return (
-    <div className="best-why">
-      {!w.same && (
-        <div className="bw-cmp">
-          <span className="bw good">
-            <b>{w.bestSan}</b>
-            <small>{Math.round(w.wpBest)} %</small>
+    <>
+      {parts.map((q, i) =>
+        q.color ? (
+          <span
+            key={i}
+            role="button"
+            tabIndex={0}
+            className={`ex-ref ${q.color} ${on === q.ref ? 'on' : ''}`}
+            onPointerEnter={(e) => e.pointerType === 'mouse' && onHover(q.ref!)}
+            onPointerLeave={(e) => e.pointerType === 'mouse' && onHover(null)}
+            onClick={() => onPin(q.ref!)}
+            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), e.currentTarget.click())}
+          >
+            {q.t}
           </span>
-          <span className="bw-vs">vs</span>
-          <span className="bw bad">
-            <b>{w.playedSan}</b>
-            <small>{Math.round(w.wpPlayed)} %</small>
-          </span>
-          <span className="bw-note">voitto&shy;mahdollisuus</span>
-        </div>
-      )}
-      <p>
-        {w.same ? (
-          <>
-            Pelasit parhaan siirron{w.why ? <> – {w.why}</> : null}.
-          </>
         ) : (
-          <>
-            <strong>{w.bestSan}</strong> on parempi{w.why ? <>, koska {w.why}</> : null}. {w.bad.startsWith('Tämä ') ? <><strong>{w.playedSan}</strong> {w.bad.slice(5)}</> : w.bad}
-          </>
-        )}
-      </p>
+          <span key={i}>{q.t}</span>
+        ),
+      )}
+    </>
+  );
+}
+
+/** "Paras jatko": the better move against the played one. */
+function BestVs({ p }: { p: PlyAnalysis }) {
+  if (!p.bestSan || p.bestUci === p.uci) return null;
+  return (
+    <div className="bw-cmp">
+      <span className="bw good">
+        <b>{p.bestSan}</b>
+        <small>{Math.round(p.wpBefore)} %</small>
+      </span>
+      <span className="bw-vs">vs</span>
+      <span className="bw bad">
+        <b>{p.san}</b>
+        <small>{Math.round(p.wpAfter)} %</small>
+      </span>
+      <span className="bw-note">voitto&shy;mahdollisuus</span>
     </div>
   );
 }
 
 /** The engine's best options in a position, each playable on the board. */
-function TopMoves({ fen, lines, played, tag = 'pelattu', onPlay }: { fen: string; lines: StoredLine[]; played: string; tag?: string; onPlay: (pv: string[], rank: number) => void }) {
+function TopMoves({ fen, lines, played, tag = 'pelattu', onPlay }: { fen: string; lines?: StoredLine[]; played: string; tag?: string; onPlay: (pv: string[], rank: number) => void }) {
   const rows = useMemo(
     () =>
-      lines
+      (lines ?? [])
         .slice(0, TOP_N)
         .filter((l) => l.pv.length)
         .map((l) => {
@@ -729,10 +673,12 @@ function TopMoves({ fen, lines, played, tag = 'pelattu', onPlay }: { fen: string
         }),
     [fen, lines],
   );
-  if (!rows.length) return null;
+  // room for every row from the start: the engine fills them in without moving what is below
+  const count = useMemo(() => Math.max(rows.length, Math.min(TOP_N, new Chess(fen).moves().length)), [fen, rows.length]);
+  if (!count) return null;
   return (
     <div className="top-moves">
-      <div className="tm-h">{rows.length > 1 ? `${rows.length} parasta siirtoa` : 'Paras siirto'}</div>
+      <div className="tm-h">{count > 1 ? `${count} parasta siirtoa` : 'Paras siirto'}</div>
       {rows.map(({ l, san, rest }, i) => (
         <button key={i} className={`tm-row ${i === 0 ? 'first' : ''}`} onClick={() => onPlay(l.pv, i)} title="Pelaa laudalla">
           <span className="tm-rank">{i + 1}</span>
@@ -743,6 +689,12 @@ function TopMoves({ fen, lines, played, tag = 'pelattu', onPlay }: { fen: string
           </span>
           <span className="tm-score">{formatScore(l.s)}</span>
         </button>
+      ))}
+      {Array.from({ length: count - rows.length }, (_, i) => (
+        <div key={`w${i}`} className="tm-row wait">
+          <span className="tm-rank">{rows.length + i + 1}</span>
+          <span className="tm-line">…</span>
+        </div>
       ))}
     </div>
   );

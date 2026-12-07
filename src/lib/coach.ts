@@ -1,5 +1,6 @@
 // Rule-based coach: aggregates analysed games into a profile, weaknesses and a training plan.
-import { whyBetter, winPct, type BetterWhy, type Cls, type GameAnalysis, type Phase } from './analysis';
+import { winPct, type Cls, type GameAnalysis, type Phase } from './analysis';
+import { gameMove, type Explained } from './explain';
 import type { Color } from './chessutil';
 import { logActivity } from './activity';
 import { n1, createLocalStore, type StoredGame } from './storage';
@@ -271,11 +272,10 @@ export interface MistakeDrill {
   bestSan: string;
   bestLine?: string;
   cls: Cls;
-  text: string;
+  /** The mistake with the engine's lines, for the explanation. */
+  move: Explained;
   opponent: string;
   date?: string;
-  /** Fresh explanation (the stored text may come from an older analyser). */
-  why?: BetterWhy;
 }
 
 export const drillProgress = createLocalStore<Record<string, { box: number; due: number; seen: number }>>(
@@ -316,8 +316,7 @@ export function mistakeDrills(games: StoredGame[]): MistakeDrill[] {
         bestSan: p.bestSan,
         bestLine: p.bestLine,
         cls: p.cls,
-        text: p.text,
-        why: whyBetter(a, p.ply) ?? undefined,
+        move: gameMove(a, p.ply),
         opponent: me === 'w' ? a.meta.black : a.meta.white,
         date: a.meta.date,
       });

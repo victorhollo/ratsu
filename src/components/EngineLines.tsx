@@ -25,8 +25,15 @@ export function useLiveEval(fen: string | null, depth = 22, multipv = 3): Engine
 }
 
 export function EngineLines({
-  fen, result, onPlay, depthTarget,
-}: { fen: string; result: EngineResult | null; onPlay?: (uci: string[]) => void; depthTarget?: number }) {
+  fen, result, onPlay, depthTarget, rows,
+}: {
+  fen: string;
+  result: EngineResult | null;
+  onPlay?: (uci: string[]) => void;
+  depthTarget?: number;
+  /** Keep room for this many lines, so that nothing below moves while the next position is being searched. */
+  rows?: number;
+}) {
   let over: string | null = null;
   try {
     const c = new Chess(fen);
@@ -36,10 +43,11 @@ export function EngineLines({
   } catch {
     over = 'Virheellinen asema.';
   }
-  if (over) return <div className="elines muted">{over}</div>;
-  if (!result || !result.lines.length) return <div className="elines muted"><span className="spinner" /> Moottori laskee…</div>;
+  const style = rows ? { minHeight: `calc(1.5em + 4px + ${rows * 45}px)` } : undefined;
+  if (over) return <div className="elines muted" style={style}>{over}</div>;
+  if (!result || !result.lines.length) return <div className="elines muted" style={style}><span><span className="spinner" /> Moottori laskee…</span></div>;
   return (
-    <div className="elines">
+    <div className="elines" style={style}>
       <div className="elines-h">
         Stockfish 19 · syvyys {result.depth}
         {depthTarget ? `/${depthTarget}` : ''}

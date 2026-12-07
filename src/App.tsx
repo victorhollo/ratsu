@@ -115,7 +115,7 @@ export function App() {
         <a href="#/asetukset" className="gear" aria-label="Asetukset"><Icon name="gear" /></a>
       </header>
       <main className="main">
-        {p0 !== 'peli' && p0 !== 'analyysi' && <JobBanner />}
+        {p0 !== 'peli' && p0 !== 'analyysi' && p0 !== 'lauta' && <JobBanner />}
         {page}
       </main>
       <nav className="bottomnav">

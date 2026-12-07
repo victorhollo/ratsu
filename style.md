@@ -25,7 +25,9 @@ Otsikot kevyitä ja tiiviitä (välistys −0,045 em). Kaksisävyinen otsikko: e
 Kortit 24 px (puhelin) ja 28 px (tietokone), upotukset 16 px, napit pillereitä. Välit 4, 8, 12, 16, 24, 32, 48.
 
 ## Yksi outo teko
-3D-nappula seisoo ensimmäisen kortin yläreunalla ja rikkoo kehyksen. Alueilla on omat nappulansa:
+3D-nappula. Etusivulla se on aina kokonaan laatikkonsa sisällä (laatoissa keskellä, jalusta tekstin yläpuolella; isossa
+kuvassa ratsu ja sotilas näkyvät kokonaisina kaikilla leveyksillä). Muilla sivuilla se seisoo ensimmäisen kortin yläreunalla.
+Nappulaa ei koskaan leikata. Alueilla on omat nappulansa:
 kuningas = valmentaja, ratsu = taktiikka, sotilaat = avaukset, tornit = pelaaminen, kaatunut kuningas = virheet,
 portaat = tavoite, kuningatar = analyysi. Nappulamallit: Poly Haven "Chess Set" (Riley Queen), renderöity itse.
 

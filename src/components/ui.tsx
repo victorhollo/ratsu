@@ -1,4 +1,4 @@
-import { useEffect, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode, type WheelEvent } from 'react';
 import fall from '../assets/art/fall.webp';
 import king from '../assets/art/king.webp';
 import knight from '../assets/art/knight.webp';
@@ -59,6 +59,52 @@ export function useArrowKeys(onPrev: () => void, onNext: () => void, onFirst?: (
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
   });
+}
+
+/**
+ * Board pages where the page itself never scrolls (desktop): the side column does, also with the wheel over the board.
+ * A change of `view` starts the new content from its top.
+ */
+export function useStill(view?: string) {
+  const side = useRef<HTMLDivElement>(null);
+  const shown = useRef(view);
+  useLayoutEffect(() => {
+    if (shown.current === view) return;
+    shown.current = view;
+    side.current?.scrollTo(0, 0);
+    window.scrollTo(0, 0);
+  }, [view]);
+  const onWheel = (e: WheelEvent) => {
+    if (!e.ctrlKey) side.current?.scrollBy(0, e.deltaY * (e.deltaMode ? 40 : 1));
+  };
+  return { side, onWheel };
+}
+
+/** Content that keeps the tallest height it has had, so that what is below it stays put. */
+export function Steady({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    let width = 0;
+    let max = 0;
+    const fit = () => {
+      const { offsetWidth: w, offsetHeight: h } = inner.current!;
+      if (!h) return; // hidden tab
+      if (w !== width) max = 0;
+      width = w;
+      max = Math.max(max, h);
+      box.current!.style.minHeight = `${max}px`;
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(inner.current!);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <div ref={box}>
+      <div ref={inner}>{children}</div>
+    </div>
+  );
 }
 
 export function NavButtons({ onFirst, onPrev, onNext, onLast, children }: { onFirst: () => void; onPrev: () => void; onNext: () => void; onLast: () => void; children?: ReactNode }) {
@@ -144,23 +190,23 @@ export function Go({ children, onClick, wide, disabled }: { children: ReactNode;
   );
 }
 
-// b: height of the piece's base in its picture, r: empty share on the right, k: size factor
+// b: height of the piece's base in its picture, c: its centre across, r: empty share on the right, k: size factor
 const ART = {
-  king: { src: king, b: 0.882, r: 0.377, k: 1 },
-  queen: { src: queen, b: 0.873, r: 0.375, k: 1 },
-  knight: { src: knight, b: 0.863, r: 0.364, k: 1 },
-  pawn: { src: pawn, b: 0.809, r: 0.371, k: 1 },
-  pawns: { src: pawns, b: 0.771, r: 0.173, k: 0.85 },
-  play: { src: play, b: 0.795, r: 0.229, k: 0.95 },
-  fall: { src: fall, b: 0.716, r: 0.159, k: 0.85 },
-  steps: { src: steps, b: 0.777, r: 0.152, k: 0.85 },
+  king: { src: king, b: 0.882, c: 0.457, r: 0.377, k: 1 },
+  queen: { src: queen, b: 0.873, c: 0.459, r: 0.375, k: 1 },
+  knight: { src: knight, b: 0.863, c: 0.438, r: 0.364, k: 1 },
+  pawn: { src: pawn, b: 0.809, c: 0.465, r: 0.371, k: 1 },
+  pawns: { src: pawns, b: 0.771, c: 0.481, r: 0.173, k: 0.85 },
+  play: { src: play, b: 0.795, c: 0.47, r: 0.229, k: 0.95 },
+  fall: { src: fall, b: 0.834, c: 0.566, r: 0.079, k: 0.85 },
+  steps: { src: steps, b: 0.777, c: 0.462, r: 0.152, k: 0.85 },
 };
 export type ArtName = keyof typeof ART;
 
 /** A 3D piece. Its place and size come from the parent's CSS. */
 export function Art({ name }: { name: ArtName }) {
   const a = ART[name];
-  return <img className="art" src={a.src} alt="" width={560} height={560} draggable={false} style={{ '--b': a.b, '--r': a.r, '--k': a.k } as CSSProperties} />;
+  return <img className="art" src={a.src} alt="" width={560} height={560} draggable={false} style={{ '--b': a.b, '--c': a.c, '--r': a.r, '--k': a.k } as CSSProperties} />;
 }
 
 /** Page title; the piece stands on the top edge of the card that follows. */

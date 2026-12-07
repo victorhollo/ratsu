@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Art, Card, Go, HubItem, Sparkline, type ArtName } from '../components/ui';
+import { Art, Card, Go, Sparkline, type ArtName } from '../components/ui';
 import { PlanCard, nextItem } from '../components/DailyPlan';
 import { dailyPuzzle, loadPuzzles, puzzleStats, todayKey, type Puzzle } from '../lib/puzzles';
 import { navigate } from '../lib/router';
-import { createLocalStore, useGameIndex, useSettings } from '../lib/storage';
+import { useGameIndex, useSettings } from '../lib/storage';
 import { useProfile } from '../lib/useProfile';
 import { useDaily, useSkills } from '../lib/useDaily';
 import { GameList } from './Analyze';
 import { runPlan } from './Coach';
 import stage from '../assets/art/stage.webp';
-import stageKnight from '../assets/art/stage-knight.webp';
 
 const PUZZLE_GOAL = 10;
 const WEEK_GOAL = 5;
@@ -19,10 +18,6 @@ function greeting() {
   const h = new Date().getHours();
   return h < 5 ? 'Hyvää yötä' : h < 10 ? 'Hyvää huomenta' : h < 17 ? 'Hyvää päivää' : 'Hyvää iltaa';
 }
-
-type Layout = 'a' | 'b' | 'c';
-/** Which of the three home layouts is shown, until one is chosen. */
-const layoutStore = createLocalStore<Layout>('ratsu.home', 'a');
 
 function useHome() {
   const games = useGameIndex();
@@ -41,7 +36,7 @@ function useHome() {
   const empty = games.length === 0;
   const word = NUM[left] ?? String(left);
   return {
-    games, d, left, empty,
+    games, d, empty,
     next: nextItem(d),
     named: !!(settings.chesscom || settings.lichess),
     rating: stats.rating,
@@ -73,24 +68,7 @@ type HomeData = ReturnType<typeof useHome>;
 
 export function Home() {
   const h = useHome();
-  const layout = layoutStore.use();
-  return (
-    <div className={`page home home-${h.empty ? 'a' : layout}`}>
-      {h.empty ? <Empty h={h} /> : layout === 'b' ? <LayoutB h={h} /> : layout === 'c' ? <LayoutC h={h} /> : <LayoutA h={h} />}
-      {!h.empty && (
-        <div className="home-pick">
-          <span className="small muted">Etusivun malli</span>
-          <div className="seg full" role="group" aria-label="Etusivun malli">
-            {(['a', 'b', 'c'] as Layout[]).map((x) => (
-              <button key={x} className={x === layout ? 'on' : ''} aria-pressed={x === layout} onClick={() => { layoutStore.set(x); scrollTo(0, 0); }}>
-                {x.toUpperCase()}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
-  );
+  return <div className="page home">{h.empty ? <Empty h={h} /> : <Full h={h} />}</div>;
 }
 
 // ---------------------------------------------------------------- shared parts
@@ -138,9 +116,9 @@ function Tiles({ h }: { h: HomeData }) {
   );
 }
 
-function Rating({ h, dark }: { h: HomeData; dark?: boolean }) {
+function Rating({ h }: { h: HomeData }) {
   return (
-    <Card className={`rating ${dark ? 'dark' : ''}`} title="Taktiikkaluku" actions={<button className="btn small" onClick={() => navigate('taktiikka/tehtavat')}>Ratkaise</button>}>
+    <Card className="rating dark" title="Taktiikkaluku" actions={<button className="btn small" onClick={() => navigate('taktiikka/tehtavat')}>Ratkaise</button>}>
       <div className="big-num">{h.rating}</div>
       {h.series.length > 1 ? <Sparkline values={h.series} /> : <p className="muted small">Ratkaise tehtäviä, niin näet kehityksesi tässä.</p>}
     </Card>
@@ -180,18 +158,14 @@ function Empty({ h }: { h: HomeData }) {
   );
 }
 
-// ---------------------------------------------------------------- A: the stage
-
-function LayoutA({ h }: { h: HomeData }) {
+/** The next exercise on a stage, the day's plan beside it. */
+function Full({ h }: { h: HomeData }) {
   return (
     <>
       <div className="ha-top">
         <Head h={h} />
         <section className="stage">
-          <div className="stage-bg">
-            <img src={stage} alt="" width={1680} height={790} draggable={false} />
-          </div>
-          <img className="stage-kn" src={stageKnight} alt="" width={320} height={550} draggable={false} />
+          <img src={stage} alt="" width={2450} height={980} draggable={false} />
           {h.d && (
             <Go wide onClick={() => (h.next ? runPlan(h.next.action) : navigate('taktiikka/tehtavat'))}>
               <b>{h.next ? h.next.title : 'Ratkaise lisää tehtäviä'}</b>
@@ -202,72 +176,11 @@ function LayoutA({ h }: { h: HomeData }) {
         <Stats h={h} />
         <div className="ha-side">
           <PlanCard d={h.d} />
-          <Rating h={h} dark />
+          <Rating h={h} />
         </div>
       </div>
       <Tiles h={h} />
       <Recent h={h} />
-    </>
-  );
-}
-
-// ---------------------------------------------------------------- B: the black card
-
-function LayoutB({ h }: { h: HomeData }) {
-  return (
-    <>
-      <div className="hb-top">
-        <div className="col-art">
-          <Head h={h} />
-          <PlanCard d={h.d} className="dark on-card" art="knight" arrow />
-        </div>
-        <Tiles h={h} />
-      </div>
-      <div className="hb-low">
-        <Card>
-          <Stats h={h} />
-        </Card>
-        <Rating h={h} />
-        <Recent h={h} />
-      </div>
-    </>
-  );
-}
-
-// ---------------------------------------------------------------- C: one big number
-
-function LayoutC({ h }: { h: HomeData }) {
-  return (
-    <>
-      <header className="hc-hero">
-        <div className="hc-num" aria-hidden="true">{h.d ? h.left : ''}</div>
-        <Art name="knight" />
-        <div className="hc-text">
-          <div className="eyebrow">{today()}</div>
-          <h1>
-            {greeting()}. <span>{h.line || ' '}</span>
-          </h1>
-        </div>
-      </header>
-      <div className="hc-cols">
-        <PlanCard d={h.d} className="bare" arrow />
-        <div>
-          <Stats h={h} />
-          <div className="hub">
-            {h.links.map((l) => (
-              <HubItem key={l.to} title={l.title} sub={l.sub} onClick={() => navigate(l.to)} />
-            ))}
-            <HubItem title="Taktiikkaluku" sub="Ratkaise lisää tehtäviä" right={<span className="hub-num">{h.rating}</span>} onClick={() => navigate('taktiikka/tehtavat')} />
-          </div>
-        </div>
-      </div>
-      <section className="hc-recent">
-        <header className="card-h">
-          <h2>Viimeisimmät pelit</h2>
-          <button className="btn small" onClick={() => navigate('analyysi')}>Kaikki</button>
-        </header>
-        <GameList games={h.games} limit={3} />
-      </section>
     </>
   );
 }

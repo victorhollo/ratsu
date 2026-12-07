@@ -6,7 +6,7 @@ import { EvalBar } from '../components/EvalBar';
 import { EngineLines, useLiveEval } from '../components/EngineLines';
 import { MoveList } from '../components/MoveList';
 import { Icon } from '../components/Icon';
-import { Card, NavButtons, useArrowKeys } from '../components/ui';
+import { Card, NavButtons, useArrowKeys, useStill } from '../components/ui';
 import { navigate } from '../lib/router';
 import { useStepSound } from '../lib/sound';
 
@@ -63,11 +63,20 @@ export function FreeBoard({ initialFen }: { initialFen?: string }) {
     }
   };
   const last = idx > 0 ? moves[idx - 1] : null;
-  const turn = fen.split(' ')[1];
+  const turnText = fen.split(' ')[1] === 'w' ? 'Valkea siirtää' : 'Musta siirtää';
+  const { side, onWheel } = useStill();
 
   return (
-    <div className="analysis-layout compact">
-      <div className="board-col">
+    <div className="analysis-layout still compact pinned">
+      <div className="board-col" onWheel={onWheel}>
+        <div className="pin">
+        <div className="pstrip phone-only">
+          <a className="strip-back" href="#/analyysi" aria-label="Takaisin peleihin">
+            <Icon name="back" />
+          </a>
+          <strong>Analyysilauta</strong>
+          <span className="acc">{turnText}</span>
+        </div>
         <div className="board-row">
           <EvalBar score={live?.lines[0]?.score} orientation={flip ? 'black' : 'white'} />
           <Board fen={fen} orientation={flip ? 'black' : 'white'} interactive="both" onMove={onMove} lastMove={last ? [last.from, last.to] : null} arrows={uciArrow(live?.bestmove ?? undefined, ARROW_RGBA.blue)} />
@@ -75,10 +84,11 @@ export function FreeBoard({ initialFen }: { initialFen?: string }) {
         <NavButtons onFirst={() => setIdx(0)} onPrev={() => setIdx(Math.max(0, idx - 1))} onNext={() => setIdx(Math.min(moves.length, idx + 1))} onLast={() => setIdx(moves.length)}>
           <button onClick={() => setFlip(!flip)} aria-label="Käännä lauta" title="Käännä lauta"><Icon name="flip" /></button>
         </NavButtons>
+        </div>
       </div>
-      <div className="side-col">
-        <Card title="Analyysilauta" actions={<span className="muted small">{turn === 'w' ? 'Valkea siirtää' : 'Musta siirtää'}</span>}>
-          <EngineLines fen={fen} result={live} onPlay={playLine} depthTarget={24} />
+      <div className="side-col" ref={side}>
+        <Card className="fb-engine" title="Analyysilauta" actions={<span className="muted small">{turnText}</span>}>
+          <EngineLines fen={fen} result={live} onPlay={playLine} depthTarget={24} rows={multipv} />
           <div className="row wrap">
             <span className="muted small">Linjoja:</span>
             <div className="seg">

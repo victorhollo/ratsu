@@ -277,7 +277,7 @@ export async function evaluatePositions(
 
 // ---------------------------------------------------------------- classification
 
-function mateScoreFor(s: Score, c: Color): number | null {
+export function mateScoreFor(s: Score, c: Color): number | null {
   if (s.mate === undefined) return null;
   const m = c === 'w' ? s.mate : -s.mate;
   return m;
@@ -634,38 +634,4 @@ function explainMove(a: ExplainArgs): string {
       return `${head} ${bad} Parempi oli ${bestSan}${why ? `, koska ${why}` : ''}. Voittomahdollisuus ${pct(a.wpBefore)} → ${pct(a.wpAfter)}.`;
     }
   }
-}
-
-export interface BetterWhy {
-  bestSan: string;
-  playedSan: string;
-  /** Played move was the engine's top choice. */
-  same: boolean;
-  /** Why the best move works, e.g. "se voittaa lähetin". */
-  why: string;
-  /** What the played move allowed (full sentences), empty when it was fine. */
-  bad: string;
-  wpBest: number;
-  wpPlayed: number;
-}
-
-/** Short, engine-backed reason why the best move beats the move played at `ply` (1-based). */
-export function whyBetter(a: GameAnalysis, ply: number): BetterWhy | null {
-  const p = a.plies[ply - 1];
-  const before = a.positions[ply - 1];
-  const after = a.positions[ply];
-  const best = before?.lines[0];
-  if (!p || !best?.pv.length) return null;
-  const bestSan = p.bestSan ?? uciLineToSan(p.fenBefore, best.pv, 1)[0];
-  const same = best.pv[0] === p.uci;
-  const why = whyBest(p.fenBefore, best, p.color);
-  let bad = '';
-  if (!same && after && p.loss >= 5) {
-    const m = {
-      san: p.san, uci: p.uci, color: p.color, before: p.fenBefore, after: p.fenAfter, from: p.uci.slice(0, 2), to: p.uci.slice(2, 4),
-      captured: parseFen(p.fenBefore)[sqIndex(p.uci.slice(2, 4))]?.type, inCheckBefore: false, legalCount: 0,
-    };
-    bad = whyBad({ m, me: p.color, cls: p.cls, before, after, wpBefore: p.wpBefore, wpAfter: p.wpAfter, bestSan, tags: [] });
-  }
-  return { bestSan, playedSan: p.san, same, why, bad, wpBest: p.wpBefore, wpPlayed: p.wpAfter };
 }
