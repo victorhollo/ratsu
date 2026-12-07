@@ -4,6 +4,8 @@ export interface ArrowSpec {
   from: string;
   to: string;
   color: string;
+  /** 0–1; left out = the normal strength */
+  opacity?: number;
 }
 
 // Geometry in square units (the layer's viewBox is 8×8).
@@ -65,7 +67,7 @@ export const BoardArrows = memo(function BoardArrows({ arrows, flip }: { arrows:
         const { d, head } = arrowShape(a, flip, shared);
         const c = solid(a.color);
         return (
-          <g key={a.from + a.to + c} className="arw">
+          <g key={a.from + a.to + c} className="arw" style={a.opacity === undefined ? undefined : { opacity: a.opacity }}>
             <path d={d} fill="none" stroke={c} strokeWidth={SHAFT} strokeLinejoin="round" />
             <polygon points={head} fill={c} strokeLinejoin="round" stroke={c} strokeWidth={0.02} />
           </g>

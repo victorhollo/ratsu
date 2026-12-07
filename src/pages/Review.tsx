@@ -12,7 +12,7 @@ import { Insights } from '../components/Insights';
 import { Icon } from '../components/Icon';
 import { Back, Card, ClsIcon, Go, NavButtons, Spinner, Steady, useArrowKeys, useStill } from '../components/ui';
 import { useStepSound } from '../lib/sound';
-import { CLS_INFO, CLS_ORDER, PHASE_FI, formatScore, type Cls, type GameAnalysis, type Phase, type PlyAnalysis, type StoredLine } from '../lib/analysis';
+import { CLS_INFO, CLS_ORDER, PHASE_FI, formatScore, winPctWhite, type Cls, type GameAnalysis, type Phase, type PlyAnalysis, type StoredLine } from '../lib/analysis';
 import { TOP_N, classifyLine, offerEval, useEvals } from '../lib/variation';
 import { gameContext } from '../lib/ai';
 import { linkMoves, moveView } from '../lib/moveLinks';
@@ -28,9 +28,13 @@ const GOODISH = new Set<Cls>(['best', 'book', 'forced', 'brilliant', 'great']);
 const KEY = new Set<Cls>(['brilliant', 'great', 'miss', 'mistake', 'blunder']);
 const BEST_RGB = '62, 138, 48';
 const ENGINE_RGB = '52, 98, 163';
-/** The best moves as arrows, fading with rank. */
-const topArrows = (uci: (string | undefined)[] | undefined, rgb: string) =>
-  (uci ?? []).filter((u): u is string => !!u).slice(0, TOP_N).flatMap((u, i) => uciArrow(u, `rgba(${rgb}, ${[0.9, 0.55, 0.35][i]})`));
+/** An arrow's strength by how many win-% points its move loses to the best one: equally good moves look the same, a bad one is barely there. */
+const strength = (loss: number) => (loss <= 2 ? 0.9 : loss <= 5 ? 0.55 : loss <= 10 ? 0.32 : 0.16);
+const topArrows = (lines: { uci?: string; s: Score }[] | undefined, rgb: string, skip?: string) =>
+  (lines ?? [])
+    .slice(0, TOP_N)
+    .filter((l) => l.uci && l.uci !== skip)
+    .flatMap((l) => uciArrow(l.uci, `rgb(${rgb})`).map((a) => ({ ...a, opacity: strength(Math.abs(winPctWhite(l.s) - winPctWhite(lines![0].s))) })));
 
 type Tab = 'summary' | 'moves' | 'insights' | 'ai';
 
@@ -302,6 +306,7 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
   };
 
   // board decorations
+  const engineArrows = topArrows(live?.lines.map((l) => ({ uci: l.pv[0], s: l.score })), ENGINE_RGB);
   let lastMove: [string, string] | null = null;
   let arrows = [] as ReturnType<typeof uciArrow>;
   let badge = null as { square: string; cls: Cls } | null;
@@ -317,14 +322,14 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
     const m = vari.moves[vari.idx - 1];
     if (m) lastMove = [m.from, m.to];
     if (m && vp) badge = { square: m.to, cls: vp.cls };
-    arrows = topArrows(live?.lines.map((l) => l.pv[0]), ENGINE_RGB);
+    arrows = engineArrows;
   } else if (p) {
     lastMove = [p.uci.slice(0, 2), p.uci.slice(2, 4)];
     badge = { square: p.uci.slice(2, 4), cls: p.cls };
     if (p.bestUci && p.bestUci !== p.uci && !GOODISH.has(p.cls))
-      arrows = topArrows(topLines?.map((l) => l.pv[0]).filter((u) => u !== p.uci), BEST_RGB);
-    if (engineOn) arrows = [...arrows, ...topArrows(live?.lines.map((l) => l.pv[0]), ENGINE_RGB)];
-  } else if (engineOn) arrows = topArrows(live?.lines.map((l) => l.pv[0]), ENGINE_RGB);
+      arrows = topArrows(topLines?.map((l) => ({ uci: l.pv[0], s: l.s })), BEST_RGB, p.uci);
+    if (engineOn) arrows = [...arrows, ...engineArrows];
+  } else if (engineOn) arrows = engineArrows;
 
   useStepSound(lf?.fen ?? fen, lf ? ls.n + 1 : vari ? vari.base + vari.idx : ply, lf ? lf.san : vari ? (vari.idx ? vari.moves[vari.idx - 1]?.san : a.plies[vari.base - 1]?.san) : p?.san);
 

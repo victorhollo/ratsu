@@ -20,6 +20,7 @@ export interface BoardArrow {
   from: string;
   to: string;
   color?: string;
+  opacity?: number;
 }
 
 interface Props {
@@ -279,7 +280,7 @@ function BoardImpl({
 
   const [drawn, setDrawn] = useState<ArrowSpec[]>([]);
   const allArrows = useMemo(
-    () => [...(arrows ?? []).map((a) => ({ from: a.from, to: a.to, color: a.color ?? ARROW_GREEN })), ...drawn],
+    () => [...(arrows ?? []).map((a) => ({ from: a.from, to: a.to, color: a.color ?? ARROW_GREEN, opacity: a.opacity })), ...drawn],
     [arrows, drawn],
   );
   const onArrowsChange = useCallback(({ arrows: list }: { arrows: { startSquare: string; endSquare: string; color: string }[] }) => {
