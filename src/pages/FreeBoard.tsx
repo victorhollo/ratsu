@@ -3,6 +3,7 @@ import { ARROW_RGBA } from '../lib/explain';
 import { Chess } from 'chess.js';
 import { Board, uciArrow, type BoardMove } from '../components/Board';
 import { EvalBar } from '../components/EvalBar';
+import { materialText } from '../components/Material';
 import { EngineLines, useLiveEval } from '../components/EngineLines';
 import { MoveList } from '../components/MoveList';
 import { Icon } from '../components/Icon';
@@ -74,7 +75,7 @@ export function FreeBoard({ initialFen }: { initialFen?: string }) {
           <a className="strip-back" href="#/analyysi" aria-label="Takaisin peleihin">
             <Icon name="back" />
           </a>
-          <strong>Analyysilauta</strong>
+          <strong>{materialText(fen)}</strong>
           <span className="acc">{turnText}</span>
         </div>
         <div className="board-row">

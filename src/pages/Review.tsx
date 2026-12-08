@@ -3,6 +3,7 @@ import { ARROW_RGBA, explain, gameMove, resolveRef, type ArrowColor, type Explai
 import { Chess } from 'chess.js';
 import { Board, uciArrow, type BoardMove } from '../components/Board';
 import { EvalBar } from '../components/EvalBar';
+import { Material } from '../components/Material';
 import { EvalGraph } from '../components/EvalGraph';
 import { MoveList } from '../components/MoveList';
 import { EngineLines, useLiveEval } from '../components/EngineLines';
@@ -336,6 +337,7 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
 
   useStepSound(lf?.fen ?? fen, lf ? ls.n + 1 : vari ? vari.base + vari.idx : ply, lf ? lf.san : vari ? (vari.idx ? vari.moves[vari.idx - 1]?.san : a.plies[vari.base - 1]?.san) : p?.san);
 
+  const boardFen = refView?.fen ?? lf?.fen ?? fen;
   const top = flip ? 'w' : 'b';
   const player = (c: 'w' | 'b') => (
     <div className="pstrip">
@@ -348,6 +350,7 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
       <strong>{c === 'w' ? a.meta.white : a.meta.black}</strong>
       {(c === 'w' ? a.meta.whiteElo : a.meta.blackElo) && <span className="muted">({c === 'w' ? a.meta.whiteElo : a.meta.blackElo})</span>}
       {me === c && <span className="tag">sinä</span>}
+      <Material fen={boardFen} color={c} showEven={c !== top} />
       <span className="acc">{n1(a.accuracy[c])}</span>
     </div>
   );
@@ -381,7 +384,7 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
         <div className="board-row">
           <EvalBar score={evalScore} orientation={flip ? 'black' : 'white'} />
           <Board
-            fen={refView?.fen ?? lf?.fen ?? fen}
+            fen={boardFen}
             orientation={flip ? 'black' : 'white'}
             interactive={refView ? false : lf ? ls.movable : 'both'}
             onMove={lf ? ls.onMove : onMove}
