@@ -13,6 +13,8 @@ export interface ProfileData {
 export function useProfile(): ProfileData | null {
   const index = useGameIndex();
   const [data, setData] = useState<ProfileData | null>(null);
+  // Only a new or removed game reloads: score updates during a background re-grade would restart it endlessly.
+  const ids = index.map((g) => g.id).join();
   useEffect(() => {
     let live = true;
     loadAllGames(60).then((games) => {
@@ -23,6 +25,6 @@ export function useProfile(): ProfileData | null {
     return () => {
       live = false;
     };
-  }, [index]);
+  }, [ids]);
   return data;
 }

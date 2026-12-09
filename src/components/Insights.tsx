@@ -6,6 +6,7 @@ import { navigate } from '../lib/router';
 import { n1, loadAllGames, useGameIndex, type StoredGame } from '../lib/storage';
 import { monotonePath } from './EvalGraph';
 import { Icon } from './Icon';
+import { TimeUse } from './TimeUse';
 import { Card } from './ui';
 
 /** Per-game insights: comparison bars, a coach line and per-move accuracy for both players. */
@@ -93,6 +94,8 @@ export const Insights = memo(function Insights({
             : `Verrattu tyypillisiin ${band.lo}–${band.hi}-tasoisiin pelaajiin (arvio).${canOwn ? '' : ' Kun olet analysoinut 5 omaa peliä, voit verrata myös omiin peleihisi.'}`}
         </p>
       </Card>
+
+      <TimeUse a={a} side={side} ply={ply} onSelect={onSelect} />
 
       <Card>
         <div className="ins-head">

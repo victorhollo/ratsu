@@ -64,7 +64,8 @@ export function Play({ query }: { query: URLSearchParams }) {
   // an unfinished game goes on where it was, unless a game from another position was asked for
   const [game, setGame] = useState<GameState | null>(() => (open && (!fromFen || normal(fromFen) === open.startFen) ? open : null));
   const course = courseById(query.get('kurssi') ?? '');
-  const back = course && <Back to={`avaukset/${course.id}`}>{course.name}</Back>;
+  const from = query.get('peli');
+  const back = course ? <Back to={`avaukset/${course.id}`}>{course.name}</Back> : from ? <Back to={from}>Takaisin peliin</Back> : undefined;
   const v = query.get('vari');
   const side = fromFen && (v === 'w' || v === 'b') ? v : undefined;
   // both views start from the top: "Aloita peli" sits far down the setup page

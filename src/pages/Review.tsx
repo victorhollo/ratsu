@@ -27,6 +27,8 @@ import type { Score } from '../lib/engine';
 const ERR = new Set<Cls>(['mistake', 'blunder', 'miss']);
 const GOODISH = new Set<Cls>(['best', 'book', 'forced', 'brilliant', 'great']);
 const KEY = new Set<Cls>(['brilliant', 'great', 'miss', 'mistake', 'blunder']);
+/** A retried move counts as found when it is at least this good. */
+const FOUND = new Set<Cls>(['brilliant', 'great', 'best', 'excellent', 'book', 'forced']);
 const BEST_RGB = '62, 138, 48';
 const ENGINE_RGB = '52, 98, 163';
 /** An arrow's strength by how many win-% points its move loses to the best one: equally good moves look the same, a bad one is barely there. */
@@ -47,6 +49,8 @@ interface Vari {
   ret?: number;
   /** Opened with "Paras jatko" for this ply: show why the best move is better. */
   best?: number;
+  /** "Yritä uudelleen": the user looks for a better move than the game's one at ret. */
+  retry?: boolean;
 }
 
 /** Up to this many moves away the board walks there move by move; farther jumps fade in. */
@@ -104,7 +108,9 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
   const [flip, setFlip] = useState(me === 'b');
   // until the user touches the switch, the engine is on only in own lines
   const [engine, setEngine] = useState<boolean | null>(null);
-  const engineOn = engine ?? !!vari;
+  // while a retry is unsolved, nothing on the board gives the answer away
+  const hideEngine = !!vari?.retry;
+  const engineOn = !hideEngine && (engine ?? !!vari);
   // a link to a given move opens straight on it, with the move's explanation
   const [tab, setTabRaw] = useState<Tab>(start ? 'moves' : 'summary');
   // panels stay mounted after the first visit: switching tabs (e.g. tapping a key moment) is just a visibility toggle
@@ -148,6 +154,8 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
   // a line starts one step before its first move (it is played out on the board), but its card is about that move from the start
   const vi = vari ? Math.max(1, vari.idx) : 0;
   const vp: PlyAnalysis | undefined = vari ? vPlies[vi - 1] : undefined;
+  /** the first move of a retry, judged like a game move */
+  const tryP: PlyAnalysis | undefined = vari?.retry && vari.moves.length ? vPlies[0] : undefined;
   /** the three best moves in the position before the move on show */
   const topLines: StoredLine[] | undefined = vari
     ? (evals[vi - 1]?.lines ?? (vi === 1 ? a.positions[vari.base].lines : undefined))
@@ -270,7 +278,7 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
     setTab((t) => (t === 'summary' ? 'moves' : t));
     if (!vari && a.plies[ply]?.uci === m.uci) return go(ply + 1);
     if (vari && vari.moves[vari.idx]?.uci === m.uci) return setVari({ ...vari, idx: vari.idx + 1 });
-    if (vari) setVari({ base: vari.base, moves: [...vari.moves.slice(0, vari.idx), m], idx: vari.idx + 1 });
+    if (vari) setVari({ base: vari.base, moves: [...vari.moves.slice(0, vari.idx), m], idx: vari.idx + 1, ...(vari.retry && { retry: true, ret: vari.ret }) });
     else setVari({ base: ply, moves: [m], idx: 1 });
   };
   const playLine = (uci: string[]) => {
@@ -302,6 +310,19 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
       const v: Vari = { base: p.ply - 1, moves: uciToMoves(p.fenBefore, pv), idx: 0, ret: p.ply };
       seq([() => { setVari(v); setPly(p.ply); }, () => setVari({ ...v, idx: 1 })]);
     }
+  };
+
+  /** Take the played mistake back and let the user look for a better move. */
+  const startRetry = (k: number) => {
+    stopSeq();
+    setRefPin(null);
+    setVari({ base: k - 1, moves: [], idx: 0, ret: k, retry: true });
+  };
+  const leaveRetry = () => {
+    const k = vari?.ret ?? ply;
+    stopSeq();
+    setVari(null);
+    setPly(k);
   };
 
   const nextMistake = () => {
@@ -369,7 +390,16 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
         <span className="row">
           <Icon name="engine" /> Moottori
         </span>
-        <button className={`switch ${engineOn ? 'on' : ''}`} aria-label="Moottori" aria-pressed={engineOn} onClick={() => setEngine(!engineOn)} />
+        <span className="row">
+          <button
+            className="btn small"
+            title="Jatka tästä asemasta konetta vastaan"
+            onClick={() => navigate(`pelaa?fen=${encodeURIComponent(fen)}&vari=${me ?? fen.split(' ')[1]}&peli=${encodeURIComponent(`peli/${g.summary.id}?siirto=${curPly}`)}`)}
+          >
+            <Icon name="play" /> Pelaa tästä
+          </button>
+          <button className={`switch ${engineOn ? 'on' : ''}`} aria-label="Moottori" aria-pressed={engineOn} onClick={() => setEngine(!engineOn)} />
+        </span>
       </div>
       {engineOn && <EngineLines fen={fen} result={live} onPlay={playLine} depthTarget={22} rows={3} />}
     </Card>
@@ -386,7 +416,7 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
           <Board
             fen={boardFen}
             orientation={flip ? 'black' : 'white'}
-            interactive={refView ? false : lf ? ls.movable : 'both'}
+            interactive={refView ? false : lf ? ls.movable : vari?.retry && !vari.moves.length ? a.plies[vari.ret! - 1].color : 'both'}
             onMove={lf ? ls.onMove : onMove}
             highlights={refView ? undefined : lf?.tint}
             lastMove={lastMove}
@@ -418,7 +448,17 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
 
         {seen.moves && (
           <div className="tabpane" hidden={tab !== 'moves'}>
-            {vari ? (
+            {vari?.retry ? (
+              <RetryCard
+                played={a.plies[vari.ret! - 1]}
+                tried={vari.moves[0]?.san}
+                tryP={tryP}
+                onAgain={() => { stopSeq(); setVari({ ...vari, moves: [], idx: 0 }); }}
+                onShow={() => showBest(vari.ret!)}
+                onNext={() => { leaveRetry(); nextMistake(); }}
+                onBack={leaveRetry}
+              />
+            ) : vari ? (
               <Card
                 title={vari.best ? 'Paras jatko' : 'Oma muunnelma'}
                 actions={<button className="btn small" onClick={backToGame}>Palaa peliin</button>}
@@ -474,6 +514,11 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
                 <div className="bubble">{why}</div>
                 <TopMoves fen={p.fenBefore} lines={topLines} played={p.uci} onPlay={playAlt} />
                 <div className="move-actions">
+                  {ERR.has(p.cls) && (!me || p.color === me) && (
+                    <button className="btn primary" onClick={() => startRetry(p.ply)}>
+                      <Icon name="retry" /> Yritä uudelleen
+                    </button>
+                  )}
                   {a.positions[p.ply - 1]?.lines[0]?.pv.length ? (
                     <button className="btn" onClick={() => showBest(p.ply)}>
                       <Icon name="bulb" /> Paras jatko
@@ -504,7 +549,7 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
                 </div>
               </Card>
             )}
-            {engineCard}
+            {!hideEngine && engineCard}
             <Card>
               <MoveList moves={moves} ply={listPly} onSelect={go} startColor={startTurn} startNumber={startNum} />
             </Card>
@@ -702,6 +747,52 @@ function RefLink({ id, color, on, onHover, onPin, children }: { id: string; colo
     >
       {children}
     </span>
+  );
+}
+
+/** "Yritä uudelleen": find a better move than the game's mistake, judged by the engine like any move. */
+function RetryCard({ played, tried, tryP, onAgain, onShow, onNext, onBack }: {
+  played: PlyAnalysis; tried?: string; tryP?: PlyAnalysis;
+  onAgain: () => void; onShow: () => void; onNext: () => void; onBack: () => void;
+}) {
+  const found = tryP && FOUND.has(tryP.cls);
+  return (
+    <Card className="move-card retry-card" title="Yritä uudelleen" actions={<button className="btn small" onClick={onBack}>Palaa peliin</button>}>
+      {!tried ? (
+        <>
+          <div className="bubble">
+            Pelissä tuli {moveNo(played.ply, played.color)} {played.san}. Etsi parempi siirto ja tee se laudalla.
+          </div>
+          <div className="move-actions">
+            <button className="btn" onClick={onShow}><Icon name="bulb" /> Näytä ratkaisu</button>
+          </div>
+        </>
+      ) : !tryP ? (
+        <div className="bubble"><span className="spinner" /> Arvioidaan {tried}…</div>
+      ) : (
+        <>
+          <span className="label-pill">
+            <ClsIcon cls={tryP.cls} size={20} title={false} /> {CLS_INFO[tryP.cls].label}
+          </span>
+          <h2>{moveNo(played.ply, played.color)} {tried}</h2>
+          <div className={`bubble ${found ? 'ok' : ''}`}>
+            {found
+              ? tryP.uci === played.bestUci ? 'Oikein! Tämä on moottorin paras siirto.' : 'Hyvä siirto! Se pitää aseman yhtä hyvänä kuin paras vaihtoehto.'
+              : tryP.wpAfter > played.wpAfter + 2 ? `Parempi kuin ${played.san}, mutta vahvempikin siirto löytyy.` : 'Tämäkään ei pidä asemaa. Kokeile toista siirtoa.'}
+          </div>
+          <div className="move-actions">
+            {found ? (
+              <button className="btn primary" onClick={onNext}>Seuraava virhe <Icon name="chev" /></button>
+            ) : (
+              <>
+                <button className="btn primary" onClick={onAgain}><Icon name="retry" /> Yritä uudelleen</button>
+                <button className="btn" onClick={onShow}><Icon name="bulb" /> Näytä ratkaisu</button>
+              </>
+            )}
+          </div>
+        </>
+      )}
+    </Card>
   );
 }
 

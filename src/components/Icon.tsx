@@ -18,6 +18,8 @@ const P: Record<string, string> = {
  "more": "<circle cx=\"5\" cy=\"12\" r=\"1.3\" fill=\"currentColor\"/><circle cx=\"12\" cy=\"12\" r=\"1.3\" fill=\"currentColor\"/><circle cx=\"19\" cy=\"12\" r=\"1.3\" fill=\"currentColor\"/>",
  "prev": "<path d=\"M15 6l-6 6 6 6\"/>",
  "next": "<path d=\"M9 6l6 6-6 6\"/>",
+  "retry": "<path d=\"M4 12a8 8 0 1 0 2.4-5.7\"/><path d=\"M4 4v4.5h4.5\"/>",
+ "clock": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>",
  "flip": "<path d=\"M7 4v16M7 20l-3-3M7 4l3 3\"/><path d=\"M17 20V4M17 4l-3 3M17 20l3-3\"/>",
  "msg": "<path d=\"M4 5h16v11H9l-5 4z\"/>",
  "cal": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"3\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/>",

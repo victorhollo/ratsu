@@ -6,6 +6,8 @@ import { navigate } from '../lib/router';
 import { useGameIndex, useSettings } from '../lib/storage';
 import { useProfile } from '../lib/useProfile';
 import { useDaily, useSkills } from '../lib/useDaily';
+import { useNewGames } from '../lib/newGames';
+import { runBatch, useBatch } from '../lib/jobs';
 import { GameList } from './Analyze';
 import { runPlan } from './Coach';
 import stage from '../assets/art/stage.webp';
@@ -40,6 +42,7 @@ function useHome() {
     next: nextItem(d),
     named: !!(settings.chesscom || settings.lichess),
     rating: stats.rating,
+    pz: stats,
     series: stats.recent.slice(0, 40).map((r) => r.r).reverse(),
     line: empty
       ? 'Aloita tuomalla peli.'
@@ -121,13 +124,33 @@ function Rating({ h }: { h: HomeData }) {
     <Card className="rating dark" title="Taktiikkaluku" actions={<button className="btn small" onClick={() => navigate('taktiikka/tehtavat')}>Ratkaise</button>}>
       <div className="big-num">{h.rating}</div>
       {h.series.length > 1 ? <Sparkline values={h.series} /> : <p className="muted small">Ratkaise tehtäviä, niin näet kehityksesi tässä.</p>}
+      {h.pz.games > 0 && (
+        <dl className="rating-mini">
+          <div><dt>Ennätys</dt><dd>{h.pz.best}</dd></div>
+          <div><dt>Putki</dt><dd>{h.pz.streak}</dd></div>
+          <div><dt>Ratkaistu</dt><dd>{h.pz.games}</dd></div>
+        </dl>
+      )}
     </Card>
   );
 }
 
 function Recent({ h }: { h: HomeData }) {
+  const fresh = useNewGames();
+  const batch = useBatch();
+  const settings = useSettings();
   return (
     <Card title="Viimeisimmät pelit" actions={<button className="btn small" onClick={() => navigate('analyysi')}>Kaikki</button>}>
+      {batch ? (
+        <div className="new-games">
+          <span><span className="spinner" /> Analysoidaan peliä {batch.i}/{batch.n}</span>
+        </div>
+      ) : fresh.length > 0 && (
+        <div className="new-games">
+          <span><b>{fresh.length}</b> {fresh.length === 1 ? 'uusi peli' : 'uutta peliä'} odottaa analyysiä</span>
+          <button className="btn small primary" onClick={() => void runBatch(fresh, settings.depth)}>Analysoi</button>
+        </div>
+      )}
       <GameList games={h.games} limit={3} />
     </Card>
   );

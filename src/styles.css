@@ -493,6 +493,8 @@ section > .sec-h { margin-bottom: 16px; }
 .coach-text { margin: 8px 0; color: var(--text2); }
 .best-move { background: var(--t-good); color: var(--good); border-radius: 8px; padding: 0 6px; font-weight: 500; }
 .bubble { background: var(--card2); border-radius: 6px 20px 20px 20px; padding: 12px 16px; margin-top: 12px; }
+.bubble.ok { background: rgba(62, 138, 48, 0.12); }
+.retry-card .bubble .spinner { display: inline-block; vertical-align: -2px; margin-right: 6px; }
 .why-of { display: block; color: var(--muted); font-size: var(--s); margin-bottom: 4px; }
 .coach-who { display: flex; gap: 12px; align-items: center; font-weight: 500; line-height: 1.3; }
 .coach-who i { width: 36px; height: 36px; border-radius: 50%; background: var(--solid); color: var(--on-solid); display: grid; place-items: center; font-style: normal; flex: 0 0 auto; }
@@ -804,6 +806,16 @@ section > .sec-h { margin-bottom: 16px; }
 .ins-bubble .btn { display: inline-flex; margin-top: 12px; }
 .ins-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .ins-head h3 { margin: 0; }
+.time-line { margin: 8px 0 12px; }
+.time-bars { display: flex; align-items: flex-end; gap: 2px; height: 96px; padding: 0 0 2px; border-bottom: 1px solid var(--line2); }
+.time-bars button { flex: 1; min-width: 0; padding: 0; border: 0; border-radius: 3px 3px 0 0; background: #b9b1a8; cursor: pointer; }
+.time-bars button.on { outline: 2px solid #e9501f; outline-offset: 1px; }
+@media (hover: hover) { .time-bars button:hover { filter: brightness(0.85); } }
+.time-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0 0; }
+.time-stats dt { font-size: var(--s); color: var(--muted); }
+.time-stats dd { margin: 2px 0 0; font-variant-numeric: tabular-nums; }
+.time-stats dd small { color: var(--muted); }
+.time-stats .link { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .ins-controls { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 8px; }
 .ins-rows { display: flex; flex-direction: column; }
 .ins-row { display: grid; grid-template-columns: 6.2rem 1fr 7.6rem; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: var(--s); }
@@ -952,6 +964,8 @@ section > .sec-h { margin-bottom: 16px; }
 
 .ptiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .ptile { --y: 128px; position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-start; padding: calc(var(--y) + 14px) 16px 16px; border: 0; border-radius: var(--radius); background: var(--card); color: var(--text); text-align: left; line-height: 1.3; cursor: pointer; transition: transform 0.15s var(--ease); }
+.new-games { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 8px; padding: 10px 12px 10px 16px; border-radius: 16px; background: var(--card2); }
+.new-games .spinner { display: inline-block; vertical-align: -2px; margin-right: 6px; }
 .ptile:active { transform: scale(0.985); }
 .ptile small { color: var(--muted); line-height: 1.35; margin-top: 2px; }
 /* the whole piece is inside the tile: its base stands --y from the top, the text is below it */
@@ -964,6 +978,9 @@ section > .sec-h { margin-bottom: 16px; }
 .rating { display: flex; flex-direction: column; }
 .rating .big-num { margin-top: auto; padding-top: 4px; }
 .rating p { margin: 8px 0 0; }
+.rating-mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 16px 0 0; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+.rating-mini dt { font-size: var(--s); opacity: 0.6; }
+.rating-mini dd { margin: 2px 0 0; font-size: var(--m, 17px); font-variant-numeric: tabular-nums; }
 
 /* the stage: the next exercise under a picture whose knight and pawn are always whole */
 .ha-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px var(--gap); }

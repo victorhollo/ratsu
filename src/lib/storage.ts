@@ -183,7 +183,18 @@ export async function saveGame(g: StoredGame) {
   idxSubs.forEach((f) => f());
 }
 
-export async function loadGame(id: string): Promise<StoredGame | undefined> {
+// a re-grade in progress is shared, so the background migration and a page loading the same game do the work once
+const loading = new Map<string, Promise<StoredGame | undefined>>();
+export function loadGame(id: string): Promise<StoredGame | undefined> {
+  let p = loading.get(id);
+  if (!p) {
+    p = loadGameNow(id).finally(() => loading.delete(id));
+    loading.set(id, p);
+  }
+  return p;
+}
+
+async function loadGameNow(id: string): Promise<StoredGame | undefined> {
   const g = await get<StoredGame>('game:' + id, store);
   if (g && (g.analysis.version ?? 1) < ANALYSIS_VERSION) {
     try {
