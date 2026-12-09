@@ -246,7 +246,7 @@ section > .sec-h { margin-bottom: 16px; }
   .analysis-layout.still { height: 100%; grid-template-rows: 100%; align-items: stretch; gap: 0; grid-template-columns: minmax(280px, min(calc(100vh - var(--chrome)), 960px)) minmax(clamp(312px, 100vw - 780px, 400px), 1fr); }
   .analysis-layout.still.tall { --chrome: 222px; }
   .analysis-layout.still.tall.has-back { --chrome: 258px; }
-  .analysis-layout.still.compact { --chrome: 78px; }
+  .analysis-layout.still.compact { --chrome: 112px; }
   .still > .board-col { position: relative; top: 0; z-index: 1; padding-top: 32px; }
   .still > .side-col { overflow: hidden auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding: 32px max(24px, calc(100vw - 1720px)) 32px 24px; }
   .still > .side-col > * { flex: none; }
@@ -1002,17 +1002,24 @@ section > .sec-h { margin-bottom: 16px; }
   .col-art .large-title span { padding-right: 152px; }
   .on-card > .art { --h: 288px; right: calc(var(--r) * var(--w) * -1 + 28px); }
   .stats > div { padding-left: 24px; }
-  .ha-top { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: auto 1fr auto; row-gap: 16px; }
+  /* the first screen (stage + tiles) fits the window: the stage takes what is left */
+  .ha-top { --tiles: 316px; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: auto minmax(280px, 1fr) auto; row-gap: 16px; min-height: clamp(560px, calc(100vh - var(--tiles)), 760px); }
   .ha-top > .home-head { padding-bottom: 24px; }
-  .ha-top > .home-head .large-title span { max-width: 500px; }
+  .ha-top > .home-head .large-title { font-size: clamp(2.5rem, 6.2vh, 4rem); }
+  .ha-top > .home-head .large-title span { max-width: 640px; }
   .ha-top > .stats { margin: 8px 0; }
   .ha-side { grid-column: 2; grid-row: 1 / 4; }
   .ha-side .rating { flex: 1; }
-  .stage { height: auto; min-height: 430px; max-height: 488px; }
+  .stage { height: auto; min-height: 280px; }
   .stage .go { right: auto; width: 380px; left: 16px; bottom: 16px; }
   .ptiles { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--gap); }
   .ptile, .ptile:first-child { --y: 172px; grid-column: auto; justify-content: flex-start; padding: calc(var(--y) + 16px) 20px 20px; }
   .ptile .art, .ptile:first-child .art { --h: 186px; left: calc(50% - var(--c) * var(--w)); }
+}
+@media (min-width: 1180px) and (max-height: 940px) {
+  .ha-top { --tiles: 262px; }
+  .ptile, .ptile:first-child { --y: 116px; padding-bottom: 16px; }
+  .ptile .art, .ptile:first-child .art { --h: 128px; }
 }
 
 /* ---------------------------------------------------------------- opening trainer */
