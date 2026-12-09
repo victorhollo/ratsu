@@ -441,6 +441,206 @@ export const COURSES: Course[] = [
       },
     ],
   },
+  {
+    id: 'skotlantilainen',
+    name: 'Skotlantilainen peli',
+    side: 'w',
+    level: 'Aloittelija',
+    intro: 'Skotlantilaisessa pelissä (1.e4 e5 2.Nf3 Nc6 3.d4) valkea avaa keskustan heti. Asemat ovat selkeitä ja nappulat pääsevät nopeasti peliin.',
+    ideas: [
+      'd4 avaa keskustan ennen kuin musta ehtii rakentaa sitä.',
+      'Ratsu d4:ssä on vahva, mutta sitä vastaan hyökätään helposti.',
+      'Vaihto c6:ssa rikkoo mustan sotilasrakenteen.',
+      'Sotilas e5:ssä vie tilaa mustan nappuloilta.',
+    ],
+    lines: [
+      {
+        id: 'mieses',
+        name: 'Pääjatko 4...Nf6',
+        pgn: 'e4 {Sotilas keskustaan.} e5 Nf3 {Kehitä ja uhkaa e5:tä.} Nc6 d4 {Avaa keskusta heti.} exd4 Nxd4 {Ratsu keskelle lautaa.} Nf6 {Musta painaa e4:ää.} Nxc6 {Vaihda ratsut ennen ...Bb4-kiinnitystä.} bxc6 e5 {Aja ratsu pois.} Qe7 Qe2 {Suojaa e5 ja torju kiinnitys.} Nd5 c4 {Aja ratsu taas liikkeelle.} Ba6 b3 {Suojaa c4. | Tilaa ja vahva e5-sotilas. Mustan sotilaat ovat hajallaan.}',
+      },
+      {
+        id: 'bc5',
+        name: 'Klassinen 4...Bc5',
+        pgn: 'e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Bc5 {Musta hyökkää ratsuun.} Nxc6 {Vaihda ja vie lähetiltä kohde.} Qf6 {Musta uhkaa mattia f2:ssa.} Qd2 {Torju uhka: kuningatar suojaa f2:n rivillä.} dxc6 Nc3 {Kehitä ratsu. | Tasainen peli. Kehity ja linnoita pitkälle.}',
+      },
+    ],
+  },
+  {
+    id: 'wienilainen',
+    name: 'Wieniläinen peli',
+    side: 'w',
+    level: 'Keskitaso',
+    intro: 'Wieniläinen peli (1.e4 e5 2.Nc3) valmistelee f4-iskua. Valkea saa avoimen f-linjan ja hyökkäyksen, mutta välttää paljon espanjalaisen ja italialaisen teoriaa.',
+    ideas: [
+      'Nc3 tukee e4:ää ja valmistelee f4:ää.',
+      'f4 avaa f-linjan tornille ja hyökkäykselle.',
+      'Lähetti c4:ssä painaa f7:ää.',
+      'Varo ...d5-vastaiskua keskustaan.',
+    ],
+    lines: [
+      {
+        id: 'gambiitti',
+        name: 'Wieniläinen gambiitti',
+        pgn: 'e4 {Sotilas keskustaan.} e5 Nc3 {Ratsu tukee e4:ää ja valmistelee f4:ää.} Nf6 {Musta kehittää ja painaa e4:ää.} f4 {Isku keskustaan: f-linja aukeaa.} d5 {Musta vastaa keskustaiskulla.} fxe5 {Lyö: sotilas työntää ratsua.} Nxe4 Nf3 {Kehitä ja suojaa e5.} Be7 d3 {Aja ratsu pois keskustasta.} Nxc3 bxc3 {Lyö takaisin kohti keskustaa. | Tilaa ja avoin f-linja hyökkäykseen.}',
+      },
+      {
+        id: 'nc6',
+        name: 'Rauhallinen 2...Nc6',
+        pgn: 'e4 e5 Nc3 Nc6 {Musta kehittää symmetrisesti.} Bc4 {Lähetti kohti f7:ää.} Nf6 d3 {Tue e4 ja avaa tie lähetille.} Bc5 f4 {Avaa f-linja hyökkäystä varten.} d6 Nf3 {Kehitä ja paina e5:tä.} Bg4 h3 {Kysy lähetiltä heti.} Bxf3 Qxf3 {Kuningatar peliin, f-linja aukeaa pian. | Lähettipari ja hyökkäysmahdollisuudet.}',
+      },
+    ],
+  },
+  {
+    id: 'kuninkaan-gambiitti',
+    name: 'Kuninkaan gambiitti',
+    side: 'w',
+    level: 'Keskitaso',
+    intro: 'Kuninkaan gambiitti (1.e4 e5 2.f4) on romanttisen shakin klassikko. Valkea uhraa sotilaan saadakseen keskustan ja avoimen f-linjan. Peli on terävää alusta asti.',
+    ideas: [
+      'f4 houkuttelee e5-sotilaan pois keskustasta.',
+      'Nf3 estää ...Qh4+-shakin.',
+      'Avoin f-linja ja lähetti c4:ssä painavat f7:ää.',
+      'Kehitys ratkaisee: sotilas on sivuseikka.',
+    ],
+    lines: [
+      {
+        id: 'hyvaksytty',
+        name: 'Hyväksytty gambiitti',
+        pgn: 'e4 {Sotilas keskustaan.} e5 f4 {Uhraa sotilas avoimen f-linjan vuoksi.} exf4 {Musta ottaa sotilaan.} Nf3 {Kehitä ja estä ...Qh4+.} g5 {Musta pitää kiinni sotilaasta.} h4 {Iske sotilasketjuun heti.} g4 Ne5 {Ratsu keskelle: Kieseritzkyn gambiitti.} Nf6 Bc4 {Lähetti kohti f7:ää.} d5 exd5 {Lyö: linjat aukeavat.} Bd6 d4 {Tue ratsua ja keskustaa. | Vahva keskusta ja aktiiviset nappulat.}',
+      },
+      {
+        id: 'hylatty',
+        name: 'Hylätty gambiitti',
+        pgn: 'e4 e5 f4 Bc5 {Musta torjuu: lähetti estää linnoituksen.} Nf3 {Kehitä ratsu ja paina e5:tä.} d6 c3 {Valmistele d4 ja aja lähetti pois.} Nf6 fxe5 {Avaa f-linja.} dxe5 d4 {Ota keskusta.} exd4 cxd4 {Lyö takaisin kohti keskustaa.} Bb4+ Bd2 {Torju shakki kehittäen. | Iso keskusta – paina eteenpäin.}',
+      },
+    ],
+  },
+  {
+    id: 'englantilainen',
+    name: 'Englantilainen avaus',
+    side: 'w',
+    level: 'Keskitaso',
+    intro: 'Englantilainen avaus (1.c4) hallitsee keskustaa sivulta. Valkea kehittää lähetin pitkälle lävistäjälle ja pelaa joustavasti. Hyvä valinta, jos pidät asemapelistä.',
+    ideas: [
+      'c4 hallitsee d5-ruutua.',
+      'Lähetti g2:ssa painaa pitkää lävistäjää.',
+      'Ratsu c3:ssa tukee d5:tä.',
+      'Keskusta avataan vasta, kun nappulat ovat valmiina.',
+    ],
+    lines: [
+      {
+        id: 'kaanteinen',
+        name: 'Käänteinen sisilialainen',
+        pgn: 'c4 {Englantilainen: hallitse d5 sivulta.} e5 {Musta valtaa keskustaa.} Nc3 {Ratsu tukee d5:tä.} Nf6 g3 {Valmistele lähetti pitkälle lävistäjälle.} d5 cxd5 {Lyö sotilas pois keskustasta.} Nxd5 Bg2 {Lähetti painaa d5-ratsua.} Nb6 Nf3 {Kehitä ja paina e5:tä.} Nc6 O-O {Linnoita. | Pitkä lävistäjä on sinun.}',
+      },
+      {
+        id: 'symmetrinen',
+        name: 'Symmetrinen 1...c5',
+        pgn: 'c4 c5 {Musta peilaa.} Nc3 {Kehitä ratsu kohti d5:tä.} Nc6 g3 {Tee lähetille paikka.} g6 Bg2 {Lähetti pitkälle lävistäjälle.} Bg7 Nf3 {Kehitä ja valmistele linnoitus.} Nf6 O-O {Linnoita.} O-O d4 {Avaa keskusta, kun linnoitus on valmis.} cxd4 Nxd4 {Lyö takaisin. | Lähettisi painaa pitkää lävistäjää.}',
+      },
+    ],
+  },
+  {
+    id: 'petrov',
+    name: 'Petrovin puolustus',
+    side: 'b',
+    level: 'Keskitaso',
+    intro: 'Petrovin puolustus (1.e4 e5 2.Nf3 Nf6) on yksi vankimmista vastauksista 1.e4:ään. Musta vastahyökkää heti e4:ään ja saa tasaisen, turvallisen aseman.',
+    ideas: [
+      'Vastahyökkäys e4:ään ...Nf6:lla.',
+      'Älä lyö e4:ää heti, jos valkea on lyönyt e5:n – aja ratsu ensin pois.',
+      'Ratsu e4:ssä on vahva, kun sitä tukee ...d5.',
+      'Kehitys ja linnoitus ennen seikkailuja.',
+    ],
+    lines: [
+      {
+        id: 'paajatko',
+        name: 'Pääjatko 3.Nxe5',
+        pgn: 'e4 e5 {Vastaa keskustaan.} Nf3 Nf6 {Vastahyökkäys e4:ään.} Nxe5 d6 {Aja ratsu ensin pois – älä lyö heti.} Nf3 Nxe4 {Nyt voit lyödä sotilaan takaisin.} d4 d5 {Tue ratsua keskustassa.} Bd3 Be7 {Kehitä ja valmistele linnoitus.} O-O O-O {Linnoita. | Tasainen ja vankka asema.}',
+      },
+      {
+        id: 'nelja-ratsua',
+        name: 'Neljän ratsun peli',
+        pgn: 'e4 e5 Nf3 Nf6 Nc3 {Valkea puolustaa e4:ää.} Nc6 {Kehitä: neljän ratsun peli.} Bb5 Bb4 {Peilaa lähetti.} O-O O-O {Linnoita.} d3 d6 {Avaa tie c8-lähetille.} Bg5 Bxc3 {Vaihda ennen kuin ratsu hyppää d5:een.} bxc3 Qe7 {Pura kiinnitys. | Vankka asema ja tasainen peli.}',
+      },
+    ],
+  },
+  {
+    id: 'pirc',
+    name: 'Pircin puolustus',
+    side: 'b',
+    level: 'Keskitaso',
+    intro: 'Pircin puolustuksessa (1.e4 d6 2.d4 Nf6 3.Nc3 g6) musta antaa valkean rakentaa keskustan ja iskee siihen myöhemmin. Lähetti g7:ssä on mustan tärkein nappula.',
+    ideas: [
+      'Anna valkean ottaa keskusta – iske siihen ...e5:llä tai ...c5:llä.',
+      'Lähetti g7:ssä painaa pitkää lävistäjää.',
+      'Vastapeli kuningatarsivustalla ...c6 ja ...b5.',
+      'Linnoita ajoissa.',
+    ],
+    lines: [
+      {
+        id: 'klassinen',
+        name: 'Klassinen 4.Nf3',
+        pgn: 'e4 d6 {Pirc: anna valkean rakentaa, iske myöhemmin.} d4 Nf6 {Paina e4:ää.} Nc3 g6 {Valmistele lähetti g7:ään.} Nf3 Bg7 {Lähetti pitkälle lävistäjälle.} Be2 O-O {Linnoita.} O-O c6 {Valmistele ...b5 tai ...d5.} a4 Nbd7 {Valmistele ...e5-isku. | Joustava asema. Iske keskustaan ...e5:llä.}',
+      },
+      {
+        id: 'hyokkays',
+        name: 'Valkean hyökkäys Be3 ja Qd2',
+        pgn: 'e4 d6 d4 Nf6 Nc3 g6 Be3 {Valkea valmistelee Qd2:ta ja Bh6:ta.} c6 {Valmistele ...b5-vastahyökkäys.} Qd2 b5 {Iske kuningatarsivustalla.} f3 Nbd7 {Kehitä ja tue ...e5:tä.} g4 Nb6 {Ratsu kohti c4:ää. | Nopea vastapeli kuningatarsivustalla.}',
+      },
+    ],
+  },
+  {
+    id: 'nimzo-intialainen',
+    name: 'Nimzo-intialainen puolustus',
+    side: 'b',
+    level: 'Edistynyt',
+    intro: 'Nimzo-intialainen (1.d4 Nf6 2.c4 e6 3.Nc3 Bb4) on huippushakin arvostetuimpia puolustuksia. Musta kiinnittää ratsun ja taistelee e4-ruudusta nappuloilla eikä sotilailla.',
+    ideas: [
+      'Bb4 kiinnittää ratsun ja estää e4:n.',
+      'Musta luopuu usein lähetistä ja rikkoo valkean sotilaat.',
+      'Valkeat ruudut ja e4 ovat mustan tärkeimmät kohteet.',
+      'Isku ...c5 tai ...d5 keskustaan.',
+    ],
+    lines: [
+      {
+        id: 'e3',
+        name: 'Rubinstein 4.e3',
+        pgn: 'd4 Nf6 {Ratsu peliin: hallitse e4:ää.} c4 e6 {Avaa tie lähetille.} Nc3 Bb4 {Kiinnitä ratsu, niin e4 jää sinulle.} e3 O-O {Linnoita ensin.} Bd3 d5 {Ota keskustaa.} Nf3 c5 {Iske keskustaan sivulta.} O-O Nc6 {Kehitä ja paina d4:ää. | Joustava asema ja paine keskustaan.}',
+      },
+      {
+        id: 'qc2',
+        name: 'Klassinen 4.Qc2',
+        pgn: 'd4 Nf6 c4 e6 Nc3 Bb4 Qc2 {Valkea välttää kaksoissotilaat.} O-O {Linnoita.} a3 Bxc3+ {Lyö ratsu: vetäytyminen tuhlaisi aikaa.} Qxc3 b6 {Valmistele lähetti b7:ään.} Bg5 Bb7 {Lähetti hallitsee e4:ää.} f3 h6 {Kysy lähetiltä. | Hallitset valkeita ruutuja ja kehityt nopeasti.}',
+      },
+    ],
+  },
+  {
+    id: 'hollantilainen',
+    name: 'Hollantilainen puolustus',
+    side: 'b',
+    level: 'Keskitaso',
+    intro: 'Hollantilaisessa puolustuksessa (1.d4 f5) musta ottaa e4-ruudun hallintaansa heti ja valmistelee hyökkäystä kuningassivustalla. Epätasapainoinen ja taisteleva avaus.',
+    ideas: [
+      'f5 hallitsee e4:ää.',
+      'Stonewall: sotilaat c6, d5, e6 ja f5 muodostavat muurin.',
+      'Leningrad: lähetti g7:ään ja isku ...e5.',
+      'Kuninkaan turvallisuudesta on pidettävä huolta.',
+    ],
+    lines: [
+      {
+        id: 'stonewall',
+        name: 'Stonewall',
+        pgn: 'd4 f5 {Hollantilainen: hallitse e4:ää heti.} c4 Nf6 {Kehitä ratsu.} g3 e6 {Avaa tie lähetille.} Bg2 d5 {Sotilasmuuri e4:n ympärille.} Nf3 c6 {Viimeistele muuri.} O-O Bd6 {Lähetti hyvälle lävistäjälle.} b3 Qe7 {Valmistele ...Ne4 ja hyökkäys. | Vankka muuri ja hyökkäys kuningassivustalla.}',
+      },
+      {
+        id: 'leningrad',
+        name: 'Leningrad',
+        pgn: 'd4 f5 c4 Nf6 g3 g6 {Lähetti pitkälle lävistäjälle.} Bg2 Bg7 {Lähetti g7:ään.} Nf3 O-O {Linnoita.} O-O d6 {Valmistele ...e5.} Nc3 Qe8 {Kuningatar tukee ...e5-iskua. | Dynaaminen asema: ...e5 seuraavaksi.}',
+      },
+    ],
+  },
 ];
 
 export interface ParsedLine {

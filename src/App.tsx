@@ -13,16 +13,23 @@ import { Icon } from './components/Icon';
 import { Go, PageHead } from './components/ui';
 import { ClsDefs } from './components/ClsIcon';
 import { Practice } from './pages/Practice';
+import { Endgames } from './pages/Endgames';
+import { Coords } from './pages/Coords';
+import { Repertoire } from './pages/Repertoire';
 import { SideGoal, SideRecent } from './components/SideExtras';
 
 const NAV: { to: string; label: string; match: string[]; subs?: { to: string; label: string; match: string }[] }[] = [
   { to: '', label: 'Tänään', match: [''] },
   {
-    to: 'analyysi', label: 'Pelit', match: ['analyysi', 'peli', 'lauta'],
-    subs: [{ to: 'analyysi', label: 'Analysoi', match: 'analyysi' }, { to: 'lauta', label: 'Analyysilauta', match: 'lauta' }],
+    to: 'analyysi', label: 'Pelit', match: ['analyysi', 'peli', 'lauta', 'repertuaari'],
+    subs: [
+      { to: 'analyysi', label: 'Analysoi', match: 'analyysi' },
+      { to: 'lauta', label: 'Analyysilauta', match: 'lauta' },
+      { to: 'repertuaari', label: 'Repertuaari', match: 'repertuaari' },
+    ],
   },
   {
-    to: 'harjoittele', label: 'Harjoittele', match: ['harjoittele', 'avaukset', 'taktiikka', 'valmentaja', 'pelaa'],
+    to: 'harjoittele', label: 'Harjoittele', match: ['harjoittele', 'avaukset', 'taktiikka', 'valmentaja', 'pelaa', 'loppupelit', 'koordinaatit'],
     subs: [
       { to: 'valmentaja', label: 'Valmentaja', match: 'valmentaja' },
       { to: 'taktiikka', label: 'Taktiikka', match: 'taktiikka' },
@@ -60,7 +67,16 @@ export function App() {
       page = <Coach key={p1 ?? ''} sub={p1} />;
       break;
     case 'pelaa':
-      page = <Play key={query.get('fen') ?? ''} query={query} />;
+      page = <Play key={(query.get('fen') ?? '') + (query.get('loppupeli') ?? '')} query={query} />;
+      break;
+    case 'loppupelit':
+      page = <Endgames />;
+      break;
+    case 'koordinaatit':
+      page = <Coords />;
+      break;
+    case 'repertuaari':
+      page = <Repertoire />;
       break;
     case 'harjoittele':
       page = <Practice />;

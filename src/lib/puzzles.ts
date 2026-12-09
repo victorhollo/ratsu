@@ -72,7 +72,23 @@ export const THEME_FI: Record<string, string> = {
   operaMate: 'Oopperamatti',
   killBoxMate: 'Laatikkomatti',
   vukovicMate: 'Vukovicin matti',
+  queenEndgame: 'Kuningatarloppupeli',
+  bishopEndgame: 'Lähettiloppupeli',
+  knightEndgame: 'Ratsuloppupeli',
+  queenRookEndgame: 'Kuningatar ja torni',
+  attackingF2F7: 'Isku f2:een tai f7:ään',
 };
+
+/** Every theme the theme page offers, grouped. */
+export const THEME_GROUPS: { title: string; themes: string[] }[] = [
+  { title: 'Matit', themes: ['mateIn1', 'mateIn2', 'mateIn3', 'backRankMate', 'smotheredMate', 'arabianMate', 'anastasiaMate', 'hookMate', 'bodenMate', 'doubleBishopMate', 'dovetailMate', 'operaMate', 'killBoxMate', 'vukovicMate'] },
+  { title: 'Taktiset iskut', themes: ['fork', 'pin', 'skewer', 'discoveredAttack', 'doubleCheck', 'deflection', 'attraction', 'capturingDefender', 'clearance', 'interference', 'intermezzo', 'xRayAttack', 'sacrifice', 'trappedPiece', 'hangingPiece'] },
+  { title: 'Hyökkäys', themes: ['attackingF2F7', 'exposedKing', 'kingsideAttack'] },
+  { title: 'Loppupelit', themes: ['pawnEndgame', 'rookEndgame', 'bishopEndgame', 'knightEndgame', 'queenEndgame', 'queenRookEndgame', 'promotion', 'underPromotion', 'advancedPawn', 'zugzwang'] },
+  { title: 'Ajattelu', themes: ['quietMove', 'defensiveMove', 'opening', 'middlegame'] },
+  { title: 'Erikoissiirrot', themes: ['enPassant', 'castling'] },
+];
+export const ALL_THEMES = THEME_GROUPS.flatMap((g) => g.themes);
 export const themeFi = (t: string) => THEME_FI[t] ?? t;
 
 /** Themes worth offering as filters in the UI. */
@@ -160,7 +176,7 @@ export function themeStats(): { theme: string; ok: number; n: number }[] {
   const m = new Map<string, { ok: number; n: number }>();
   for (const r of puzzleStats.get().recent) {
     for (const t of r.themes) {
-      if (!MAIN_THEMES.includes(t)) continue;
+      if (!ALL_THEMES.includes(t)) continue;
       const v = m.get(t) ?? { ok: 0, n: 0 };
       v.n++;
       if (r.ok) v.ok++;

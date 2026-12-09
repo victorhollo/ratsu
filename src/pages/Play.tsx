@@ -4,6 +4,8 @@ import { Board, uciArrow, type BoardMove } from '../components/Board';
 import { MoveList } from '../components/MoveList';
 import { Back, Card, Go, HubItem, PageHead } from '../components/ui';
 import { courseById } from '../data/openingCourses';
+import { ENDGAMES, endgameById, type Endgame } from '../data/endgames';
+import { endgameProgress } from './Endgames';
 import { Engine } from '../lib/engine';
 import { evalOnce } from '../lib/live';
 import { runAnalysis } from '../lib/jobs';
@@ -44,10 +46,17 @@ interface GameState {
   bot: Bot;
   over?: string;
   result?: string;
+  /** endgame drill id */
+  drill?: string;
 }
 
 /** The game in progress: leaving the page or closing the app must not lose it. */
 const savedGame = createLocalStore<GameState | null>('ratsu.game', null);
+/** An endgame drill in progress is kept apart, so it never replaces a normal unfinished game. */
+const savedDrill = createLocalStore<GameState | null>('ratsu.drill', null);
+
+const DRILL_BOT: Bot = { id: 'loppupeli', name: 'Stockfish', elo: 3500, desc: '', movetime: 700, depth: 30, options: {} };
+const drillStart = (e: Endgame): GameState => ({ startFen: e.fen, moves: [], user: e.side, bot: DRILL_BOT, drill: e.id });
 
 const normal = (fen: string) => {
   try {
@@ -58,6 +67,20 @@ const normal = (fen: string) => {
 };
 
 export function Play({ query }: { query: URLSearchParams }) {
+  const drill = endgameById(query.get('loppupeli') ?? '');
+  if (drill) return <Drill key={drill.id} e={drill} />;
+  return <Normal query={query} />;
+}
+
+function Drill({ e }: { e: Endgame }) {
+  const [initial] = useState(() => {
+    const open = savedDrill.get();
+    return open?.drill === e.id ? open : drillStart(e);
+  });
+  return <Game initial={initial} back={<Back to="loppupelit">Loppupelit</Back>} onNew={() => navigate('loppupelit')} />;
+}
+
+function Normal({ query }: { query: URLSearchParams }) {
   const prefs = playPrefs.use();
   const fromFen = query.get('fen') ?? undefined;
   const open = savedGame.use();
@@ -179,7 +202,11 @@ function Game({ initial, back, onNew }: { initial: GameState; back?: ReactNode; 
     };
   }, []);
 
-  useEffect(() => savedGame.set(g.over || !g.moves.length ? null : g), [g]);
+  const drill = g.drill ? endgameById(g.drill) : undefined;
+  useEffect(() => (g.drill ? savedDrill : savedGame).set(g.over || !g.moves.length ? null : g), [g]);
+
+  const won = g.result === (g.user === 'w' ? '1-0' : '0-1');
+  const drillOk = !!drill && !!g.over && (drill.goal === 'win' ? won : won || g.result === '1/2-1/2');
 
   // a finished game counts once towards the daily plan (undo + replay does not count twice)
   const logged = useRef(false);
@@ -187,7 +214,11 @@ function Game({ initial, back, onNew }: { initial: GameState; back?: ReactNode; 
     if (!g.over || logged.current || !g.moves.length) return;
     logged.current = true;
     logActivity('play', g.startFen === START_FEN ? undefined : 'fen');
-  }, [g.over, g.moves.length, g.startFen]);
+    if (g.drill) {
+      const id = g.drill;
+      endgameProgress.set((p) => ({ ...p, [id]: { done: !!p[id]?.done || drillOk, tries: (p[id]?.tries ?? 0) + 1 } }));
+    }
+  }, [g.over, g.moves.length, g.startFen]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const chess = useMemo(() => replay(g.startFen, g.moves), [g]);
   const fen = chess.fen();
@@ -256,6 +287,17 @@ function Game({ initial, back, onNew }: { initial: GameState; back?: ReactNode; 
     while (k > 0 && !userTurnAt(k));
     setG({ ...g, moves: g.moves.slice(0, Math.max(0, k)), over: undefined, result: undefined });
   };
+
+  const retry = () => {
+    gen.current++;
+    engine.current?.stop();
+    setThinking(false);
+    setHint(null);
+    setView(null);
+    logged.current = false;
+    setG({ ...g, moves: [], over: undefined, result: undefined });
+  };
+  const nextDrill = drill && ENDGAMES[ENDGAMES.indexOf(drill) + 1];
 
   const getHint = async () => {
     const at = fen;
@@ -327,18 +369,29 @@ function Game({ initial, back, onNew }: { initial: GameState; back?: ReactNode; 
         </div>
       </div>
       <div className="side-col">
+        {drill && (
+          <Card title={g.over ? (drillOk ? 'Onnistui!' : 'Ei vielä') : `${drill.name} · ${drill.goal === 'win' ? 'voita' : 'pidä tasapeli'}`}>
+            <p className="small">{g.over && !drillOk ? (drill.goal === 'win' ? 'Asema on voitettu. Kokeile uudelleen.' : 'Asema on tasapeli parhaalla puolustuksella. Kokeile uudelleen.') : drill.tip}</p>
+            {g.over && (
+              <div className="row wrap">
+                <button className={`btn ${drillOk ? '' : 'primary'}`} onClick={retry}>Yritä uudelleen</button>
+                {nextDrill && <button className={`btn ${drillOk ? 'primary' : ''}`} onClick={() => navigate(`pelaa?loppupeli=${nextDrill.id}`)}>Seuraava</button>}
+              </div>
+            )}
+          </Card>
+        )}
         <Card title={g.over ? g.over : thinking ? 'Botti miettii…' : turn === g.user ? 'Sinun vuorosi' : ''}>
           {g.over ? (
             <div className="row wrap">
-              <button className="btn primary" onClick={analyze}>Analysoi peli</button>
-              <button className="btn" onClick={onNew}>Uusi peli</button>
+              <button className={`btn ${drill ? '' : 'primary'}`} onClick={analyze}>Analysoi peli</button>
+              <button className="btn" onClick={onNew}>{drill ? 'Kaikki loppupelit' : 'Uusi peli'}</button>
             </div>
           ) : (
             <div className="row wrap">
               <button className="btn" onClick={getHint} disabled={!canMove}>Vihje</button>
               <button className="btn" onClick={undo} disabled={g.moves.length === 0}>Peru siirto</button>
               <button className="btn ghost" onClick={resign}>Luovuta</button>
-              <button className="btn ghost" onClick={onNew}>Uusi peli</button>
+              {drill ? <button className="btn ghost" onClick={retry} disabled={!g.moves.length}>Alusta</button> : <button className="btn ghost" onClick={onNew}>Uusi peli</button>}
             </div>
           )}
         </Card>

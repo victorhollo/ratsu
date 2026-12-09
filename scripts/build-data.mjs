@@ -28,7 +28,8 @@ const THEMES = ['fork', 'pin', 'skewer', 'discoveredAttack', 'doubleCheck', 'bac
   'intermezzo', 'xRayAttack', 'zugzwang', 'capturingDefender', 'smotheredMate', 'promotion', 'advancedPawn',
   'endgame', 'rookEndgame', 'pawnEndgame', 'quietMove', 'defensiveMove', 'exposedKing', 'kingsideAttack',
   'opening', 'middlegame', 'equality', 'crushing', 'short', 'long', 'oneMove', 'anastasiaMate', 'arabianMate',
-  'hookMate', 'bodenMate', 'doubleBishopMate', 'dovetailMate', 'enPassant', 'underPromotion', 'castling'];
+  'hookMate', 'bodenMate', 'doubleBishopMate', 'dovetailMate', 'enPassant', 'underPromotion', 'castling',
+  'queenEndgame', 'bishopEndgame', 'knightEndgame', 'queenRookEndgame', 'attackingF2F7', 'operaMate', 'killBoxMate', 'vukovicMate'];
 const PER_BUCKET = 14, MIN = 400, MAX = 2800, STEP = 200;
 const counts = {}; // theme|bucket -> n
 const chosen = new Map();

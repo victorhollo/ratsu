@@ -10,6 +10,7 @@ import { Icon } from '../components/Icon';
 import { Card, NavButtons, useArrowKeys, useStill } from '../components/ui';
 import { navigate } from '../lib/router';
 import { useStepSound } from '../lib/sound';
+import { copyText, download } from '../lib/share';
 
 const START = new Chess().fen();
 
@@ -52,7 +53,44 @@ export function FreeBoard({ initialFen }: { initialFen?: string }) {
     setMoves([...moves.slice(0, idx), ...extra]);
     setIdx(idx + 1);
   };
+  const [done, setDone] = useState('');
+  const pgn = () => {
+    const c = new Chess(startFen);
+    if (startFen !== START) {
+      c.setHeader('SetUp', '1');
+      c.setHeader('FEN', startFen);
+    }
+    for (const m of moves) c.move({ from: m.from, to: m.to, promotion: m.promotion });
+    return c.pgn();
+  };
+  const copyPgn = async () => {
+    setDone((await copyText(pgn())) ? 'PGN kopioitu' : 'Kopiointi ei onnistunut');
+    window.setTimeout(() => setDone(''), 1800);
+  };
+  /** A pasted PGN loads the whole game; anything else is read as FEN. */
+  const loadPgn = (text: string) => {
+    const c = new Chess();
+    try {
+      c.loadPgn(text);
+    } catch {
+      return false;
+    }
+    const hist = c.history({ verbose: true });
+    if (!hist.length) return false;
+    const first = hist[0].before;
+    const r = new Chess(first);
+    const list: BoardMove[] = hist.map((m) => {
+      r.move(m.san);
+      return { from: m.from, to: m.to, promotion: m.promotion, san: m.san, uci: m.from + m.to + (m.promotion ?? ''), fenAfter: r.fen() };
+    });
+    setStartFen(new Chess(first).fen());
+    setMoves(list);
+    setIdx(list.length);
+    setFenInput('');
+    return true;
+  };
   const loadFen = () => {
+    if (/\d+\.\s*\S/.test(fenInput) && loadPgn(fenInput.trim())) return;
     try {
       const f = new Chess(fenInput.trim()).fen();
       setStartFen(f);
@@ -60,7 +98,7 @@ export function FreeBoard({ initialFen }: { initialFen?: string }) {
       setIdx(0);
       setFenInput('');
     } catch {
-      alert('Virheellinen FEN.');
+      alert('Virheellinen FEN tai PGN.');
     }
   };
   const last = idx > 0 ? moves[idx - 1] : null;
@@ -107,12 +145,15 @@ export function FreeBoard({ initialFen }: { initialFen?: string }) {
         <Card title="Asema">
           <div className="col">
           <div className="row">
-            <input value={fenInput} onChange={(e) => setFenInput(e.target.value)} placeholder="Liitä FEN" className="grow" />
+            <input value={fenInput} onChange={(e) => setFenInput(e.target.value)} placeholder="Liitä FEN tai PGN" className="grow" />
             <button className="btn" onClick={loadFen} disabled={!fenInput.trim()}>Lataa</button>
           </div>
           <div className="row wrap">
             <button className="btn small" onClick={() => { setStartFen(START); setMoves([]); setIdx(0); }}>Alkuasema</button>
             <button className="btn small" onClick={() => navigator.clipboard?.writeText(fen)}>Kopioi FEN</button>
+            <button className="btn small" onClick={copyPgn} disabled={!moves.length}>Kopioi PGN</button>
+            <button className="btn small" onClick={() => download('ratsu-lauta.pgn', pgn(), 'application/x-chess-pgn')} disabled={!moves.length}>Lataa PGN</button>
+            {done && <span className="muted small" role="status">{done}</span>}
             <button className="btn small" onClick={() => navigate(`pelaa?fen=${encodeURIComponent(fen)}`)}>Pelaa tästä botteja vastaan</button>
           </div>
           </div>

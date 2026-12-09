@@ -20,6 +20,7 @@ import { linkMoves, moveView } from '../lib/moveLinks';
 import { formatLine, uciLineToSan } from '../lib/chessutil';
 import { courseForOpening } from '../lib/coach';
 import { n1, loadGame, type StoredGame } from '../lib/storage';
+import { copyText, download, fileSafe, reviewCard, shareOrDownload } from '../lib/share';
 import { logActivity, activity, dayStart } from '../lib/activity';
 import { navigate } from '../lib/router';
 import type { Score } from '../lib/engine';
@@ -443,7 +444,7 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
         </div>
 
         <div className="tabpane" hidden={tab !== 'summary'}>
-          <Summary a={a} me={me} refAcc={g.summary.refAcc} ply={tab === 'summary' ? sidePly : -1} onGraph={go} onMoment={goMove} />
+          <Summary a={a} me={me} pgn={g.pgn} refAcc={g.summary.refAcc} ply={tab === 'summary' ? sidePly : -1} onGraph={go} onMoment={goMove} />
         </div>
 
         {seen.moves && (
@@ -595,16 +596,27 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
 }
 
 const Summary = memo(function Summary({
-  a, me, refAcc, ply, onGraph, onMoment,
+  a, me, pgn, refAcc, ply, onGraph, onMoment,
 }: {
   a: GameAnalysis;
   me?: 'w' | 'b';
+  pgn: string;
   refAcc?: { w: number; b: number };
   ply: number;
   onGraph: (k: number) => void;
   onMoment: (k: number) => void;
 }) {
   const onStart = () => onMoment(Math.max(1, ply));
+  const [done, setDone] = useState('');
+  const flash = (t: string) => {
+    setDone(t);
+    window.setTimeout(() => setDone(''), 1800);
+  };
+  const base = fileSafe(`${a.meta.white}-${a.meta.black}${a.meta.date && !a.meta.date.includes('?') ? '-' + a.meta.date : ''}`);
+  const shareCard = async () => {
+    const blob = await reviewCard(a, me);
+    await shareOrDownload(new File([blob], `ratsu-${base}.png`, { type: 'image/png' }), 'Pelin arvio');
+  };
   const cid = a.opening ? courseForOpening(a.opening.name) : undefined;
   const moments = a.plies.filter((x) => KEY.has(x.cls) && (!me || x.color === me || x.cls === 'blunder' || x.cls === 'brilliant')).slice(0, 10);
   const side = (c: 'w' | 'b') => (
@@ -703,6 +715,12 @@ const Summary = memo(function Summary({
             )}
           </p>
         )}
+        <div className="row wrap">
+          <button className="btn small" onClick={shareCard}>Jaa kuvana</button>
+          <button className="btn small" onClick={async () => flash((await copyText(pgn)) ? 'PGN kopioitu' : 'Kopiointi ei onnistunut')}>Kopioi PGN</button>
+          <button className="btn small" onClick={() => download(`${base}.pgn`, pgn, 'application/x-chess-pgn')}>Lataa PGN</button>
+          {done && <span className="muted small" role="status">{done}</span>}
+        </div>
         <p className="muted small">Analyysi: Stockfish 19, syvyys {a.depth}.</p>
       </Card>
     </>

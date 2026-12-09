@@ -252,6 +252,14 @@ const COURSE_KEYWORDS: [RegExp, string][] = [
   [/Espanjalainen|Ruy Lopez/i, 'espanjalainen'],
   [/Lontoon|London/i, 'lontoo'],
   [/Kuningattaren gambiitti|Queen's Gambit/i, 'kuningattaren-gambiitti'],
+  [/^(Scotch Game|Skotlantilainen)/i, 'skotlantilainen'],
+  [/^(Vienna Game|Wieniläinen)/i, 'wienilainen'],
+  [/^(King's Gambit|Kuninkaan gambiitti)/i, 'kuninkaan-gambiitti'],
+  [/^(English Opening|Englantilainen)/i, 'englantilainen'],
+  [/^(Russian Game|Petrov)/i, 'petrov'],
+  [/^(Pirc Defense|Pirc)/i, 'pirc'],
+  [/^Nimzo-Indian/i, 'nimzo-intialainen'],
+  [/^(Dutch Defense|Hollantilainen)/i, 'hollantilainen'],
 ];
 
 export function courseForOpening(name: string): string | undefined {

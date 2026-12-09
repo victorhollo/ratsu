@@ -4,7 +4,7 @@ import { Icon } from '../components/Icon';
 import { Back, Card, Go, HubItem, PageHead, Spinner } from '../components/ui';
 import { LESSONS, lessonById } from '../data/tacticLessons';
 import {
-  MAIN_THEMES, dailyPuzzle, loadPuzzles, pickPuzzle, puzzleStats, recordResult, rushSequence, themeFi, themeStats, todayKey,
+  ALL_THEMES, MAIN_THEMES, THEME_GROUPS, dailyPuzzle, loadPuzzles, pickPuzzle, puzzleStats, recordResult, rushSequence, themeFi, themeStats, todayKey,
   type Puzzle,
 } from '../lib/puzzles';
 import { navigate } from '../lib/router';
@@ -25,6 +25,7 @@ export function Tactics({ sub, arg, query }: { sub?: string; arg?: string; query
   if (sub === 'tehtavat') return <Trainer theme={query.get('teema') ?? undefined} />;
   if (sub === 'paiva') return <Daily />;
   if (sub === 'rush') return <Rush />;
+  if (sub === 'teemat') return <Themes />;
   if (sub === 'oppitunti' && arg) return <Lesson id={arg} />;
   return <Hub />;
 }
@@ -68,7 +69,7 @@ function Hub() {
         </Card>
       )}
 
-      <Card title="Harjoittele teemaa">
+      <Card title="Harjoittele teemaa" actions={<button className="btn small" onClick={() => navigate('taktiikka/teemat')}>Kaikki teemat</button>}>
         <div className="chips">
           {MAIN_THEMES.map((t) => (
             <button key={t} className="chip" onClick={() => navigate(`taktiikka/tehtavat?teema=${t}`)}>
@@ -93,6 +94,43 @@ function Hub() {
         })}
       </div>
       <p className="muted small">Tehtävät: Lichessin avoin tehtävätietokanta (CC0).</p>
+    </div>
+  );
+}
+
+/** Theme puzzles: every pattern in its own group, with puzzle counts and the user's own score. */
+function Themes() {
+  const list = usePuzzles();
+  const st = puzzleStats.use();
+  const stats = useMemo(() => new Map(themeStats().map((t) => [t.theme, t])), [st]);
+  const count = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const p of list ?? []) for (const t of p.themes) m.set(t, (m.get(t) ?? 0) + 1);
+    return m;
+  }, [list]);
+  return (
+    <div className="page">
+      <Back to="taktiikka">Taktiikka</Back>
+      <PageHead title="Teemapulmat." grey="Yksi kuvio kerrallaan." sub="Valitse teema. Tehtävät ovat sinun tasollasi." />
+      {THEME_GROUPS.map((g) => (
+        <section key={g.title}>
+          <h2 className="sec-h">{g.title}</h2>
+          <div className="theme-grid">
+            {g.themes.map((t) => {
+              const s = stats.get(t);
+              return (
+                <button key={t} className="theme-tile" onClick={() => navigate(`taktiikka/tehtavat?teema=${t}`)}>
+                  <strong>{themeFi(t)}</strong>
+                  <span className="muted small">
+                    {list ? `${count.get(t) ?? 0} tehtävää` : '…'}
+                    {s ? ` · ${Math.round((s.ok / s.n) * 100)} % oikein` : ''}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }
@@ -132,7 +170,7 @@ function Trainer({ theme }: { theme?: string }) {
         />
       </div>
       <div className="side-col">
-        <Back to="taktiikka">Taktiikka</Back>
+        {theme ? <Back to="taktiikka/teemat">Teemapulmat</Back> : <Back to="taktiikka">Taktiikka</Back>}
         <Card title={theme ? themeFi(theme) : 'Tehtävät'}>
           <div className="big-num">
             {st.rating}
@@ -141,7 +179,7 @@ function Trainer({ theme }: { theme?: string }) {
           <p className="muted small">Tehtävävahvuus · putki {st.streak} · paras {st.best}</p>
           {delta !== null && (
             <p className="small">
-              Teemat: {p.themes.filter((t) => MAIN_THEMES.includes(t)).map(themeFi).join(', ') || '–'}
+              Teemat: {p.themes.filter((t) => ALL_THEMES.includes(t)).map(themeFi).join(', ') || '–'}
             </p>
           )}
           <div className="recent-dots">
