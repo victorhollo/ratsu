@@ -312,7 +312,13 @@ export async function analyzeGame(
 }
 
 /** Bump when move classification changes: stored games are re-classified from their saved evals. */
-export const ANALYSIS_VERSION = 5;
+export const ANALYSIS_VERSION = 6;
+
+/** Two engine scores (same side's view) that are practically equal: within 10 cp, or both a mate for the same side. */
+function sameStrength(a: Score, b: Score): boolean {
+  if (a.mate !== undefined || b.mate !== undefined) return a.mate !== undefined && b.mate !== undefined && Math.sign(a.mate) === Math.sign(b.mate);
+  return Math.abs(a.cp - b.cp) <= 10;
+}
 const accWp = (s: Score, c: Color) => (c === 'w' ? accWinPctWhite(s) : 100 - accWinPctWhite(s));
 
 /** Re-run classification on a stored analysis (no engine work: the saved evals are reused). */
@@ -341,6 +347,8 @@ export function buildAnalysis(g: ParsedGame, positions: PositionEval[], depth: n
     const best = before.lines[0];
     const second = before.lines[1];
     const playedBest = best?.pv[0] === m.uci;
+    // The engine's second choice counts as best only when it is practically as strong as the first.
+    const tiedBest = !playedBest && !!best && !!second && second.pv[0] === m.uci && sameStrength(best.s, second.s);
     const wpAfter = playedBest ? Math.max(wpAfterRaw, wpBefore - 1) : wpAfterRaw;
     const book = inBook ? lookupOpening(m.after) : null;
     const loss = playedBest || book ? 0 : Math.max(0, wpBefore - wpAfter);
@@ -358,7 +366,7 @@ export function buildAnalysis(g: ParsedGame, positions: PositionEval[], depth: n
     } else {
       inBook = false;
       if (m.legalCount === 1) cls = 'forced';
-      else if (playedBest || loss < 0.5) cls = 'best';
+      else if (playedBest || (tiedBest && loss < 0.5)) cls = 'best';
       else if (loss < 2) cls = 'excellent';
       else if (loss < 5) cls = 'good';
       else if (loss < 10) cls = 'inaccuracy';
