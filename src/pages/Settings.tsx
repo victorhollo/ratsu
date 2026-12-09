@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { BOARD_THEMES, PIECE_SETS, pieceUrl } from '../components/Board';
 import { Card, PageHead } from '../components/ui';
 import { AI_MODELS, GEMINI_MODELS, GROQ_MODELS, aiKey, askAI, cleanKey, type AiProvider } from '../lib/ai';
-import { clearAllGames, getSettings, saveSettings, useSettings } from '../lib/storage';
+import { clearAllGames, exportBackup, getSettings, importBackup, saveSettings, useSettings } from '../lib/storage';
+import { download } from '../lib/share';
 import { DEPTHS } from './Analyze';
 
 export function Settings() {
@@ -51,6 +52,24 @@ export function Settings() {
     location.reload();
   };
 
+  const [bk, setBk] = useState('');
+  const backup = async () => {
+    const b = await exportBackup();
+    download(`ratsu-varmuuskopio-${b.at.slice(0, 10)}.json`, JSON.stringify(b), 'application/json');
+    setBk(`Varmuuskopio ladattu (${b.games.filter(([k]) => String(k).startsWith('game:')).length} peliä).`);
+  };
+  const restore = async (f?: File) => {
+    if (!f) return;
+    try {
+      const b = JSON.parse(await f.text());
+      if (!confirm('Palautetaanko varmuuskopio? Nykyiset pelit ja edistyminen korvataan.')) return;
+      await importBackup(b);
+      location.reload();
+    } catch (e) {
+      setBk(e instanceof Error && !(e instanceof SyntaxError) ? e.message : 'Tiedostoa ei voitu lukea.');
+    }
+  };
+
   return (
     <div className="page narrow">
       <PageHead title="Asetukset." grey="Ratsu sinun tapaasi." />
@@ -82,6 +101,10 @@ export function Settings() {
             );
           })}
         </div>
+        <label className="check-row">
+          <input type="checkbox" checked={s.coords} onChange={(e) => saveSettings({ coords: e.target.checked })} />
+          Näytä koordinaatit laudalla
+        </label>
       </Card>
 
       <Card title="Käyttäjätunnukset">
@@ -214,8 +237,21 @@ export function Settings() {
       </Card>
 
       <Card title="Tiedot">
-        <p className="muted small">Kaikki tiedot (pelit, analyysit, edistyminen) säilyvät vain tässä selaimessa.</p>
-        <button className="btn ghost danger" onClick={reset}>Tyhjennä kaikki tiedot</button>
+        <p className="muted small">Kaikki tiedot (pelit, analyysit, edistyminen) säilyvät vain tässä selaimessa. Varmuuskopiolla siirrät ne toiselle laitteelle. AI-avaimet eivät tule mukaan.</p>
+        <div className="row wrap">
+          <button className="btn" onClick={backup}>Lataa varmuuskopio</button>
+          <label className="btn">
+            Palauta varmuuskopio
+            <input type="file" accept=".json,application/json" hidden onChange={(e) => { restore(e.target.files?.[0]); e.target.value = ''; }} />
+          </label>
+          <button className="btn ghost danger" onClick={reset}>Tyhjennä kaikki tiedot</button>
+        </div>
+        {bk && <p className="small">{bk}</p>}
+      </Card>
+
+      <Card title="Pikanäppäimet">
+        <p className="small">Paina <kbd>?</kbd> missä tahansa nähdäksesi näppäimet. Esimerkiksi <kbd>T</kbd> vie etusivulle ja <kbd>A</kbd> analyysiin.</p>
+        <button className="btn" onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }))}>Näytä pikanäppäimet</button>
       </Card>
     </div>
   );

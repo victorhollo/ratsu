@@ -17,19 +17,28 @@ import { Endgames } from './pages/Endgames';
 import { Coords } from './pages/Coords';
 import { Repertoire } from './pages/Repertoire';
 import { SideGoal, SideRecent } from './components/SideExtras';
+import { Shortcuts } from './components/Shortcuts';
+import { Vision } from './pages/Vision';
+import { Guess } from './pages/Guess';
+import { Quiz } from './pages/Quiz';
+import { Stats } from './pages/Stats';
+import { Tree } from './pages/Tree';
+import { Achievements } from './pages/Achievements';
+import { PrintSheet } from './pages/PrintSheet';
 
 const NAV: { to: string; label: string; match: string[]; subs?: { to: string; label: string; match: string }[] }[] = [
   { to: '', label: 'Tänään', match: [''] },
   {
-    to: 'analyysi', label: 'Pelit', match: ['analyysi', 'peli', 'lauta', 'repertuaari'],
+    to: 'analyysi', label: 'Pelit', match: ['analyysi', 'peli', 'lauta', 'repertuaari', 'tilastot', 'avauspuu'],
     subs: [
       { to: 'analyysi', label: 'Analysoi', match: 'analyysi' },
       { to: 'lauta', label: 'Analyysilauta', match: 'lauta' },
       { to: 'repertuaari', label: 'Repertuaari', match: 'repertuaari' },
+      { to: 'tilastot', label: 'Tilastot', match: 'tilastot' },
     ],
   },
   {
-    to: 'harjoittele', label: 'Harjoittele', match: ['harjoittele', 'avaukset', 'taktiikka', 'valmentaja', 'pelaa', 'loppupelit', 'koordinaatit'],
+    to: 'harjoittele', label: 'Harjoittele', match: ['harjoittele', 'avaukset', 'taktiikka', 'valmentaja', 'pelaa', 'loppupelit', 'koordinaatit', 'nakokyky', 'arvaa', 'avausvisa', 'saavutukset', 'tehtavaarkki'],
     subs: [
       { to: 'valmentaja', label: 'Valmentaja', match: 'valmentaja' },
       { to: 'taktiikka', label: 'Taktiikka', match: 'taktiikka' },
@@ -78,6 +87,27 @@ export function App() {
     case 'repertuaari':
       page = <Repertoire />;
       break;
+    case 'nakokyky':
+      page = <Vision />;
+      break;
+    case 'arvaa':
+      page = <Guess id={query.get('peli') ?? undefined} />;
+      break;
+    case 'avausvisa':
+      page = <Quiz />;
+      break;
+    case 'tilastot':
+      page = <Stats />;
+      break;
+    case 'avauspuu':
+      page = <Tree />;
+      break;
+    case 'saavutukset':
+      page = <Achievements />;
+      break;
+    case 'tehtavaarkki':
+      page = <PrintSheet />;
+      break;
     case 'harjoittele':
       page = <Practice />;
       break;
@@ -96,6 +126,7 @@ export function App() {
   return (
     <div className="app">
       <ClsDefs />
+      <Shortcuts />
       <aside className="sidebar">
         <a className="brand" href="#/">
           Ratsu

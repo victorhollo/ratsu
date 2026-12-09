@@ -34,6 +34,8 @@ interface Props {
   badge?: { square: string; cls: Cls } | null;
   highlights?: Record<string, CSSProperties>;
   animate?: boolean;
+  /** Blindfold: pieces are hidden but still playable. */
+  blind?: boolean;
 }
 
 export const PIECE_SETS = [
@@ -176,9 +178,9 @@ export function Board(p: Props) {
 }
 
 function BoardImpl({
-  fen, orientation = 'white', interactive = false, onMove, lastMove, arrows, badge, highlights, animate = true,
+  fen, orientation = 'white', interactive = false, onMove, lastMove, arrows, badge, highlights, animate = true, blind,
 }: Props) {
-  const { pieceSet, boardTheme } = useSettings();
+  const { pieceSet, boardTheme, coords } = useSettings();
   const theme = BOARD_THEMES[boardTheme] ?? BOARD_THEMES.kivi;
   const svgs = useSvgSet(pieceSet);
   const [sel, setSel] = useState<string | null>(null);
@@ -301,12 +303,13 @@ function BoardImpl({
   }, [badge, orientation]);
 
   return (
-    <div className="board">
+    <div className={`board ${blind ? 'blind' : ''}`}>
       <Chessboard
         options={{
           id: 'ratsu',
           position: fen,
           boardOrientation: orientation,
+          showNotation: coords,
           pieces: piecesFor(pieceSet, svgs),
           arrows: NO_ARROWS,
           arrowOptions: ARROWS,

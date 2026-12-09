@@ -1,0 +1,139 @@
+import { useEffect, useState } from 'react';
+import { Board } from '../components/Board';
+import { Back, Card, Go, PageHead, Spinner } from '../components/ui';
+import { fiOpeningName, loadOpenings } from '../lib/openings';
+import { createLocalStore } from '../lib/storage';
+
+export const quizBest = createLocalStore<number>('ratsu.quiz', 0);
+const ROUNDS = 10;
+// family → Finnish answer; the group keeps the wrong options believable (1.e4 vs 1.d4 openings)
+const FAMILIES: { names: string[]; fi: string; g: 'e4' | 'd4' }[] = [
+  { names: ['Sicilian Defense'], fi: 'Sisilialainen', g: 'e4' },
+  { names: ['Ruy Lopez'], fi: 'Espanjalainen', g: 'e4' },
+  { names: ['French Defense'], fi: 'Ranskalainen', g: 'e4' },
+  { names: ['Italian Game'], fi: 'Italialainen', g: 'e4' },
+  { names: ['Caro-Kann Defense'], fi: 'Caro-Kann', g: 'e4' },
+  { names: ["King's Gambit", "King's Gambit Accepted", "King's Gambit Declined"], fi: 'Kuninkaan gambiitti', g: 'e4' },
+  { names: ['Scotch Game'], fi: 'Skotlantilainen', g: 'e4' },
+  { names: ["Petrov's Defense"], fi: 'Petrovin puolustus', g: 'e4' },
+  { names: ['Scandinavian Defense'], fi: 'Skandinaavinen', g: 'e4' },
+  { names: ['Alekhine Defense'], fi: 'Aljehinin puolustus', g: 'e4' },
+  { names: ['Pirc Defense'], fi: 'Pirc', g: 'e4' },
+  { names: ['Philidor Defense'], fi: 'Philidorin puolustus', g: 'e4' },
+  { names: ['Vienna Game'], fi: 'Wienin peli', g: 'e4' },
+  { names: ['Four Knights Game'], fi: 'Neljän ratsun peli', g: 'e4' },
+  { names: ["Queen's Gambit Declined", "Queen's Gambit Accepted", "Queen's Gambit"], fi: 'Kuningattaren gambiitti', g: 'd4' },
+  { names: ["King's Indian Defense"], fi: 'Kuninkaan-intialainen', g: 'd4' },
+  { names: ['Nimzo-Indian Defense'], fi: 'Nimzo-intialainen', g: 'd4' },
+  { names: ['Slav Defense'], fi: 'Slaavilainen', g: 'd4' },
+  { names: ['Dutch Defense'], fi: 'Hollantilainen', g: 'd4' },
+  { names: ['Grünfeld Defense'], fi: 'Grünfeld', g: 'd4' },
+  { names: ["Queen's Indian Defense"], fi: 'Kuningattaren-intialainen', g: 'd4' },
+  { names: ['Benoni Defense'], fi: 'Benoni', g: 'd4' },
+  { names: ['English Opening'], fi: 'Englantilainen', g: 'd4' },
+  { names: ['Catalan Opening'], fi: 'Katalonialainen', g: 'd4' },
+];
+
+interface Q { fen: string; name: string; answer: string; options: string[] }
+const rnd = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
+function shuffle<T>(a: T[]) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function buildQuiz(db: Record<string, [string, string]>): Q[] {
+  const byFam = new Map<number, [string, string][]>();
+  for (const [epd, [, name]] of Object.entries(db)) {
+    const fam = name.split(':')[0];
+    const k = FAMILIES.findIndex((f) => f.names.includes(fam));
+    // short variation names only: the deepest sidelines are obscure even for strong players
+    if (k >= 0 && name.split(',').length <= 1) byFam.set(k, [...(byFam.get(k) ?? []), [epd, name]]);
+  }
+  const fams = shuffle([...byFam.keys()]).slice(0, ROUNDS);
+  return fams.map((k) => {
+    const [epd, name] = rnd(byFam.get(k)!);
+    const f = FAMILIES[k];
+    const wrong = shuffle(FAMILIES.filter((x) => x.g === f.g && x !== f).map((x) => x.fi)).slice(0, 3);
+    return { fen: `${epd} 0 1`, name, answer: f.fi, options: shuffle([f.fi, ...wrong]) };
+  });
+}
+
+/** Opening quiz: name the opening from the position. */
+export function Quiz() {
+  const best = quizBest.use();
+  const [db, setDb] = useState<Record<string, [string, string]> | null>(null);
+  const [qs, setQs] = useState<Q[] | null>(null);
+  const [i, setI] = useState(0);
+  const [score, setScore] = useState(0);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [record, setRecord] = useState(false);
+  useEffect(() => {
+    loadOpenings().then(setDb);
+  }, []);
+  if (!db) return <Spinner text="Ladataan avauksia…" />;
+  const start = () => {
+    setQs(buildQuiz(db));
+    setI(0);
+    setScore(0);
+    setPicked(null);
+    setRecord(false);
+  };
+  const done = qs && i >= qs.length;
+  const q = qs && !done ? qs[i] : null;
+  const pick = (o: string) => {
+    if (!q || picked) return;
+    setPicked(o);
+    if (o === q.answer) setScore((s) => s + 1);
+  };
+  const next = () => {
+    setPicked(null);
+    const n = i + 1;
+    setI(n);
+    if (qs && n >= qs.length && score > quizBest.get()) {
+      quizBest.set(score);
+      setRecord(true);
+    }
+  };
+  return (
+    <div className="analysis-layout">
+      <div className="board-col">
+        <Board fen={q?.fen ?? 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'} interactive={false} animate={false} />
+      </div>
+      <div className="side-col">
+        <Back to="avaukset">Avaukset</Back>
+        <PageHead title="Avausvisa." grey="Tunnista avaus asemasta." />
+        {q ? (
+          <Card title={`Kysymys ${i + 1}/${qs!.length}`} actions={<span className="muted small">{score} oikein</span>}>
+            <div className="quiz-opts">
+              {q.options.map((o) => (
+                <button
+                  key={o}
+                  className={`btn ${picked ? (o === q.answer ? 'quiz-ok' : o === picked ? 'quiz-no' : '') : ''}`}
+                  onClick={() => pick(o)}
+                  disabled={!!picked && o !== q.answer && o !== picked}
+                >
+                  {o}
+                </button>
+              ))}
+            </div>
+            {picked && (
+              <>
+                <p className="small">{picked === q.answer ? 'Oikein! ' : 'Väärin. '}<strong>{fiOpeningName(q.name)}</strong></p>
+                <button className="btn primary" onClick={next}>{i + 1 < qs!.length ? 'Seuraava' : 'Näytä tulos'}</button>
+              </>
+            )}
+          </Card>
+        ) : (
+          <Card title={done ? `Tulos ${score}/${qs!.length}${record ? ' – ennätys!' : ''}` : 'Mikä avaus?'}>
+            <p className="small">Laudalla on asema avauksesta. Valitse oikea nimi neljästä. {ROUNDS} kysymystä.</p>
+            <p className="muted small">Ennätys: {best}/{ROUNDS}</p>
+            <Go onClick={start}>{done ? 'Uusi visa' : 'Aloita'}</Go>
+          </Card>
+        )}
+      </div>
+    </div>
+  );
+}

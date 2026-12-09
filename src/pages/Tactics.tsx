@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Chess } from 'chess.js';
 import { PuzzleSolver } from '../components/PuzzleSolver';
+import { Board, uciArrow, type BoardMove } from '../components/Board';
 import { Icon } from '../components/Icon';
 import { Back, Card, Go, HubItem, PageHead, Spinner } from '../components/ui';
 import { LESSONS, lessonById } from '../data/tacticLessons';
@@ -26,6 +28,9 @@ export function Tactics({ sub, arg, query }: { sub?: string; arg?: string; query
   if (sub === 'paiva') return <Daily />;
   if (sub === 'rush') return <Rush />;
   if (sub === 'teemat') return <Themes />;
+  if (sub === 'matti') return <MateSprint />;
+  if (sub === 'uhka') return <Threat />;
+  if (sub === 'suosikit') return <Favs />;
   if (sub === 'oppitunti' && arg) return <Lesson id={arg} />;
   return <Hub />;
 }
@@ -55,6 +60,10 @@ function Hub() {
           sub={st.rushBest ? `5 min, 3 virhettä · ennätys ${st.rushBest}` : '5 minuuttia, 3 virhettä'}
           onClick={() => navigate('taktiikka/rush')}
         />
+        <HubItem title="Mattisprintti" sub={`Matti yhdellä, 60 sekuntia${sprintBest.get() ? ` · ennätys ${sprintBest.get()}` : ''}`} onClick={() => navigate('taktiikka/matti')} />
+        <HubItem title="Näe uhka" sub="Mitä vastustaja uhkaa? Estä möhläykset" onClick={() => navigate('taktiikka/uhka')} />
+        <HubItem title="Tallennetut tehtävät" sub={`${favPuzzles.get().length} tallennettu`} onClick={() => navigate('taktiikka/suosikit')} />
+        <HubItem title="Tehtäväarkki" sub="12 tehtävää tulostettavaksi" onClick={() => navigate('tehtavaarkki')} />
       </div>
 
       {weak.length > 0 && (
@@ -177,6 +186,7 @@ function Trainer({ theme }: { theme?: string }) {
             {delta !== null && <span className={delta >= 0 ? 'ok-text' : 'error-text'}> {delta >= 0 ? '+' : ''}{delta}</span>}
           </div>
           <p className="muted small">Tehtävävahvuus · putki {st.streak} · paras {st.best}</p>
+          <FavButton id={p.id} />
           {delta !== null && (
             <p className="small">
               Teemat: {p.themes.filter((t) => ALL_THEMES.includes(t)).map(themeFi).join(', ') || '–'}
@@ -429,6 +439,236 @@ function Lesson({ id }: { id: string }) {
               ))}
             </ul>
           )}
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- saved puzzles
+
+export const favPuzzles = createLocalStore<string[]>('ratsu.favs', []);
+
+function FavButton({ id }: { id: string }) {
+  const favs = favPuzzles.use();
+  const on = favs.includes(id);
+  return (
+    <button className={`btn small ${on ? 'primary' : ''}`} onClick={() => favPuzzles.set((f) => (on ? f.filter((x) => x !== id) : [id, ...f]))}>
+      {on ? '★ Tallennettu' : '☆ Tallenna tehtävä'}
+    </button>
+  );
+}
+
+/** Saved puzzles, one after another. Practice only: the rating does not change. */
+function Favs() {
+  const list = usePuzzles();
+  const favs = favPuzzles.use();
+  const [i, setI] = useState(0);
+  const [n, setN] = useState(0);
+  const items = useMemo(() => (list ? favs.map((id) => list.find((p) => p.id === id)).filter((p): p is Puzzle => !!p) : []), [list, favs]);
+  if (!list) return <Spinner text="Ladataan…" />;
+  const p = items.length ? items[i % items.length] : null;
+  return (
+    <div className="analysis-layout">
+      <div className="board-col">
+        {p ? (
+          <PuzzleSolver
+            key={p.id + n}
+            puzzle={p}
+            footer={(state) =>
+              state !== 'playing' && (
+                <button className="btn primary big" onClick={() => { setI(i + 1); setN(n + 1); }}>Seuraava</button>
+              )
+            }
+          />
+        ) : (
+          <Card title="Ei tallennettuja tehtäviä">
+            <p className="small">Tallenna tehtävä tähdellä, kun ratkaiset tehtäviä. Ne kootaan tänne kerrattaviksi.</p>
+            <Go onClick={() => navigate('taktiikka/tehtavat')}>Tehtäviin</Go>
+          </Card>
+        )}
+      </div>
+      <div className="side-col">
+        <Back to="taktiikka">Taktiikka</Back>
+        <PageHead title="Tallennetut." grey="Kertaa ne uudelleen." />
+        {p && (
+          <Card title={`Tehtävä ${(i % items.length) + 1}/${items.length}`}>
+            <p className="muted small">Kertaus ei muuta tehtävävahvuutta.</p>
+            <FavButton id={p.id} />
+          </Card>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- mate-in-one sprint
+
+export const sprintBest = createLocalStore<number>('ratsu.sprint', 0);
+const SPRINT_MS = 60 * 1000;
+
+function MateSprint() {
+  const list = usePuzzles();
+  const best = sprintBest.use();
+  const [seq, setSeq] = useState<Puzzle[] | null>(null);
+  const [i, setI] = useState(0);
+  const [score, setScore] = useState(0);
+  const [miss, setMiss] = useState(0);
+  const [endAt, setEndAt] = useState(0);
+  const [now, setNow] = useState(Date.now());
+  const [over, setOver] = useState(false);
+  const [record, setRecord] = useState(false);
+
+  useEffect(() => {
+    if (!endAt || over) return;
+    const t = setInterval(() => setNow(Date.now()), 200);
+    return () => clearInterval(t);
+  }, [endAt, over]);
+  const left = Math.max(0, endAt - now);
+  useEffect(() => {
+    if (endAt && !over && (left <= 0 || (seq && i >= seq.length))) {
+      setOver(true);
+      setRecord(score > sprintBest.get());
+      if (score > sprintBest.get()) sprintBest.set(score);
+      if (score + miss > 0) logActivity('rush', 'matti');
+    }
+  }, [left, endAt, over, score, miss, seq, i]);
+
+  if (!list) return <Spinner text="Ladataan…" />;
+  const start = () => {
+    const mates = list.filter((p) => p.themes.includes('mateIn1'));
+    for (let k = mates.length - 1; k > 0; k--) {
+      const j = Math.floor(Math.random() * (k + 1));
+      [mates[k], mates[j]] = [mates[j], mates[k]];
+    }
+    setSeq(mates.slice(0, 80).sort((a, b) => a.rating - b.rating));
+    setI(0);
+    setScore(0);
+    setMiss(0);
+    setOver(false);
+    setEndAt(Date.now() + SPRINT_MS);
+    setNow(Date.now());
+  };
+  const p = seq?.[i];
+  return (
+    <div className="analysis-layout">
+      <div className="board-col">
+        {seq && p && !over ? (
+          <PuzzleSolver
+            key={p.id}
+            puzzle={p}
+            strict
+            showRating={false}
+            onResult={(ok) => {
+              if (ok) setScore((s) => s + 1);
+              else setMiss((m) => m + 1);
+              setTimeout(() => setI((x) => x + 1), ok ? 250 : 700);
+            }}
+          />
+        ) : (
+          <Card title="Mattisprintti">
+            <p>Jokaisessa asemassa on matti yhdellä siirrolla. Löydä niin monta kuin ehdit minuutissa.</p>
+            {over && (
+              <p className="big-num">
+                {score} <span className="muted small">mattia{record ? ' – uusi ennätys!' : ''}</span>
+              </p>
+            )}
+            <Go onClick={start}>{over ? 'Uusi kierros' : 'Aloita'}</Go>
+          </Card>
+        )}
+      </div>
+      <div className="side-col">
+        <Back to="taktiikka">Taktiikka</Back>
+        <Card title="Tilanne">
+          <div className="rush-stats">
+            <div>
+              <strong>{score}</strong>
+              <div className="muted small">mattia</div>
+            </div>
+            <div>
+              <strong>{Math.ceil(left / 1000)}</strong>
+              <div className="muted small">sekuntia</div>
+            </div>
+            <div>
+              <strong>{best}</strong>
+              <div className="muted small">ennätys</div>
+            </div>
+          </div>
+          {miss > 0 && <p className="muted small">{miss} ohi</p>}
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- threat spotting
+
+export const threatStats = createLocalStore<{ ok: number; n: number }>('ratsu.threat', { ok: 0, n: 0 });
+
+/** The puzzle seen from the other side: you just made the losing move. Find what it allowed. */
+function Threat() {
+  const list = usePuzzles();
+  const stats = threatStats.use();
+  const [n, setN] = useState(0);
+  const [p, setP] = useState<Puzzle | null>(null);
+  const [answer, setAnswer] = useState<{ ok: boolean; uci?: string } | null>(null);
+  useEffect(() => {
+    if (list) setP(pickPuzzle(list, puzzleStats.get().rating - 150));
+    setAnswer(null);
+  }, [list, n]);
+
+  const pos = useMemo(() => {
+    if (!p) return null;
+    const c = new Chess(p.fen);
+    const m0 = c.move({ from: p.moves[0].slice(0, 2), to: p.moves[0].slice(2, 4), promotion: p.moves[0][4] || undefined });
+    const fen = c.fen();
+    const t = p.moves[1];
+    const tm = c.move({ from: t.slice(0, 2), to: t.slice(2, 4), promotion: t[4] || undefined });
+    return { fen, san0: m0.san, from0: m0.from, to0: m0.to, me: m0.color, threat: tm.san, mate: p.themes.includes('mateIn1') || p.themes.includes('mateIn2') };
+  }, [p]);
+
+  if (!list || !p || !pos) return <Spinner text="Ladataan…" />;
+  const settle = (ok: boolean, uci?: string) => {
+    setAnswer({ ok, uci });
+    threatStats.set((s) => ({ ok: s.ok + (ok ? 1 : 0), n: s.n + 1 }));
+  };
+  const onMove = (m: BoardMove) => {
+    if (answer) return;
+    settle(m.uci === p.moves[1] || new Chess(m.fenAfter).isCheckmate(), m.uci);
+  };
+  const arrows = answer ? [...(answer.uci && answer.uci !== p.moves[1] ? uciArrow(answer.uci, 'rgba(214,58,46,0.85)') : []), ...uciArrow(p.moves[1], 'rgb(62, 138, 48)')] : [];
+  return (
+    <div className="analysis-layout">
+      <div className="board-col">
+        <Board
+          fen={pos.fen}
+          orientation={pos.me === 'w' ? 'white' : 'black'}
+          interactive={answer ? false : pos.me === 'w' ? 'b' : 'w'}
+          onMove={onMove}
+          lastMove={[pos.from0, pos.to0]}
+          arrows={arrows}
+        />
+      </div>
+      <div className="side-col">
+        <Back to="taktiikka">Taktiikka</Back>
+        <PageHead title="Näe uhka." grey="Mitä siirtosi salli?" />
+        <Card title={answer ? (answer.ok ? 'Oikein!' : 'Ei aivan') : `Pelasit juuri ${pos.san0}`}>
+          {answer ? (
+            <p className="small">
+              Vastustajan isku oli <strong>{pos.threat}</strong>
+              {pos.mate ? ' – se johtaa mattiin.' : '.'} Ennen omaa siirtoa kysy aina: mitä vastustaja voi tehdä seuraavaksi?
+            </p>
+          ) : (
+            <p className="small">Siirtosi salli vastustajalle iskun. Tee vastustajan paras siirto laudalla.</p>
+          )}
+          <div className="row wrap">
+            {answer ? (
+              <button className="btn primary" onClick={() => setN(n + 1)}>Seuraava</button>
+            ) : (
+              <button className="btn ghost" onClick={() => settle(false)}>Näytä uhka</button>
+            )}
+          </div>
+          {stats.n > 0 && <p className="muted small">{stats.ok}/{stats.n} oikein ({Math.round((stats.ok / stats.n) * 100)} %)</p>}
         </Card>
       </div>
     </div>

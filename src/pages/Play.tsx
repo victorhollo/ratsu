@@ -53,6 +53,8 @@ interface GameState {
 /** The game in progress: leaving the page or closing the app must not lose it. */
 const savedGame = createLocalStore<GameState | null>('ratsu.game', null);
 /** An endgame drill in progress is kept apart, so it never replaces a normal unfinished game. */
+/** Blindfold play: the pieces stay hidden until the game ends. */
+const blindPref = createLocalStore('ratsu.blind', false);
 const savedDrill = createLocalStore<GameState | null>('ratsu.drill', null);
 
 const DRILL_BOT: Bot = { id: 'loppupeli', name: 'Stockfish', elo: 3500, desc: '', movetime: 700, depth: 30, options: {} };
@@ -344,6 +346,7 @@ function Game({ initial, back, onNew }: { initial: GameState; back?: ReactNode; 
   const last = (view ?? g.moves.length) > 0 ? g.moves[(view ?? g.moves.length) - 1] : null;
   useStepSound(shownFen, view ?? g.moves.length, last?.san);
   const canMove = !g.over && view === null && turn === g.user && !thinking;
+  const blind = blindPref.use();
   const startTurn = g.startFen.split(' ')[1] as 'w' | 'b';
 
   return (
@@ -362,6 +365,7 @@ function Game({ initial, back, onNew }: { initial: GameState; back?: ReactNode; 
           onMove={onMove}
           lastMove={last ? [last.from, last.to] : null}
           arrows={hint && view === null ? uciArrow(hint, 'rgba(233, 80, 31, 0.85)') : []}
+          blind={blind && !g.over}
         />
         <div className="pstrip">
           <span className={`pdot ${g.user}`} />
@@ -392,8 +396,10 @@ function Game({ initial, back, onNew }: { initial: GameState; back?: ReactNode; 
               <button className="btn" onClick={undo} disabled={g.moves.length === 0}>Peru siirto</button>
               <button className="btn ghost" onClick={resign}>Luovuta</button>
               {drill ? <button className="btn ghost" onClick={retry} disabled={!g.moves.length}>Alusta</button> : <button className="btn ghost" onClick={onNew}>Uusi peli</button>}
+              <button className="btn ghost" onClick={() => blindPref.set(!blind)}>{blind ? 'Näytä nappulat' : 'Sokkopeli'}</button>
             </div>
           )}
+          {blind && !g.over && <p className="muted small">Sokkopeli: nappulat ovat piilossa. Siirrä napauttamalla lähtö- ja kohderuutua.</p>}
         </Card>
         {g.moves.length > 0 && (
           <Card>

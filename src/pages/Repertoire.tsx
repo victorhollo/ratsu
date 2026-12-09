@@ -47,11 +47,13 @@ export function Repertoire() {
   return (
     <div className="page">
       <PageHead title="Repertuaari." grey="Mitä oikeasti pelaat." sub="Avauksesi omista analysoiduista peleistäsi." art="pawns" />
-      <div>
+      <div className="row wrap rep-top">
         <div className="seg">
           <button className={side === 'w' ? 'on' : ''} onClick={() => setSide('w')}>Valkeilla</button>
           <button className={side === 'b' ? 'on' : ''} onClick={() => setSide('b')}>Mustilla</button>
         </div>
+        <button className="btn" onClick={() => navigate('avauspuu')}>Avauspuu</button>
+        <button className="btn ghost" onClick={() => navigate('tilastot')}>Tilastot</button>
       </div>
       {!list.length ? (
         <Card title="Ei vielä pelejä">

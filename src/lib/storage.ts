@@ -1,4 +1,4 @@
-import { clear, createStore, del, get, set } from 'idb-keyval';
+import { clear, createStore, del, entries, get, set, setMany } from 'idb-keyval';
 import { useSyncExternalStore } from 'react';
 import { ANALYSIS_VERSION, reclassify, type GameAnalysis } from './analysis';
 import type { Color } from './chessutil';
@@ -20,6 +20,7 @@ export interface Settings {
   sound: boolean;
   pieceSet: string;
   boardTheme: string;
+  coords: boolean;
 }
 
 const SKEY = 'ratsu.settings';
@@ -38,6 +39,7 @@ const DEFAULTS: Settings = {
   sound: true,
   pieceSet: 'maestro',
   boardTheme: 'kivi',
+  coords: true,
 };
 
 let settings: Settings = { ...DEFAULTS, ...readJson<Partial<Settings>>(SKEY, {}) };
@@ -258,3 +260,36 @@ export const shortDate = (d?: string) => {
 
 /** Number with a Finnish decimal comma. */
 export const n1 = (x: number, d = 1) => x.toFixed(d).replace('.', ',');
+
+// ---------------------------------------------------------------- backup
+
+const SECRET = ['apiKey', 'groqKey', 'geminiKey'];
+/** Everything Ratsu keeps (games, progress, settings), without AI keys, as one JSON object. */
+export async function exportBackup() {
+  const local: Record<string, string> = {};
+  for (const k of Object.keys(localStorage)) {
+    if (!k.startsWith('ratsu.')) continue;
+    let v = localStorage.getItem(k) ?? '';
+    if (k === SKEY) {
+      const o = JSON.parse(v);
+      for (const x of SECRET) delete o[x];
+      v = JSON.stringify(o);
+    }
+    local[k] = v;
+  }
+  const games = await entries(store);
+  return { app: 'ratsu', v: 1, at: new Date().toISOString(), local, games };
+}
+
+/** Restores a backup over the current data. Keeps the AI keys already in this browser. */
+export async function importBackup(b: unknown) {
+  const o = b as { app?: string; local?: Record<string, string>; games?: [IDBValidKey, unknown][] };
+  if (o?.app !== 'ratsu' || typeof o.local !== 'object' || !Array.isArray(o.games)) throw new Error('Tiedosto ei ole Ratsun varmuuskopio.');
+  const keys = Object.fromEntries(SECRET.map((x) => [x, (settings as unknown as Record<string, unknown>)[x]]));
+  for (const k of Object.keys(localStorage)) if (k.startsWith('ratsu.')) localStorage.removeItem(k);
+  for (const [k, v] of Object.entries(o.local)) if (k.startsWith('ratsu.')) localStorage.setItem(k, v);
+  const st = readJson<Record<string, unknown>>(SKEY, {});
+  writeJson(SKEY, { ...st, ...keys });
+  await clear(store);
+  await setMany(o.games, store);
+}

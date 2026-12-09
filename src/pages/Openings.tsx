@@ -22,6 +22,10 @@ export function Openings({ id, lineId }: { id?: string; lineId?: string }) {
       {last && (
         <HubItem solo title={`Jatka: ${last.name}`} sub={`${courseDone(last, prog)}/${last.lines.length} linjaa opittu`} onClick={() => navigate(`avaukset/${last.id}`)} />
       )}
+      <div className="hub">
+        <HubItem title="Avausvisa" sub="Tunnista avaus asemasta, 10 kysymystä" onClick={() => navigate('avausvisa')} />
+        <HubItem title="Avauspuu" sub="Mitä olet itse pelannut, siirto siirrolta" onClick={() => navigate('avauspuu')} />
+      </div>
       {groups.map(([title, list]) => (
         <section key={title}>
           <h2 className="sec-h">{title}</h2>
