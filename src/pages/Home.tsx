@@ -122,15 +122,16 @@ function Tiles({ h }: { h: HomeData }) {
 function Rating({ h }: { h: HomeData }) {
   return (
     <Card className="rating dark" title="Taktiikkaluku" actions={<button className="btn small" onClick={() => navigate('taktiikka/tehtavat')}>Ratkaise</button>}>
-      <div className="big-num">{h.rating}</div>
+      <div className="rating-row">
+        <div className="big-num">{h.rating}</div>
+        {h.pz.games > 0 && (
+          <dl className="rating-mini">
+            <div><dt>Ennätys</dt><dd>{h.pz.best}</dd></div>
+            <div><dt>Ratkaistu</dt><dd>{h.pz.games}</dd></div>
+          </dl>
+        )}
+      </div>
       {h.series.length > 1 ? <Sparkline values={h.series} /> : <p className="muted small">Ratkaise tehtäviä, niin näet kehityksesi tässä.</p>}
-      {h.pz.games > 0 && (
-        <dl className="rating-mini">
-          <div><dt>Ennätys</dt><dd>{h.pz.best}</dd></div>
-          <div><dt>Putki</dt><dd>{h.pz.streak}</dd></div>
-          <div><dt>Ratkaistu</dt><dd>{h.pz.games}</dd></div>
-        </dl>
-      )}
     </Card>
   );
 }

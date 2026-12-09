@@ -978,9 +978,11 @@ section > .sec-h { margin-bottom: 16px; }
 .rating { display: flex; flex-direction: column; }
 .rating .big-num { margin-top: auto; padding-top: 4px; }
 .rating p { margin: 8px 0 0; }
-.rating-mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 16px 0 0; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+.rating-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; margin-top: auto; }
+.rating .rating-row .big-num { margin-top: 0; }
+.rating-mini { display: flex; gap: 20px; margin: 0 0 4px; }
 .rating-mini dt { font-size: var(--s); opacity: 0.6; }
-.rating-mini dd { margin: 2px 0 0; font-size: var(--m, 17px); font-variant-numeric: tabular-nums; }
+.rating-mini dd { margin: 2px 0 0; font-variant-numeric: tabular-nums; }
 
 /* the stage: the next exercise under a picture whose knight and pawn are always whole */
 .ha-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px var(--gap); }
