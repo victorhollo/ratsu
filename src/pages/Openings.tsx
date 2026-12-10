@@ -1,4 +1,5 @@
 import { MiniBoard } from '../components/Board';
+import { GAMBITS } from '../data/gambits';
 import { CourseTrainer } from '../components/CourseTrainer';
 import { HubItem, PageHead, Progress } from '../components/ui';
 import { COURSES, courseById, type Course } from '../data/openingCourses';
@@ -26,7 +27,7 @@ export function Openings({ id, lineId }: { id?: string; lineId?: string }) {
       <div className="hub">
         <HubItem title="Avausvisa" sub="Tunnista avaus asemasta, 10 kysymystä" onClick={() => navigate('avausvisa')} />
         <HubItem title="Avauspuu" sub="Mitä olet itse pelannut, siirto siirrolta" onClick={() => navigate('avauspuu')} />
-        <HubItem title="Gambiitit" sub="16 gambiittia: pelaa, kumoa ja sparraa" onClick={() => navigate('gambiitit')} />
+        <HubItem title="Gambiitit" sub={`${GAMBITS.length} gambiittia: pelaa, kumoa ja sparraa`} onClick={() => navigate('gambiitit')} />
       </div>
       {groups.map(([title, list]) => (
         <section key={title}>

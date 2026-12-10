@@ -157,6 +157,41 @@ const BASE: Course[] = [
     ],
   },
   {
+    id: 'jobava',
+    name: 'Jobava-Lontoo',
+    side: 'w',
+    level: 'Keskitaso',
+    intro: 'Jobava-Lontoo (1.d4 d5 2.Nc3 Nf6 3.Bf4) on Lontoon terävämpi veli. Ratsu c3:ssa uhkaa Nb5-hyppyä c7:ään, ja valkea voi linnoittaa pitkälle ja hyökätä sotilailla.',
+    ideas: [
+      'Nb5 uhkaa c7:ää: musta joutuu puolustamaan.',
+      'Lähetti f4:ään ennen e3-siirtoa, kuten Lontoossa.',
+      'f3 ja e4 avaavat keskustan, g4 ja h4 hyökkäävät.',
+      'Ratsu c3:ssa estää c3-sotilaan: d4 tarvitsee e3:n tuen.',
+    ],
+    lines: [
+      {
+        id: 'e6',
+        name: '3...e6',
+        pgn: 'd4 {Sotilas keskustaan.} d5 Nc3 {Ratsu ennen c-sotilasta: Jobava.} Nf6 Bf4 {Lähetti ulos.} e6 Nb5 {Uhkaa Nxc7+.} Na6 {Musta suojaa c7:n.} e3 {Tue d4 ja avaa lähetin tie.} Be7 Nf3 {Kehitä.} O-O Bd3 {Lähetti kohti h7:ää.} c5 c3 {Tue d4, ratsu b5:ssä on hyvin. | Mukava asema ja selkeä suunnitelma: Qe2, O-O tai h4.}',
+      },
+      {
+        id: 'c5',
+        name: '3...c5',
+        pgn: 'd4 d5 Nc3 Nf6 Bf4 c5 {Musta iskee keskustaan.} e3 {Tue d4.} cxd4 exd4 {Lyö takaisin: e-linja aukeaa.} a6 {Estää Nb5:n.} Nf3 {Kehitä.} Nc6 Be2 {Rauhallinen lähetti: d4 pysyy suojattuna.} Bg4 O-O {Linnoita.} e6 Re1 {Torni avoimelle linjalle.} Be7 h3 {Kysy lähetiltä. | Tasainen asema, valkealla on tilaa ja e5-ruutu.}',
+      },
+      {
+        id: 'bf5',
+        name: '3...Bf5',
+        pgn: 'd4 d5 Nc3 Nf6 Bf4 Bf5 {Musta peilaa.} f3 {Valmistele e4 ja g4.} e6 g4 {Aja lähetti.} Bg6 h4 {Uhkaa h5:tä.} h5 g5 {Aja ratsu pois.} Nfd7 e4 {Avaa keskusta: kaikki nappulat aktiivisina. | Terävä asema, valkealla on tilaa ja aloite.}',
+      },
+      {
+        id: 'g6',
+        name: '3...g6',
+        pgn: 'd4 d5 Nc3 Nf6 Bf4 g6 {Musta fianketoi.} Nb5 {Uhkaa c7:ää.} Na6 e3 {Tue d4.} Bg7 h4 {Hyökkää: h-sotilas kohti kuningasta.} O-O h5 {Avaa h-linja. | Torni h1:ssä on valmiina hyökkäykseen.}',
+      },
+    ],
+  },
+  {
     id: 'kuningattaren-gambiitti',
     name: 'Kuningattaren gambiitti',
     side: 'w',

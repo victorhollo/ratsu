@@ -17,7 +17,15 @@ Dev-palvelin testeille: `VITE_GOOGLE_CLIENT_ID=test npx vite --port 5199` (sammu
 | 9 Loppupelikurssi + tablebase | valmis 2026-12-11 |
 | 10 Vaihe 6: tarkkuus, avainhetket, Harjoittele-ryhmittely, etusivu | valmis 2026-12-11 |
 | 11 4.2 strategia, 3.5 woodpecker, 5.3 kampanja, 5.4 motivaatio | valmis 2026-12-11 |
-| 12 0.4 nopeus, 0.5 tumma tila, loput P3:t | seuraavaksi |
+| 12 0.4 nopeus, 0.5 tumma tila, loput P3:t | valmis 2026-12-11 |
+
+**Koko suunnitelma tehty.** Avoinna vain: Google OAuth -asiakastunnus (.env.production, ks. kierros 1).
+
+## Kierros 12
+- Nopeus: sivut ladataan tarvittaessa (React.lazy, App.tsx), runPlan siirretty lib/runPlan.ts:ään → pääbundle 368 → 160 kt gzip. Service worker (public/sw.js + vite.config `precache`) tallentaa asennuksessa kaikki buildin tiedostot; päivitys lataa vain muuttuneet (sisältöhash). Testattu lentokonetilassa: etusivu, tehtävät ja moottori toimivat.
+- Tumma tila: Asetukset → Ulkoasu (Järjestelmä/Vaalea/Tumma), `html[data-theme]`, theme-color päivittyy.
+- Virheloki (lib/errorLog.ts, avain `ratsu-errors` ei synkronoidu), ErrorBoundary sivuille, Asetuksissa "Kopioi virheraportti".
+- Blackmar–Diemer (pelaa + kumoa) ja Jobava-Lontoo -kurssi; linjat tarkistettu moottorilla (`~/.cache/ratsu-work/sf/line.mjs`).
 
 ## Kierros 11
 - Strategia (pages/Strategy.tsx, data/structures.ts): sotilasrakenteet ja suunnitelmakysymykset, "Paranna huonointa nappulaa" ja "Vaihtaa vai ei" omista peleistä.
