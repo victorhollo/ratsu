@@ -63,6 +63,12 @@ export function positionFacts(fen: string): string[] {
     const pf = pawnFacts(b, c);
     if (pf.length) L.push(`${SIDE[c]}lla ${pf.join(', ')}.`);
   }
+  for (const col of ['w', 'b'] as Color[]) {
+    const k = b.findIndex((p) => p?.type === 'k' && p.color === col);
+    const f = k % 8;
+    const home = Math.floor(k / 8) === (col === 'w' ? 0 : 7);
+    L.push(`${SIDE[col]} kuningas: ${home && (f >= 6 || f <= 2) ? 'linnoittautunut' : home && f >= 3 && f <= 5 ? 'keskellä kotirivillä' : 'poissa kotiriviltä'}.`);
+  }
   const c = new Chess(fen);
   L.push(`Siirtovuoro: ${c.turn() === 'w' ? 'valkea' : 'musta'}${c.inCheck() ? ' (shakissa)' : ''}.`);
   return L;

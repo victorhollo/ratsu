@@ -4,7 +4,7 @@ import { Chess } from 'chess.js';
 import { parseLine, promptFor, sideOf, summaryOf, type Course, type CourseLine } from '../data/openingCourses';
 import { logActivity } from '../lib/activity';
 import { formatScore } from '../lib/analysis';
-import { formatLine, uciLineToSan } from '../lib/chessutil';
+import { formatLine, material, parseFen, uciLineToSan, type Board as Squares, type Color } from '../lib/chessutil';
 import { ARROW_RGBA } from '../lib/explain';
 import {
   courseBest, courseDone, coursePlace, courseProgress, isLearned, lineProgress, otherLine, placeOf, saveLine, shared, stepsOf, type Mode, type Run,
@@ -360,7 +360,7 @@ export function CourseTrainer({ course, lineId }: { course: Course; lineId?: str
   return (
     <div className="trainer">
       <header className="tr-head">
-        <a href="#/avaukset" className="tr-back" aria-label="Takaisin avauksiin">
+        <a href={course.group === 'gambit' ? '#/gambiitit' : '#/avaukset'} className="tr-back" aria-label="Takaisin">
           <Icon name="back" />
         </a>
         <h1>
@@ -452,6 +452,7 @@ export function CourseTrainer({ course, lineId }: { course: Course; lineId?: str
             )}
           </div>
         )}
+        {course.group === 'gambit' && !ana && <Compensation fen={fen} side={course.side} />}
         <div className="seg full tr-modes" role="group" aria-label="Harjoitustapa">
           <button className={mode === 'learn' ? 'on' : ''} aria-pressed={mode === 'learn'} onClick={() => switchTo('learn')}>Opettele</button>
           <button className={mode === 'review' ? 'on' : ''} aria-pressed={mode === 'review'} onClick={() => switchTo('review')}>Ulkoa</button>
@@ -491,6 +492,29 @@ export function CourseTrainer({ course, lineId }: { course: Course; lineId?: str
           </details>
         </Card>
       </div>
+    </div>
+  );
+}
+
+/** Developed minor pieces: knights and bishops off their home rank. */
+const developed = (b: Squares, c: Color) => b.filter((p, i) => p && p.color === c && (p.type === 'n' || p.type === 'b') && Math.floor(i / 8) !== (c === 'w' ? 0 : 7)).length;
+const castled = (b: Squares, c: Color) => {
+  const k = b.findIndex((p) => p?.type === 'k' && p.color === c);
+  return Math.floor(k / 8) === (c === 'w' ? 0 : 7) && (k % 8 >= 6 || k % 8 <= 2);
+};
+
+/** What the gambit side got for its pawns: material, development and king safety on one row. */
+function Compensation({ fen, side }: { fen: string; side: Color }) {
+  const b = parseFen(fen);
+  const o: Color = side === 'w' ? 'b' : 'w';
+  const mat = material(b, side) - material(b, o);
+  const yn = (x: boolean) => (x ? 'kyllä' : 'ei');
+  return (
+    <div className="comp" aria-label="Kompensaatio">
+      <span className="muted">Sinä–vastustaja</span>
+      <span>Materiaali <b className={mat < 0 ? 'neg' : ''}>{mat > 0 ? `+${mat}` : mat < 0 ? `−${-mat}` : '0'}</b></span>
+      <span>Kehitys <b>{developed(b, side)}–{developed(b, o)}</b></span>
+      <span>Linnoitettu <b>{yn(castled(b, side))}–{yn(castled(b, o))}</b></span>
     </div>
   );
 }

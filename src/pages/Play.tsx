@@ -4,6 +4,8 @@ import { Board, uciArrow, type BoardMove } from '../components/Board';
 import { MoveList } from '../components/MoveList';
 import { Back, Card, Go, HubItem, PageHead } from '../components/ui';
 import { courseById } from '../data/openingCourses';
+import { gambitById, type Gambit } from '../data/gambits';
+import { gambitBookMove } from '../lib/gambitBook';
 import { ENDGAMES, endgameById, type Endgame } from '../data/endgames';
 import { endgameProgress } from './Endgames';
 import { Engine } from '../lib/engine';
@@ -48,6 +50,8 @@ interface GameState {
   result?: string;
   /** endgame drill id */
   drill?: string;
+  /** gambit sparring: the bot answers from the gambit's lines */
+  gambit?: string;
 }
 
 /** The game in progress: leaving the page or closing the app must not lose it. */
@@ -87,10 +91,13 @@ function Normal({ query }: { query: URLSearchParams }) {
   const fromFen = query.get('fen') ?? undefined;
   const open = savedGame.use();
   // an unfinished game goes on where it was, unless a game from another position was asked for
-  const [game, setGame] = useState<GameState | null>(() => (open && (!fromFen || normal(fromFen) === open.startFen) ? open : null));
+  const [game, setGame] = useState<GameState | null>(() =>
+    open && (!fromFen || normal(fromFen) === open.startFen) && (!query.get('gambiitti') || open.gambit === query.get('gambiitti')) ? open : null,
+  );
   const course = courseById(query.get('kurssi') ?? '');
+  const gambit = gambitById(query.get('gambiitti') ?? '');
   const from = query.get('peli');
-  const back = course ? <Back to={`avaukset/${course.id}`}>{course.name}</Back> : from ? <Back to={from}>Takaisin peliin</Back> : undefined;
+  const back = gambit ? <Back to="gambiitit">Gambiitit</Back> : course ? <Back to={`avaukset/${course.id}`}>{course.name}</Back> : from ? <Back to={from}>Takaisin peliin</Back> : undefined;
   const v = query.get('vari');
   const side = fromFen && (v === 'w' || v === 'b') ? v : undefined;
   // both views start from the top: "Aloita peli" sits far down the setup page
@@ -100,22 +107,25 @@ function Normal({ query }: { query: URLSearchParams }) {
     if (!first.current) window.scrollTo(0, 0);
     first.current = false;
   }, [started]);
-  if (!game) return <Setup prefs={prefs} fen={fromFen} side={side} open={open} back={back} onStart={setGame} />;
+  if (!game) return <Setup prefs={prefs} fen={fromFen} side={side} gambit={gambit} open={open} back={back} onStart={setGame} />;
   return <Game key={game.startFen + game.bot.id + game.user} initial={game} back={back} onNew={() => setGame(null)} />;
 }
 
 function Setup({
-  prefs, fen, side, open, back, onStart,
+  prefs, fen, side, gambit, open, back, onStart,
 }: {
   prefs: { bot: string; color: 'w' | 'b' | 'r' };
   fen?: string;
   side?: 'w' | 'b';
+  gambit?: Gambit;
   open: GameState | null;
   back?: ReactNode;
   onStart: (g: GameState) => void;
 }) {
+  const [gSide, setGSide] = useState<'w' | 'b'>(gambit?.side ?? 'w');
   const start = () => {
     const bot = BOTS.find((b) => b.id === prefs.bot) ?? BOTS[3];
+    if (gambit) return onStart({ startFen: START_FEN, moves: [], user: gSide, bot, gambit: gambit.id });
     const startFen = (fen && normal(fen)) || START_FEN;
     const user = side ?? (prefs.color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : prefs.color);
     onStart({ startFen, moves: [], user, bot });
@@ -124,12 +134,12 @@ function Setup({
     <div className="page">
       {back}
       <PageHead
-        title="Pelaa."
-        grey="Valitse sopiva vastus."
-        sub={fen && (side ? `Peli alkaa asemasta omasta pelistäsi. Pelaat ${side === 'w' ? 'valkeilla' : 'mustilla'}.` : 'Peli alkaa valitusta asemasta.')}
+        title={gambit ? 'Sparraa.' : 'Pelaa.'}
+        grey={gambit ? gambit.name : 'Valitse sopiva vastus.'}
+        sub={gambit ? 'Botti pelaa kurssin linjoja ja jatkaa omin päin, kun ne loppuvat.' : fen && (side ? `Peli alkaa asemasta omasta pelistäsi. Pelaat ${side === 'w' ? 'valkeilla' : 'mustilla'}.` : 'Peli alkaa valitusta asemasta.')}
         art="play"
       />
-      {open && (
+      {open && !gambit && (
         <HubItem
           solo
           title="Jatka kesken olevaa peliä"
@@ -147,7 +157,18 @@ function Setup({
           ))}
         </div>
       </Card>
-      {!side && <Card title="Väri">
+      {gambit && (
+        <Card title="Sinä">
+          <div className="seg">
+            {(['w', 'b'] as const).map((c) => (
+              <button key={c} className={gSide === c ? 'on' : ''} onClick={() => setGSide(c)}>
+                {c === gambit.side ? 'Pelaat gambiittia' : 'Kumoat gambiitin'}
+              </button>
+            ))}
+          </div>
+        </Card>
+      )}
+      {!side && !gambit && <Card title="Väri">
         <div className="seg">
           {(
             [
@@ -238,7 +259,12 @@ function Game({ initial, back, onNew }: { initial: GameState; back?: ReactNode; 
     const played = g.moves;
     (async () => {
       let uci: string | null = null;
-      if (bot.random && Math.random() < bot.random) {
+      const book = g.gambit ? gambitBookMove(g.gambit, played.map((m) => m.san)) : null;
+      const bm0 = book ? legal.find((m) => m.san === book) : undefined;
+      if (bm0) {
+        uci = bm0.from + bm0.to + (bm0.promotion ?? '');
+        await new Promise((r) => setTimeout(r, 400));
+      } else if (bot.random && Math.random() < bot.random) {
         const m = legal[Math.floor(Math.random() * legal.length)];
         uci = m.from + m.to + (m.promotion ?? '');
         await new Promise((r) => setTimeout(r, 500));
@@ -261,7 +287,7 @@ function Game({ initial, back, onNew }: { initial: GameState; back?: ReactNode; 
       setG((x) => ({ ...x, moves: [...x.moves, bm], ...(end ?? {}) }));
       setThinking(false);
     })();
-  }, [fen, g.over, g.user, g.bot, turn, chess]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [fen, g.over, g.user, g.bot, g.gambit, turn, chess]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onMove = (m: BoardMove) => {
     setHint(null);

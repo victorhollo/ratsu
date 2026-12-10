@@ -5,6 +5,8 @@
 // A move that is shared by several lines needs its sentence only once (see promptFor).
 // Validated with `npm run check-content`.
 
+import { GAMBIT_COURSES } from './gambits.ts';
+
 export type Side = 'w' | 'b';
 
 export interface CourseLine {
@@ -22,9 +24,11 @@ export interface Course {
   intro: string;
   ideas: string[];
   lines: CourseLine[];
+  /** gambit courses live on their own page (Gambiitit), not in the opening lists */
+  group?: 'gambit';
 }
 
-export const COURSES: Course[] = [
+const BASE: Course[] = [
   {
     id: 'periaatteet',
     name: 'Avauksen periaatteet',
@@ -489,6 +493,16 @@ export const COURSES: Course[] = [
         name: 'Rauhallinen 2...Nc6',
         pgn: 'e4 e5 Nc3 Nc6 {Musta kehittää symmetrisesti.} Bc4 {Lähetti kohti f7:ää.} Nf6 d3 {Tue e4 ja avaa tie lähetille.} Bc5 f4 {Avaa f-linja hyökkäystä varten.} d6 Nf3 {Kehitä ja paina e5:tä.} Bg4 h3 {Kysy lähetiltä heti.} Bxf3 Qxf3 {Kuningatar peliin, f-linja aukeaa pian. | Lähettipari ja hyökkäysmahdollisuudet.}',
       },
+      {
+        id: 'exf4',
+        name: 'Gambiitti 3...exf4',
+        pgn: 'e4 e5 Nc3 Nf6 f4 exf4 {Musta ottaa sotilaan.} e5 {Aja ratsu pois.} Ng8 Nf3 {Kehitä ja estä ...Qh4+.} d6 d4 {Ota keskusta.} dxe5 Qe2 {Hyökkää e5:een kuningattarella.} Be7 Qxe5 {Lyö takaisin ja uhkaa g7:ää. | f4-sotilas kaatuu pian ja kehitys on edellä.}',
+      },
+      {
+        id: 'ansa',
+        name: 'Ansa 6...Be7?',
+        pgn: 'e4 e5 Nc3 Nf6 f4 d5 fxe5 Nxe4 Nf3 Bg4 {Musta kiinnittää ratsun.} Qe2 {Hyökkää e4-ratsuun!} Be7 {Virhe: Nxc3 oli pakko.} Nxe4 {Lyö ratsu.} dxe4 Qxe4 {Lyö ja uhkaa g4:ää ja b7:ää. | Sotilas plussalla ja kaksi uhkaa.}',
+      },
     ],
   },
   {
@@ -513,6 +527,21 @@ export const COURSES: Course[] = [
         id: 'hylatty',
         name: 'Hylätty gambiitti',
         pgn: 'e4 e5 f4 Bc5 {Musta torjuu: lähetti estää linnoituksen.} Nf3 {Kehitä ratsu ja paina e5:tä.} d6 c3 {Valmistele d4 ja aja lähetti pois.} Nf6 fxe5 {Avaa f-linja.} dxe5 d4 {Ota keskusta.} exd4 cxd4 {Lyö takaisin kohti keskustaa.} Bb4+ Bd2 {Torju shakki kehittäen. | Iso keskusta – paina eteenpäin.}',
+      },
+      {
+        id: 'fischer',
+        name: 'Fischer 3...d6',
+        pgn: 'e4 e5 f4 exf4 Nf3 d6 {Fischerin puolustus: estää Ne5:n.} d4 {Ota keskusta.} g5 h4 {Iske sotilasketjuun.} g4 Ng1 {Ratsu takaisin: e5 ja g5 eivät ole turvassa.} Bh6 Nc3 {Kehitä.} c6 Nge2 {Ratsu f4:n kimppuun.} Qf6 g3 {Iske f4:ään ja avaa linjat. | Terävä peli: sotilas takana, mutta keskusta on sinun.}',
+      },
+      {
+        id: 'moderni',
+        name: 'Moderni 3...d5',
+        pgn: 'e4 e5 f4 exf4 Nf3 d5 {Moderni: musta palauttaa sotilaan.} exd5 {Lyö.} Nf6 Bb5+ {Shakki kehittäen.} c6 dxc6 {Lyö.} bxc6 Bc4 {Lähetti kohti f7:ää.} Nd5 O-O {Linnoita.} Bd6 Nc3 {Haasta ratsu.} Be6 {Valkea on kehityksessä edellä.}',
+      },
+      {
+        id: 'cunningham',
+        name: 'Cunningham 3...Be7',
+        pgn: 'e4 e5 f4 exf4 Nf3 Be7 {Cunningham: musta uhkaa ...Bh4+.} Bc4 {Lähetti kohti f7:ää.} Nf6 e5 {Aja ratsu pois.} Ng4 O-O {Linnoita: ...Bh4+ ei enää haittaa.} d5 exd6 {Lyö ohestalyönnillä.} Qxd6 d4 {Ota keskusta. | Tasainen peli ja vahva keskusta.}',
       },
     ],
   },
@@ -642,6 +671,8 @@ export const COURSES: Course[] = [
     ],
   },
 ];
+
+export const COURSES: Course[] = [...BASE, ...GAMBIT_COURSES];
 
 export interface ParsedLine {
   moves: string[];

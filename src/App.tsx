@@ -26,6 +26,7 @@ import { Tree } from './pages/Tree';
 import { Achievements } from './pages/Achievements';
 import { PrintSheet } from './pages/PrintSheet';
 import { Kertaus } from './pages/Kertaus';
+import { Gambits } from './pages/Gambits';
 
 const NAV: { to: string; label: string; match: string[]; subs?: { to: string; label: string; match: string }[] }[] = [
   { to: '', label: 'Tänään', match: [''] },
@@ -39,7 +40,7 @@ const NAV: { to: string; label: string; match: string[]; subs?: { to: string; la
     ],
   },
   {
-    to: 'harjoittele', label: 'Harjoittele', match: ['harjoittele', 'kertaus', 'avaukset', 'taktiikka', 'valmentaja', 'pelaa', 'loppupelit', 'koordinaatit', 'nakokyky', 'arvaa', 'avausvisa', 'saavutukset', 'tehtavaarkki'],
+    to: 'harjoittele', label: 'Harjoittele', match: ['harjoittele', 'kertaus', 'avaukset', 'taktiikka', 'valmentaja', 'pelaa', 'loppupelit', 'koordinaatit', 'nakokyky', 'arvaa', 'avausvisa', 'gambiitit', 'saavutukset', 'tehtavaarkki'],
     subs: [
       { to: 'valmentaja', label: 'Valmentaja', match: 'valmentaja' },
       { to: 'taktiikka', label: 'Taktiikka', match: 'taktiikka' },
@@ -69,6 +70,9 @@ export function App() {
       break;
     case 'avaukset':
       page = <Openings key={`${p1}/${p2}`} id={p1} lineId={p2} />;
+      break;
+    case 'gambiitit':
+      page = <Gambits />;
       break;
     case 'taktiikka':
       page = <Tactics key={`${p1}/${p2}/${query.get('teema') ?? ''}`} sub={p1} arg={p2} query={query} />;

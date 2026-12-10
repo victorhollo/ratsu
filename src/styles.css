@@ -1201,3 +1201,13 @@ section > .sec-h { margin-bottom: 16px; }
 kbd { display: inline-block; min-width: 24px; padding: 2px 6px; border-radius: 6px; background: var(--btn); border: 1px solid var(--line); font: 600 12px/1.4 var(--font-text, inherit); text-align: center; }
 .side-keys { background: none; border: 0; color: inherit; opacity: 0.6; font-size: 13px; cursor: pointer; padding: 4px 0; text-align: left; }
 .rep-top { align-items: center; gap: 8px; }
+
+/* Gambits page */
+.course.gambit { cursor: default; }
+.course.gambit:active { transform: none; }
+.gambit-btns { flex-wrap: wrap; margin-top: auto; padding-top: 6px; }
+.gambit-btns .btn { flex: 1; padding: 0 8px; background: var(--bg); }
+@media (max-width: 500px) { .course-grid.g1 { grid-template-columns: 1fr; } .course.gambit { flex-direction: row; } .course.gambit > .miniboard { width: 112px; flex: none; align-self: flex-start; } }
+.comp { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 12px 16px; border-radius: var(--radius); background: var(--card); font-size: var(--s); }
+.comp b { font-weight: 600; }
+.comp b.neg { color: var(--bad); }

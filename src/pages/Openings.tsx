@@ -11,10 +11,11 @@ export function Openings({ id, lineId }: { id?: string; lineId?: string }) {
   const course = id ? courseById(id) : undefined;
   if (course) return <CourseTrainer course={course} lineId={lineId} />;
 
+  const base = COURSES.filter((c) => c.group !== 'gambit');
   const groups: [string, Course[]][] = [
-    ['Aloita tästä', COURSES.filter((c) => c.id === 'periaatteet' || c.id === 'ansat')],
-    ['Valkeilla', COURSES.filter((c) => c.side === 'w' && c.id !== 'periaatteet' && c.id !== 'ansat')],
-    ['Mustilla', COURSES.filter((c) => c.side === 'b' && c.id !== 'ansat')],
+    ['Aloita tästä', base.filter((c) => c.id === 'periaatteet' || c.id === 'ansat')],
+    ['Valkeilla', base.filter((c) => c.side === 'w' && c.id !== 'periaatteet' && c.id !== 'ansat')],
+    ['Mustilla', base.filter((c) => c.side === 'b' && c.id !== 'ansat')],
   ];
   return (
     <div className="page">
@@ -25,6 +26,7 @@ export function Openings({ id, lineId }: { id?: string; lineId?: string }) {
       <div className="hub">
         <HubItem title="Avausvisa" sub="Tunnista avaus asemasta, 10 kysymystä" onClick={() => navigate('avausvisa')} />
         <HubItem title="Avauspuu" sub="Mitä olet itse pelannut, siirto siirrolta" onClick={() => navigate('avauspuu')} />
+        <HubItem title="Gambiitit" sub="16 gambiittia: pelaa, kumoa ja sparraa" onClick={() => navigate('gambiitit')} />
       </div>
       {groups.map(([title, list]) => (
         <section key={title}>

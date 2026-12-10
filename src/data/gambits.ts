@@ -1,0 +1,859 @@
+// Gambits: for each one a course to play it and a course to refute it (the opposite side).
+// Every line was checked with Stockfish (depth 14–16); where the engine says a gambit is unsound, the text says so.
+// Same text rules as openingCourses.ts (validated with `npm run check-content`).
+import type { Course, Side } from './openingCourses';
+
+export interface Gambit {
+  id: string;
+  name: string;
+  /** who sacrifices */
+  side: Side;
+  /** one sentence */
+  idea: string;
+  /** SAN moves that start the gambit (own-game stats, sparring) */
+  start: string;
+  /** course to play it */
+  play: string;
+  /** course to refute it */
+  refute: string;
+}
+
+const g = (id: string, name: string, side: Side, idea: string, start: string, play = `g-${id}`): Gambit => ({
+  id, name, side, idea, start, play, refute: `g-${id}-kumoa`,
+});
+
+export const GAMBITS: Gambit[] = [
+  g('evans', 'Evansin gambiitti', 'w', 'Sotilas b4:llä ostaa tempot c3:lle ja d4:lle.', 'e4 e5 Nf3 Nc6 Bc4 Bc5 b4'),
+  g('tanskalainen', 'Tanskalainen gambiitti', 'w', 'Kaksi sotilasta kahdesta lähetistä, jotka tähtäävät kuningasta kohti.', 'e4 e5 d4 exd4 c3'),
+  g('skotti', 'Skotlantilainen gambiitti', 'w', 'Kehitä ennen kuin lyöt d4-sotilaan takaisin.', 'e4 e5 Nf3 Nc6 d4 exd4 Bc4'),
+  g('smith-morra', 'Smith-Morran gambiitti', 'w', 'Sotilas sisilialaista vastaan avoimista linjoista ja kehityksestä.', 'e4 c5 d4 cxd4 c3'),
+  g('goring', 'Göringin gambiitti', 'w', 'Skotlantilainen, jossa valkea uhraa c-sotilaan nopeaan kehitykseen.', 'e4 e5 Nf3 Nc6 d4 exd4 c3'),
+  g('kuninkaan', 'Kuninkaan gambiitti', 'w', 'f-sotilas keskustasta ja avoimesta f-linjasta.', 'e4 e5 f4', 'kuninkaan-gambiitti'),
+  g('wieni', 'Wieniläinen gambiitti', 'w', 'Nc3 ensin, sitten f4: kuninkaan gambiitti paremmin valmisteltuna.', 'e4 e5 Nc3 Nf6 f4', 'wienilainen'),
+  g('alien', 'Alien-gambiitti', 'w', 'Ratsu f7:ään caro-kannia vastaan. Epäkorrekti, mutta vaarallinen pikapelissä.', 'e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nf6 Ng5 h6 Nxf7'),
+  g('marshall', 'Marshallin hyökkäys', 'b', 'Espanjalaisessa musta uhraa e-sotilaan hyökkäykseen valkean kuningasta vastaan.', 'e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 O-O c3 d5'),
+  g('benko', 'Benkon gambiitti', 'b', 'Sotilas avoimista a- ja b-linjoista ja pitkästä paineesta.', 'd4 Nf6 c4 c5 d5 b5'),
+  g('budapest', 'Budapestin gambiitti', 'b', 'Musta iskee e5:llä ja voittaa sotilaan yleensä takaisin.', 'd4 Nf6 c4 e5'),
+  g('albin', 'Albinin vastagambiitti', 'b', 'Sotilas d4:ssä ahdistaa valkeaa ja pitkä linnoitus hyökkää.', 'd4 d5 c4 e5'),
+  g('schliemann', 'Schliemannin gambiitti', 'b', 'f5 espanjalaista vastaan: musta hyökkää heti e4:ään.', 'e4 e5 Nf3 Nc6 Bb5 f5'),
+  g('from', 'Fromin gambiitti', 'b', 'Isku e5 hollantilaista avausta vastaan avaa valkean kuninkaan.', 'f4 e5'),
+  g('stafford', 'Staffordin gambiitti', 'b', 'Petrovin sivujatko täynnä ansoja. Hyvää puolustusta vastaan musta on huonommin.', 'e4 e5 Nf3 Nf6 Nxe5 Nc6'),
+  g('englund', 'Englundin gambiitti', 'b', 'Ansa-avaus 1.d4:ää vastaan. Oikein pelattuna valkea on selvästi paremmin.', 'd4 e5'),
+];
+
+const ideas = (...a: string[]) => a;
+
+export const GAMBIT_COURSES: Course[] = [
+  // ───────────── White gambits ─────────────
+  {
+    id: 'g-evans',
+    name: 'Evansin gambiitti',
+    side: 'w',
+    level: 'Keskitaso',
+    group: 'gambit',
+    intro: 'Evansin gambiitissa (1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.b4) valkea uhraa b-sotilaan. Lähetti joutuu väistämään, ja valkea rakentaa c3:lla ja d4:llä keskustan tempolla.',
+    ideas: ideas('b4 ostaa tempon: lähetti joutuu liikkumaan.', 'c3 ja d4 rakentavat keskustan.', 'Qb3 ja Bc4 painavat f7:ää.', 'Linnoita ennen kuin haet sotilaat takaisin.'),
+    lines: [
+      {
+        id: 'paa',
+        name: 'Hyväksytty 5...Ba5',
+        pgn: 'e4 {Sotilas keskustaan.} e5 Nf3 {Kehitä ja uhkaa e5:tä.} Nc6 Bc4 {Lähetti kohti f7:ää.} Bc5 b4 {Evansin gambiitti: uhraa sotilas tempon vuoksi.} Bxb4 {Musta ottaa sotilaan.} c3 {Aja lähetti pois ja valmistele d4.} Ba5 d4 {Avaa keskusta.} exd4 O-O {Linnoita ensin: kehitys ennen sotilaita.} dxc3 {Musta ottaa toisenkin.} Qb3 {Paina f7:ää kahdella nappulalla.} Qf6 {Kuningatar suojaa f7:n.} e5 {Aja kuningatar pois f6:lta.} Qg6 Nxc3 {Lyö ja kehitä samalla.} Nge7 Ba3 {Lähetti painaa e7:ää ja d6:ta.} O-O Rad1 {Torni avoimelle linjalle. | Kaksi sotilasta takana, mutta hyökkäys on vahva.}',
+      },
+      {
+        id: 'd6',
+        name: 'Lasker 6...d6',
+        pgn: 'e4 e5 Nf3 Nc6 Bc4 Bc5 b4 Bxb4 c3 Ba5 d4 d6 {Musta pitää e5:n.} Qb3 {Paina f7:ää ja b7:ää.} Qd7 dxe5 {Avaa linjat.} Bb6 Nbd2 {Kehitä ratsu.} Na5 Qb4 {Väistä ja pidä paine yllä.} Nxc4 Nxc4 {Lyö takaisin. | Lähes tasainen: avoimet linjat korvaavat sotilaan.}',
+      },
+      {
+        id: 'be7',
+        name: 'Vetäytyminen 5...Be7',
+        pgn: 'e4 e5 Nf3 Nc6 Bc4 Bc5 b4 Bxb4 c3 Be7 {Musta vetäytyy turvaan.} d4 {Ota keskusta.} Na5 {Musta hyökkää lähettiin.} Nxe5 {Lyö sotilas takaisin.} Nxc4 Nxc4 {Lyö takaisin.} d5 exd5 {Lyö.} Qxd5 Ne3 {Väistä tempolla kuningatarta. | Tasainen peli ja aktiiviset nappulat.}',
+      },
+      {
+        id: 'hylatty',
+        name: 'Hylätty 4...Bb6',
+        pgn: 'e4 e5 Nf3 Nc6 Bc4 Bc5 b4 Bb6 {Musta hylkää gambiitin.} a4 {Uhkaa a5:tä ja lähetin vangitsemista.} a6 Nc3 {Kehitä ratsu.} Nf6 Nd5 {Ratsu keskelle.} Nxd5 exd5 {Lyö takaisin.} Nd4 a5 {Aja lähetti pois.} Ba7 d6 {Sotilas syvälle mustan leiriin. | Tilaa ja kiusallinen sotilas d6:ssa.}',
+      },
+      {
+        id: 'ansa',
+        name: 'Ansa 6...Nxd4?',
+        pgn: 'e4 e5 Nf3 Nc6 Bc4 Bc5 b4 Bxb4 c3 Ba5 d4 Nxd4 {Virhe: ratsu jättää e5:n suojatta.} Nxe5 {Lyö e5: f7 on heikko.} Ne6 Nxf7 {Uhraa ratsu f7:ssä.} Kxf7 Qh5+ {Shakki ja hyökkäys a5:een.} g6 Qxa5 {Lyö lähetti. | Materiaali takaisin ja mustan kuningas on auki.}',
+      },
+    ],
+  },
+  {
+    id: 'g-evans-kumoa',
+    name: 'Kumoa Evansin gambiitti',
+    side: 'b',
+    level: 'Keskitaso',
+    group: 'gambit',
+    intro: 'Evansin gambiittia vastaan musta ottaa sotilaan ja palauttaa sen oikealla hetkellä. Kun kuningattaret lähtevät laudalta, valkean hyökkäys loppuu.',
+    ideas: ideas('Ota sotilas, mutta älä ahnehdi lisää.', '...d6 tukee e5:tä.', 'Kuningattarien vaihto vie valkealta hyökkäyksen.', 'Hylkääminen ...Bb6:lla on turvallinen vaihtoehto.'),
+    lines: [
+      {
+        id: 'lasker',
+        name: 'Laskerin puolustus',
+        pgn: 'e4 e5 {Vastaa keskustaan.} Nf3 Nc6 {Kehitä ja suojaa e5.} Bc4 Bc5 {Lähetti kohti f2:ta.} b4 Bxb4 {Ota sotilas.} c3 Ba5 {Pidä lähetti aktiivisena.} d4 d6 {Tue e5:tä.} O-O Bb6 {Vetäydy turvaan b6:een.} dxe5 dxe5 {Lyö takaisin.} Qxd8+ Nxd8 {Lyö takaisin: kuningattaret pois.} Nxe5 Be6 {Vaihda valkean vaarallinen lähetti. | Hyökkäys on ohi ja asema tasainen.}',
+      },
+      {
+        id: 'hylkaa',
+        name: 'Hylkää 4...Bb6',
+        pgn: 'e4 e5 Nf3 Nc6 Bc4 Bc5 b4 Bb6 {Hylkää: lähetti pysyy hyvällä lävistäjällä.} a4 a6 {Anna lähetille pakotie a7:ään.} Nc3 Nf6 {Kehitä.} Nd5 Nxd5 {Lyö ratsu.} exd5 Nd4 {Ratsu keskelle. | Vankka asema ilman riskejä.}',
+      },
+    ],
+  },
+  {
+    id: 'g-tanskalainen',
+    name: 'Tanskalainen gambiitti',
+    side: 'w',
+    level: 'Keskitaso',
+    group: 'gambit',
+    intro: 'Tanskalaisessa gambiitissa (1.e4 e5 2.d4 exd4 3.c3) valkea uhraa kaksi sotilasta. Vastineeksi kaksi lähettiä tähtäävät mustan kuningassivustaa ja kehitys on paljon edellä.',
+    ideas: ideas('Lähetit c4:ssä ja b2:ssa painavat f7:ää ja g7:ää.', 'Kehitys ennen materiaalia.', 'Qb3 kohdistaa paineen f7:ään.', 'Jos musta palauttaa sotilaat, peli tasaantuu.'),
+    lines: [
+      {
+        id: 'paa',
+        name: 'Hyväksytty 5...d6',
+        pgn: 'e4 {Sotilas keskustaan.} e5 d4 {Avaa keskusta heti.} exd4 c3 {Tanskalainen gambiitti: uhraa sotilas.} dxc3 Bc4 {Uhraa toinenkin: kehitys ennen kaikkea.} cxb2 Bxb2 {Lyö: kaksi lähettiä lävistäjillä.} d6 {Musta sulkee lähetin linjan.} Qb3 {Paina f7:ää.} Qd7 {Kuningatar suojaa f7:n.} Nf3 {Kehitä ja valmistele linnoitus.} Na6 Bxa6 {Lyö ratsu ja riko sotilaat.} bxa6 O-O {Linnoita. | Kaksi sotilasta takana, mutta paine korvaa ne.}',
+      },
+      {
+        id: 'ansa-nf6',
+        name: 'Ansa 7...Nxe4?',
+        pgn: 'e4 e5 d4 exd4 c3 dxc3 Bc4 cxb2 Bxb2 Nf6 {Musta kehittää ja hyökkää e4:ään.} Nc3 {Suojaa e4 ja kehitä.} Bb4 {Musta kiinnittää ratsun.} Nge2 {Kehitä ja suojaa c3.} Nxe4 {Musta ottaa kolmannen sotilaan.} O-O {Linnoita! Linjat aukeavat valkean hyväksi.} Nxc3 Nxc3 {Lyö takaisin. | Musta on kehityksessä jäljessä ja kuningas jää keskelle.}',
+      },
+      {
+        id: 'ansa-bc5',
+        name: 'Ansa 6...Bc5?',
+        pgn: 'e4 e5 d4 exd4 c3 dxc3 Bc4 cxb2 Bxb2 Nc6 {Musta kehittää.} Nf3 {Kehitä ja valmistele linnoitus.} Bc5 {Virhe: g7 jää suojatta.} Bxg7 {Lyö g7: torni h8 on uhattuna.} Nf6 Bxh8 {Lyö torni. | Torni plussalla.}',
+      },
+      {
+        id: 'd5',
+        name: 'Hylätty 3...d5',
+        pgn: 'e4 e5 d4 exd4 c3 d5 {Musta palauttaa sotilaan.} exd5 {Lyö.} Qxd5 cxd4 {Lyö takaisin: iso keskusta.} Nc6 Nf3 {Kehitä ja suojaa d4.} Bg4 Be2 {Pura kiinnitys.} Bb4+ Nc3 {Torju shakki kehittäen. | Tasainen peli ja aktiiviset nappulat.}',
+      },
+    ],
+  },
+  {
+    id: 'g-tanskalainen-kumoa',
+    name: 'Kumoa tanskalainen gambiitti',
+    side: 'b',
+    level: 'Keskitaso',
+    group: 'gambit',
+    intro: 'Tanskalaista gambiittia vastaan paras lääke on palauttaa sotilaat ajoissa ...d5-iskulla. Kun kuningattaret vaihtuvat, valkean hyökkäys katoaa.',
+    ideas: ideas('...d5 avaa linjat omille nappuloille.', 'Palauta materiaali ja kehity.', 'Kuningattarien vaihto vie hyökkäyksen.', '3...d5 hylkää gambiitin heti.'),
+    lines: [
+      {
+        id: 'd5',
+        name: 'Hyväksy ja palauta 5...d5',
+        pgn: 'e4 e5 d4 exd4 {Lyö sotilas.} c3 dxc3 {Ota toinenkin.} Bc4 cxb2 {Ota kolmaskin: b2-sotilas.} Bxb2 d5 {Palauta sotilas: kehity nopeasti.} Bxd5 Nf6 {Kehitä tempolla.} Bxf7+ {Valkea uhraa lähetin.} Kxf7 {Lyö lähetti.} Qxd8 Bb4+ {Välishakki: saat kuningattaren takaisin.} Qd2 Bxd2+ {Lyö kuningatar.} Nxd2 {Tasainen loppupeli ilman hyökkäystä.}',
+      },
+      {
+        id: 'hylkaa',
+        name: 'Hylkää 3...d5',
+        pgn: 'e4 e5 d4 exd4 c3 d5 {Hylkää: palauta sotilas heti.} exd5 Nf6 {Kehitä ja hyökkää d5:een.} cxd4 Bb4+ {Shakki kehittäen.} Nc3 O-O {Linnoita.} Nf3 Nxd5 {Lyö sotilas takaisin. | Eristetty d4-sotilas on mustan kohde.}',
+      },
+    ],
+  },
+  {
+    id: 'g-skotti',
+    name: 'Skotlantilainen gambiitti',
+    side: 'w',
+    level: 'Keskitaso',
+    group: 'gambit',
+    intro: 'Skotlantilaisessa gambiitissa (1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Bc4) valkea kehittää lähetin ennen kuin lyö d4-sotilaan takaisin. Peli aukeaa nopeasti ja f7 on heti tulilinjalla.',
+    ideas: ideas('Kehitä ensin, lyö d4 myöhemmin.', 'Ng5 ja Bc4 iskevät f7:ään.', 'e5 ajaa f6-ratsun pois.', 'Re1 ja avoin e-linja.'),
+    lines: [
+      {
+        id: 'ng5',
+        name: '4...Bc5 5.Ng5',
+        pgn: 'e4 e5 Nf3 Nc6 d4 exd4 Bc4 {Skotlantilainen gambiitti: kehitä, älä lyö takaisin.} Bc5 {Musta suojaa d4-sotilasta.} Ng5 {Hyökkää f7:ään.} Nh6 {Musta suojaa f7:n.} Nxf7 {Lyö: lähetti tulee perässä.} Nxf7 Bxf7+ {Lyö ja anna shakki.} Kxf7 Qh5+ {Haarukka: shakki ja hyökkäys c5:een.} g6 Qxc5 {Lyö lähetti. | Materiaali tasan ja mustan kuningas on avoin.}',
+      },
+      {
+        id: 'e5',
+        name: '4...Nf6 5.e5',
+        pgn: 'e4 e5 Nf3 Nc6 d4 exd4 Bc4 Nf6 {Musta hyökkää e4:ään.} e5 {Aja ratsu pois.} d5 {Musta iskee lähettiin.} Bb5 {Kiinnitä ratsu.} Ne4 Nxd4 {Lyö sotilas takaisin.} Bd7 Bxc6 {Vaihda ja riko sotilaat.} bxc6 O-O {Linnoita. | Tilaa ja parempi sotilasrakenne.}',
+      },
+      {
+        id: 'c3',
+        name: '4...Bc5 5.c3',
+        pgn: 'e4 e5 Nf3 Nc6 d4 exd4 Bc4 Bc5 c3 {Uhraa toinen sotilas: keskusta aukeaa.} Nf6 {Musta hyökkää e4:ään.} e5 {Aja ratsu.} d5 Bb5 {Kiinnitä ratsu.} Ne4 cxd4 {Lyö: keskusta on sinun.} Bb6 {Sotilaat tasan ja iso keskusta.}',
+      },
+      {
+        id: 'o-o',
+        name: '4...Nf6 5.O-O',
+        pgn: 'e4 e5 Nf3 Nc6 d4 exd4 Bc4 Nf6 O-O {Linnoita ja uhraa e4.} Nxe4 Re1 {Torni avoimelle linjalle.} d5 Bxd5 {Lyö: ratsu e4:ssä on kiinni.} Qxd5 Nc3 {Hyökkää kuningattareen.} Qa5 Nxe4 {Lyö ratsu. | Tasainen ja avoin peli.}',
+      },
+    ],
+  },
+  {
+    id: 'g-skotti-kumoa',
+    name: 'Kumoa skotlantilainen gambiitti',
+    side: 'b',
+    level: 'Keskitaso',
+    group: 'gambit',
+    intro: 'Skotlantilaista gambiittia vastaan musta iskee keskustaan ...d5:llä ja kehittää nappulat tempolla. Sotilasrakenne voi rikkoutua, mutta nappulat ovat aktiivisia.',
+    ideas: ideas('...d5 vastaa e5-iskuun.', 'Ratsu e4:ään keskelle.', 'Pura kiinnitykset ...Bd7:llä.', 'Kehitä tempolla: lähetti hyökkää.'),
+    lines: [
+      {
+        id: 'nf6',
+        name: '4...Nf6 5.e5 d5',
+        pgn: 'e4 e5 Nf3 Nc6 d4 exd4 {Lyö sotilas.} Bc4 Nf6 {Hyökkää e4:ään.} e5 d5 {Iske lähettiin.} Bb5 Ne4 {Ratsu keskelle.} Nxd4 Bd7 {Pura kiinnitys.} Bxc6 bxc6 {Lyö takaisin.} O-O Bc5 {Kehitä tempolla. | Aktiiviset nappulat korvaavat rikkinäiset sotilaat.}',
+      },
+      {
+        id: 'bc5',
+        name: '4...Bc5 5.c3 Nf6',
+        pgn: 'e4 e5 Nf3 Nc6 d4 exd4 Bc4 Bc5 {Suojaa d4.} c3 Nf6 {Älä ota toista sotilasta: kehity.} e5 d5 {Iske lähettiin.} Bb5 Ne4 {Ratsu keskelle.} cxd4 Bb4+ {Väistä shakilla.} Bd2 Nxd2 {Vaihda.} Nbxd2 O-O {Linnoita. | Tasainen peli.}',
+      },
+    ],
+  },
+  {
+    id: 'g-smith-morra',
+    name: 'Smith-Morran gambiitti',
+    side: 'w',
+    level: 'Keskitaso',
+    group: 'gambit',
+    intro: 'Smith-Morran gambiitissa (1.e4 c5 2.d4 cxd4 3.c3) valkea uhraa sotilaan sisilialaista vastaan. Ratsu c3:ssa, lähetti c4:ssä ja tornit c- ja d-linjoilla painavat mustaa.',
+    ideas: ideas('Nopea kehitys: Nc3, Nf3, Bc4, O-O.', 'Qe2 ja Rd1 painavat d-linjaa.', 'e5-isku avaa linjat.', 'Varo siperialaista ansaa ...Qc7, ...Nd4.'),
+    lines: [
+      {
+        id: 'paa',
+        name: 'Pääjatko 4...Nc6',
+        pgn: 'e4 {Sotilas keskustaan.} c5 d4 {Avaa keskusta.} cxd4 c3 {Smith-Morra: uhraa sotilas kehityksen vuoksi.} dxc3 Nxc3 {Lyö ja kehitä.} Nc6 Nf3 {Kehitä.} d6 Bc4 {Lähetti kohti f7:ää.} e6 {Musta sulkee lähetin linjan.} O-O {Linnoita.} Nf6 Qe2 {Valmistele Rd1 ja e5.} Be7 Rd1 {Torni d-linjalle d6:ta vastaan.} e5 {Musta sulkee keskustan.} h3 {Estä ...Bg4.} O-O Be3 {Kehitä viimeinen nappula. | Sotilas takana, mutta tilaa ja aktiivisuutta.}',
+      },
+      {
+        id: 'e5',
+        name: '6...Nf6 7.e5',
+        pgn: 'e4 c5 d4 cxd4 c3 dxc3 Nxc3 Nc6 Nf3 d6 Bc4 Nf6 {Musta kehittää.} e5 {Iske heti: d-linja aukeaa.} dxe5 Qxd8+ {Vaihda ja vie linnoitus.} Nxd8 Nb5 {Uhkaa Nc7+.} Rb8 Nxe5 {Lyö sotilas takaisin.} e6 Nc7+ {Shakki: kuningas joutuu liikkeelle. | Materiaali tasan ja valkea on aktiivisempi.}',
+      },
+      {
+        id: 'e6',
+        name: '4...e6',
+        pgn: 'e4 c5 d4 cxd4 c3 dxc3 Nxc3 e6 {Musta avaa lähetin linjan.} Nf3 {Kehitä.} a6 Bc4 {Lähetti kohti e6:ta ja f7:ää.} b5 {Musta ajaa lähetin.} Bb3 {Vetäydy: lähetti pysyy lävistäjällä.} Bb7 O-O {Linnoita.} Ne7 Bg5 {Kehitä tempolla.} h6 Be3 {Vetäydy. | Sotilas takana, mutta kehitys edellä.}',
+      },
+      {
+        id: 'nf6',
+        name: 'Hylätty 3...Nf6',
+        pgn: 'e4 c5 d4 cxd4 c3 Nf6 {Musta hylkää ja hyökkää e4:ään.} e5 {Aja ratsu.} Nd5 cxd4 {Lyö: iso keskusta.} d6 Nf3 {Kehitä ja suojaa e5.} Nc6 Bc4 {Hyökkää ratsuun.} Nb6 Bb5 {Kiinnitä ratsu.} dxe5 Nxe5 {Lyö takaisin. | Tasainen peli ja aktiiviset nappulat.}',
+      },
+      {
+        id: 'ansa',
+        name: 'Ansa 6...Bg4?',
+        pgn: 'e4 c5 d4 cxd4 c3 dxc3 Nxc3 Nc6 Nf3 d6 Bc4 Bg4 {Virhe! Lähetti jää heikoksi.} Bxf7+ {Uhraa lähetti!} Kxf7 Ng5+ {Shakki ja g4 jää alttiiksi.} Ke8 Qxg4 {Lyö lähetti. | Sotilas plussalla ja mustan kuningas on auki.}',
+      },
+    ],
+  },
+  {
+    id: 'g-smith-morra-kumoa',
+    name: 'Kumoa Smith-Morran gambiitti',
+    side: 'b',
+    level: 'Keskitaso',
+    group: 'gambit',
+    intro: 'Smith-Morraa vastaan musta joko hylkää 3...Nf6:lla tai ottaa sotilaan ja rakentaa vankan aseman ...d6, ...e6 ja ...e5. Siperialainen ansa rankaisee huolimatonta valkeaa.',
+    ideas: ideas('3...Nf6 hylkää ja iskee e4:ään.', 'Ota sotilas ja pidä d6 lujana.', '...e5 sulkee keskustan.', 'Siperialainen ansa: ...Qc7, ...Ng4, ...Nd4.'),
+    lines: [
+      {
+        id: 'nf6',
+        name: 'Hylkää 3...Nf6',
+        pgn: 'e4 c5 {Sisilialainen.} d4 cxd4 {Lyö.} c3 Nf6 {Älä ota toista sotilasta: hyökkää e4:ään.} e5 Nd5 {Ratsu keskelle.} cxd4 d6 {Iske e5:een.} Nf3 Nc6 {Paina d4:ää ja e5:tä.} Bc4 Nb6 {Väistä tempolla.} Bb5 dxe5 {Lyö.} Nxe5 Bd7 {Kehitä ja haasta lähetti. | Tasainen ja vankka asema.}',
+      },
+      {
+        id: 'paa',
+        name: 'Hyväksy: ...d6 ja ...e5',
+        pgn: 'e4 c5 d4 cxd4 c3 dxc3 {Ota sotilas.} Nxc3 Nc6 {Kehitä.} Nf3 d6 {Hillitse e5-isku.} Bc4 e6 {Sulje lähetin linja f7:ään.} O-O Nf6 {Kehitä.} Qe2 Be7 {Valmistele linnoitus.} Rd1 e5 {Sulje keskusta: d6 on turvassa.} h3 O-O {Linnoita.} Be3 Be6 {Vaihda valkean lähetti. | Sotilas plussalla ja turvallinen asema.}',
+      },
+      {
+        id: 'siperia',
+        name: 'Siperialainen ansa',
+        pgn: 'e4 c5 d4 cxd4 c3 dxc3 Nxc3 Nc6 Nf3 e6 {Avaa tie lähetille.} Bc4 Qc7 {Riskialtis ansa: kuningatar c7:ään.} O-O Nf6 {Kehitä.} Qe2 Ng4 {Uhkaa h2:ta!} h3 Nd4 {Ansa laukeaa: ratsu iskee kuningattareen.} Nxd4 Qh2# {Matti h2:ssa! | Siperialainen ansa toimi.}',
+      },
+    ],
+  },
+  {
+    id: 'g-goring',
+    name: 'Göringin gambiitti',
+    side: 'w',
+    level: 'Keskitaso',
+    group: 'gambit',
+    intro: 'Göringin gambiitissa (1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.c3) valkea uhraa c-sotilaan. Ratsu tulee c3:een ja lähetti c4:ään, ja f7 on heti paineessa.',
+    ideas: ideas('c3 tarjoaa sotilaan kehityksen vuoksi.', 'Bc4 ja Qb3 painavat f7:ää.', 'Linnoita ennen kuin musta ehtii vastaiskuun.', 'Varo ...d5-vastaiskua.'),
+    lines: [
+      {
+        id: 'bb4',
+        name: 'Hyväksytty 5...Bb4',
+        pgn: 'e4 e5 Nf3 Nc6 d4 exd4 c3 {Göringin gambiitti: uhraa sotilas.} dxc3 Nxc3 {Lyö ja kehitä.} Bb4 {Musta kiinnittää ratsun.} Bc4 {Lähetti kohti f7:ää.} d6 O-O {Linnoita: kiinnitys katoaa.} Bxc3 bxc3 {Lyö kohti keskustaa.} Nf6 e5 {Avaa linjat.} Nxe5 Nxe5 {Lyö.} dxe5 Qxd8+ {Vaihda kuningattaret.} Kxd8 Bxf7 {Lyö sotilas takaisin. | Lähettipari ja tasainen loppupeli.}',
+      },
+      {
+        id: 'd6',
+        name: 'Hyväksytty 5...d6',
+        pgn: 'e4 e5 Nf3 Nc6 d4 exd4 c3 dxc3 Nxc3 d6 {Musta tukee e5-ruutua.} Bc4 {Lähetti kohti f7:ää.} Nf6 Qb3 {Paina f7:ää.} Qd7 Ng5 {Kolmas hyökkääjä f7:ään.} Ne5 Bb5 {Kiinnitä ratsu kuningattareen.} c6 f4 {Aja ratsu pois. | Sotilas takana, mutta peli on tasan.}',
+      },
+      {
+        id: 'd5',
+        name: 'Hylätty 4...d5',
+        pgn: 'e4 e5 Nf3 Nc6 d4 exd4 c3 d5 {Musta palauttaa sotilaan.} exd5 {Lyö.} Qxd5 cxd4 {Lyö takaisin: iso keskusta.} Bg4 Be2 {Pura kiinnitys.} Bb4+ Nc3 {Torju shakki kehittäen.} Bxf3 Bxf3 {Lyö takaisin.} Qc4 Be3 {Suojaa d4 ja kehitä. | Lähettipari ja vahva keskusta.}',
+      },
+      {
+        id: 'ansa',
+        name: 'Ansa 6...Bg4?',
+        pgn: 'e4 e5 Nf3 Nc6 d4 exd4 c3 dxc3 Nxc3 d6 Bc4 Bg4 {Virhe: b7 ja f7 jäävät heikoiksi.} Qb3 {Hyökkää f7:ään ja b7:ään.} Qd7 Bxf7+ {Uhraa lähetti.} Qxf7 Qxb7 {Haarukka: torni a8 kaatuu. | Voitat tornin.}',
+      },
+    ],
+  },
+  {
+    id: 'g-goring-kumoa',
+    name: 'Kumoa Göringin gambiitti',
+    side: 'b',
+    level: 'Keskitaso',
+    group: 'gambit',
+    intro: 'Göringin gambiittia vastaan musta palauttaa sotilaan heti ...d5:llä tai ...Nf6:lla. Valkealle jää eristetty d4-sotilas, joka on mustan helppo kohde.',
+    ideas: ideas('4...d5 tai 4...Nf6 hylkää gambiitin.', 'Kiinnitä f3-ratsu ...Bg4:llä.', '...Qc4 estää valkean linnoituksen.', 'd4-sotilas on heikkous.'),
+    lines: [
+      {
+        id: 'd5',
+        name: 'Hylkää 4...d5',
+        pgn: 'e4 e5 Nf3 Nc6 d4 exd4 c3 d5 {Palauta sotilas ja iske keskustaan.} exd5 Qxd5 {Lyö: kuningatar keskelle.} cxd4 Bg4 {Kiinnitä ratsu.} Be2 Bb4+ {Shakki kehittäen.} Nc3 Bxf3 {Vaihda puolustaja.} Bxf3 Qc4 {Estä valkean linnoitus.} Be3 Nge7 {Kehitä ja valmistele linnoitus. | Vankka asema: d4-sotilas on kohde.}',
+      },
+      {
+        id: 'nf6',
+        name: 'Hylkää 4...Nf6',
+        pgn: 'e4 e5 Nf3 Nc6 d4 exd4 c3 Nf6 {Hyökkää e4:ään.} e5 Nd5 {Ratsu keskelle.} cxd4 d6 {Iske e5:een.} Bc4 Nb6 {Väistä tempolla.} Bb5 dxe5 {Lyö.} Nxe5 Bd7 {Haasta lähetti. | Tasainen asema.}',
+      },
+    ],
+  },
+  {
+    id: 'g-kuninkaan-kumoa',
+    name: 'Kumoa kuninkaan gambiitti',
+    side: 'b',
+    level: 'Keskitaso',
+    group: 'gambit',
+    intro: 'Kuninkaan gambiittia vastaan musta ottaa sotilaan ja palauttaa sen oikealla hetkellä, tai pitää sen ...g5:llä. Tärkeintä on kehittää nappulat ja pitää kuningas turvassa.',
+    ideas: ideas('Ota sotilas: 2...exf4.', '...d5 palauttaa sotilaan ja avaa pelin.', 'Fischerin ...d6 ja ...g5 pitävät sotilaan.', 'Linnoita ajoissa.'),
+    lines: [
+      {
+        id: 'moderni',
+        name: 'Moderni 3...d5',
+        pgn: 'e4 e5 {Vastaa keskustaan.} f4 exf4 {Ota sotilas.} Nf3 d5 {Palauta sotilas ja avaa peli.} exd5 Nf6 {Kehitä ja hyökkää d5:een.} Bc4 Nxd5 {Lyö sotilas takaisin.} O-O Be7 {Kehitä ja valmistele linnoitus.} d4 O-O {Linnoita.} Bxd5 Qxd5 {Lyö takaisin.} Bxf4 {Tasainen peli: valkean hyökkäys on ohi.}',
+      },
+      {
+        id: 'fischer',
+        name: 'Fischer 3...d6',
+        pgn: 'e4 e5 f4 exf4 Nf3 d6 {Fischerin puolustus: estä Ne5.} d4 g5 {Pidä sotilas.} h4 g4 {Aja ratsu pois.} Ng1 Qf6 {Paina f4:ää ja d4:ää.} Nc3 Ne7 {Kehitä.} Nge2 Bh6 {Suojaa f4.} Qd2 Nbc6 {Kehitä ja paina d4:ää. | Sotilas plussalla ja vankka asema.}',
+      },
+      {
+        id: 'lahetti',
+        name: 'Lähettigambiitti 3.Bc4',
+        pgn: 'e4 e5 f4 exf4 Bc4 Nf6 {Kehitä ja hyökkää e4:ään.} Nc3 c6 {Valmistele ...d5.} Bb3 d5 {Iske keskustaan.} exd5 cxd5 {Lyö takaisin.} d4 Bd6 {Suojaa f4 ja kehitä. | Sotilas plussalla ja vahva keskusta.}',
+      },
+    ],
+  },
+  {
+    id: 'g-wieni-kumoa',
+    name: 'Kumoa wieniläinen gambiitti',
+    side: 'b',
+    level: 'Keskitaso',
+    group: 'gambit',
+    intro: 'Wieniläistä gambiittia vastaan musta iskee keskustaan 3...d5:llä. Ratsu e4:ssä on vahva, ja valkean hyökkäys pysähtyy, kun musta linnoittaa ja avaa f-linjan itse.',
+    ideas: ideas('3...d5 vastaa sivuiskuun keskustaiskulla.', 'Ratsu e4:ään keskelle.', 'Muista ...Nxc3 ennen kuin ratsu jää loukkuun.', '...f5 ja ...f6 avaavat linjan mustalle.'),
+    lines: [
+      {
+        id: 'be7',
+        name: '5...Be7 ja ...f5',
+        pgn: 'e4 e5 Nc3 Nf6 {Kehitä ja paina e4:ää.} f4 d5 {Iske keskustaan.} fxe5 Nxe4 {Ratsu keskelle.} Nf3 Be7 {Kehitä ja valmistele linnoitus.} d4 O-O {Linnoita.} Bd3 f5 {Tue ratsua.} exf6 Bxf6 {Lyö takaisin. | Aktiivinen ja tasainen asema.}',
+      },
+      {
+        id: 'bg4',
+        name: '5...Bg4 6.Qe2',
+        pgn: 'e4 e5 Nc3 Nf6 f4 d5 fxe5 Nxe4 Nf3 Bg4 {Kiinnitä ratsu.} Qe2 {Valkea hyökkää e4-ratsuun.} Nxc3 {Lyö heti: muuten ratsu jää loukkuun.} bxc3 Nc6 {Kehitä ja paina e5:tä.} d4 Be7 {Kehitä ja valmistele linnoitus. | Tasainen peli.}',
+      },
+      {
+        id: 'exd5',
+        name: '4.exd5 exf4',
+        pgn: 'e4 e5 Nc3 Nf6 f4 d5 exd5 {Valkea lyö ensin.} exf4 {Lyö sotilas: e-linja aukeaa.} Nf3 Nxd5 {Lyö takaisin.} Nxd5 Qxd5 {Lyö takaisin.} d4 Be7 {Kehitä.} Bxf4 {Virhe: lähetti jää suojatta.} Qe4+ {Shakki ja hyökkäys f4:ään! | Haarukka: lähetti kaatuu.}',
+      },
+    ],
+  },
+  {
+    id: 'g-alien',
+    name: 'Alien-gambiitti',
+    side: 'w',
+    level: 'Edistynyt',
+    group: 'gambit',
+    intro: 'Alien-gambiitissa (1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Nf6 5.Ng5 h6 6.Nxf7) valkea uhraa ratsun f7:ssä. Moottorin mukaan uhri on virhe, mutta pikapelissä mustan kuningas on vaikea puolustaa.',
+    ideas: ideas('Rehellisesti: oikein puolustettuna musta on selvästi paremmin.', 'Bc4+ ja Ne5+ ajavat kuningasta.', 'Ansat: ...Bc5? ja ...Qxd4?? hävitään heti.', 'Käytä pikapelissä, älä pitkissä peleissä.'),
+    lines: [
+      {
+        id: 'e6',
+        name: '7...e6',
+        pgn: 'e4 {Sotilas keskustaan.} c6 d4 {Ota keskusta.} d5 Nc3 {Kehitä ja suojaa e4.} dxe4 Nxe4 {Lyö takaisin.} Nf6 Ng5 {Ratsu kohti f7:ää.} h6 Nxf7 {Alien: uhraa ratsu f7:ssä!} Kxf7 Bc4+ {Shakki: kuningas ei pääse turvaan.} e6 Nf3 {Kehitä ja valmistele Ne5+.} Bd6 Qe2 {Paina e6:ta.} Nd5 Bb3 {Lähetti pysyy lävistäjällä. | Ratsu takana, mutta kuningas on altis.}',
+      },
+      {
+        id: 'be6',
+        name: '7...Be6',
+        pgn: 'e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nf6 Ng5 h6 Nxf7 Kxf7 Bc4+ Be6 {Musta torjuu lähetillä.} Bxe6+ {Lyö ja aja kuningas esiin.} Kxe6 Nf3 {Kehitä ja uhkaa Ne5:tä.} Kf7 O-O {Linnoita ja tuo torni peliin. | Valkea on huonommin, mutta mustan kuningas on avoin.}',
+      },
+      {
+        id: 'ansa-bc5',
+        name: 'Ansa 8...Bc5?',
+        pgn: 'e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nf6 Ng5 h6 Nxf7 Kxf7 Bc4+ e6 Nf3 Bc5 {Virhe: lähetti hyökkää d4:ään.} Ne5+ {Shakki! Linja c4–f7 aukeaa.} Ke8 dxc5 {Lyö lähetti. | Valkea voittaa ja hyökkäys jatkuu.}',
+      },
+    ],
+  },
+  {
+    id: 'g-alien-kumoa',
+    name: 'Kumoa Alien-gambiitti',
+    side: 'b',
+    level: 'Edistynyt',
+    group: 'gambit',
+    intro: 'Alien-gambiittia vastaan musta ottaa ratsun ja palauttaa rauhallisesti kuninkaan turvaan. Kuningattarien vaihto lopettaa hyökkäyksen ja ylimääräinen nappula ratkaisee.',
+    ideas: ideas('Ota ratsu: 6...Kxf7.', 'Torju shakit kehittävillä siirroilla.', 'Vaihda kuningattaret, niin hyökkäys loppuu.', 'Kuningas turvaan g8:aan.'),
+    lines: [
+      {
+        id: 'e6',
+        name: '7...e6 ja kuningattarien vaihto',
+        pgn: 'e4 c6 {Caro-Kann.} d4 d5 {Iske keskustaan.} Nc3 dxe4 {Lyö.} Nxe4 Nf6 {Kehitä ja haasta ratsu.} Ng5 h6 {Aja ratsu.} Nxf7 Kxf7 {Ota ratsu.} Bc4+ e6 {Torju ja avaa lähetin linja.} Nf3 Bd6 {Kehitä: Ne5+ ei pelota.} Ne5+ Bxe5 {Lyö ratsu.} dxe5 Qxd1+ {Vaihda kuningattaret.} Kxd1 Nd5 {Ratsu keskelle. | Nappula plussalla ja hyökkäys on ohi.}',
+      },
+      {
+        id: 'be6',
+        name: '7...Be6',
+        pgn: 'e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nf6 Ng5 h6 Nxf7 Kxf7 Bc4+ Be6 {Torju shakki lähetillä.} Bxe6+ Kxe6 {Lyö takaisin.} Qe2+ Kf7 {Kuningas takaisin turvaan.} Nf3 Nbd7 {Kehitä ja suojaa e5.} Ne5+ Nxe5 {Lyö.} dxe5 Nd5 {Ratsu keskelle. | Nappula plussalla ja kuningas turvassa.}',
+      },
+      {
+        id: 'nf3',
+        name: '7.Nf3',
+        pgn: 'e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nf6 Ng5 h6 Nxf7 Kxf7 Nf3 e6 {Avaa tie lähetille.} Bd3 Bd6 {Kehitä.} O-O Nbd7 {Kehitä.} c4 Re8 {Torni peliin ja kuningas g8:aan. | Nappula plussalla.}',
+      },
+    ],
+  },
+  // ───────────── Black gambits ─────────────
+  {
+    id: 'g-marshall',
+    name: 'Marshallin hyökkäys',
+    side: 'b',
+    level: 'Edistynyt',
+    group: 'gambit',
+    intro: 'Marshallin hyökkäyksessä (espanjalainen, 8.c3 d5) musta uhraa e-sotilaan. Vastineeksi musta saa nopean hyökkäyksen valkean kuningasta vastaan: kuningatar h3:een ja tornit e-linjalle.',
+    ideas: ideas('...d5 uhraa sotilaan hyökkäyksen vuoksi.', 'Lähetti d6:ssa ja kuningatar h3:ssa painavat kuningasta.', '...Bg4 ja ...Re6–h6 tuovat lisää hyökkääjiä.', 'Huippushakissakin täysin korrekti.'),
+    lines: [
+      {
+        id: 'paa',
+        name: 'Pääjatko 12.d4',
+        pgn: 'e4 e5 {Vastaa keskustaan.} Nf3 Nc6 {Kehitä ja suojaa e5.} Bb5 a6 {Kysy lähetiltä.} Ba4 Nf6 {Kehitä ja hyökkää e4:ään.} O-O Be7 {Kehitä ja valmistele linnoitus.} Re1 b5 {Aja lähetti pois.} Bb3 O-O {Linnoita.} c3 d5 {Marshall: uhraa sotilas!} exd5 Nxd5 {Lyö takaisin.} Nxe5 Nxe5 {Lyö.} Rxe5 c6 {Tue ratsua d5:ssä.} d4 Bd6 {Lähetti kohti valkean kuningasta.} Re1 Qh4 {Kuningatar hyökkäykseen.} g3 Qh3 {Kuningatar h3:een.} Be3 Bg4 {Kehitä tempolla.} Qd3 Rae8 {Torni e-linjalle.} Nd2 Re6 {Torni kohti f- tai h-linjaa. | Sotilas takana, mutta hyökkäys korvaa sen.}',
+      },
+      {
+        id: 'd3',
+        name: '12.d3',
+        pgn: 'e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 O-O c3 d5 exd5 Nxd5 Nxe5 Nxe5 Rxe5 c6 d3 {Valkea pelaa rauhallisesti.} Bd6 {Lähetti kohti valkean kuningasta.} Re1 Qh4 {Kuningatar hyökkäykseen.} g3 Qh3 {Kuningatar h3:een.} Re4 {Valkea tuo tornin puolustukseen.} Qf5 {Hyökkää torniin.} Nd2 Qg6 {Kuningatar g-linjalle. | Paine jatkuu ja peli on tasan.}',
+      },
+      {
+        id: 'd4',
+        name: '9.d4',
+        pgn: 'e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 O-O c3 d5 d4 {Valkea ei ota sotilasta.} exd4 {Lyö.} e5 Ne4 {Ratsu keskelle.} cxd4 Bg4 {Kiinnitä ratsu. | Aktiivinen asema ja tasainen peli.}',
+      },
+    ],
+  },
+  {
+    id: 'g-marshall-kumoa',
+    name: 'Kumoa Marshallin hyökkäys',
+    side: 'w',
+    level: 'Edistynyt',
+    group: 'gambit',
+    intro: 'Marshallia vastaan valkea voi välttää gambiitin kokonaan anti-Marshall-siirroilla 8.h3 tai 8.a4. Jos sotilas otetaan, puolustus on tarkka: g3, Be3 ja Nd2.',
+    ideas: ideas('8.h3 ja d3 välttävät ...d5-iskun.', '8.a4 painaa b5:tä.', 'Hyväksytyssä: g3 ja Qd3 torjuvat hyökkäyksen.', 'a4 tuo a1-tornin peliin.'),
+    lines: [
+      {
+        id: 'h3',
+        name: 'Anti-Marshall 8.h3',
+        pgn: 'e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 O-O h3 {Anti-Marshall: ei c3:a, ei ...d5-gambiittia.} Bb7 d3 {Tue e4 ja pelaa rauhallisesti.} d6 a3 {Pidä lähetille paikka.} Na5 Ba2 {Säilytä lähetti.} c5 Nbd2 {Kehitä ratsu kohti f1:tä. | Rauhallinen espanjalainen ilman riskejä.}',
+      },
+      {
+        id: 'a4',
+        name: 'Anti-Marshall 8.a4',
+        pgn: 'e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 O-O a4 {Paina b5:tä.} Bb7 d3 {Tue e4.} d6 Nc3 {Kehitä ja paina b5:tä.} Na5 Ba2 {Säilytä lähetti.} b4 Ne2 {Ratsu kohti g3:a. | Tasainen ja turvallinen peli.}',
+      },
+      {
+        id: 'paa',
+        name: 'Hyväksytty: puolustus',
+        pgn: 'e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 O-O c3 {Hyväksy haaste: c3 sallii Marshallin.} d5 exd5 {Ota sotilas.} Nxd5 Nxe5 {Lyö toinenkin.} Nxe5 Rxe5 {Lyö takaisin.} c6 d4 {Ota keskusta ja avaa lähetin tie.} Bd6 Re1 {Torni takaisin turvaan.} Qh4 g3 {Torju matti h2:ssa.} Qh3 Be3 {Kehitä ja suojaa.} Bg4 Qd3 {Kuningatar puolustukseen.} Rae8 Nd2 {Kehitä viimeinen nappula.} Re6 a4 {Tuo a1-torni peliin.} Qh5 {Sotilas plussalla ja puolustus kestää.}',
+      },
+    ],
+  },
+  {
+    id: 'g-benko',
+    name: 'Benkon gambiitti',
+    side: 'b',
+    level: 'Keskitaso',
+    group: 'gambit',
+    intro: 'Benkon gambiitissa (1.d4 Nf6 2.c4 c5 3.d5 b5) musta uhraa b-sotilaan. Vastineeksi a- ja b-linjat aukeavat ja lähetti g7:ssä painaa pitkää lävistäjää koko pelin ajan.',
+    ideas: ideas('a- ja b-linjat tornien käyttöön.', 'Lähetti g7:ssä painaa a1–h8-lävistäjää.', 'Paine kestää loppupeliin asti.', 'Qa5 ja tornit a- ja b-linjoilla.'),
+    lines: [
+      {
+        id: 'paa',
+        name: 'Hyväksytty 5.bxa6',
+        pgn: 'd4 Nf6 {Kehitä ratsu.} c4 c5 {Iske keskustaan.} d5 b5 {Benkon gambiitti: uhraa sotilas.} cxb5 a6 {Uhraa lisää: linjat aukeavat.} bxa6 g6 {Lähetti g7:ään.} Nc3 Bxa6 {Lyö takaisin ja vaihda lähetti.} e4 Bxf1 {Vaihda: valkea menettää linnoituksen.} Kxf1 d6 {Avaa tie ja tue c5.} Nf3 Bg7 {Lähetti pitkälle lävistäjälle.} g3 O-O {Linnoita.} Kg2 Nbd7 {Kehitä.} Re1 Qa5 {Kuningatar painamaan kuningatarsivustaa. | Sotilas takana, mutta pitkä paine.}',
+      },
+      {
+        id: 'e3',
+        name: '5.e3',
+        pgn: 'd4 Nf6 c4 c5 d5 b5 cxb5 a6 e3 {Valkea palauttaa sotilaan.} g6 {Kehitä lähetti.} Nc3 Bg7 {Lähetti pitkälle lävistäjälle.} a4 O-O {Linnoita.} Nf3 axb5 {Lyö.} Bxb5 Ba6 {Vaihda lähetit. | Aktiivinen asema ja tasainen peli.}',
+      },
+      {
+        id: 'b6',
+        name: '5.b6',
+        pgn: 'd4 Nf6 c4 c5 d5 b5 cxb5 a6 b6 {Valkea palauttaa sotilaan.} Qxb6 {Lyö takaisin.} Nc3 d6 {Tue c5.} e4 g6 {Kehitä lähetti.} Nf3 Bg7 {Lähetti pitkälle lävistäjälle.} Nd2 O-O {Linnoita. | Tasainen peli.}',
+      },
+      {
+        id: 'nf3',
+        name: 'Hylätty 4.Nf3',
+        pgn: 'd4 Nf6 c4 c5 d5 b5 Nf3 {Valkea ei ota sotilasta.} Bb7 {Paina d5:tä.} a4 bxc4 {Lyö.} Nc3 g6 {Kehitä lähetti.} e4 d6 {Tue c5 ja avaa tie. | Sotilas plussalla.}',
+      },
+    ],
+  },
+  {
+    id: 'g-benko-kumoa',
+    name: 'Kumoa Benkon gambiitti',
+    side: 'w',
+    level: 'Keskitaso',
+    group: 'gambit',
+    intro: 'Benkoa vastaan valkea voi palauttaa sotilaan 5.b6:lla tai pitää sen ja linnoittaa käsin Kg2:lla. Tärkeintä on keskustan e4–e5-isku ennen kuin mustan paine kasvaa.',
+    ideas: ideas('5.b6 palauttaa sotilaan ja sulkee linjat.', 'Hyväksytyssä: Kf1–g2 ja Re1.', 'e4–e5 iskee mustan keskustaan.', 'a4–a5 hillitsee kuningatarsivustaa.'),
+    lines: [
+      {
+        id: 'b6',
+        name: '5.b6',
+        pgn: 'd4 {Ota keskusta.} Nf6 c4 {Lisää tilaa.} c5 d5 {Työnnä ja vie tilaa.} b5 cxb5 {Ota sotilas.} a6 b6 {Palauta sotilas: linjat pysyvät kiinni.} Qxb6 Nc3 {Kehitä.} d6 e4 {Ota keskusta.} g6 Nf3 {Kehitä.} Bg7 a4 {Hillitse ...c4 ja ...b5.} O-O a5 {Aja kuningatar.} Qb7 Be2 {Kehitä ja linnoita seuraavaksi. | Tilaa ja tasainen peli.}',
+      },
+      {
+        id: 'nf3',
+        name: '4.Nf3',
+        pgn: 'd4 Nf6 c4 c5 d5 b5 Nf3 {Kehitä ensin.} g6 cxb5 {Ota sotilas nyt.} a6 Qc2 {Suojaa b- ja c-linjaa.} Bg7 e4 {Ota keskusta.} O-O a4 {Pidä b5-sotilas. | Sotilas plussalla ja vahva keskusta.}',
+      },
+      {
+        id: 'paa',
+        name: 'Hyväksytty ja e5',
+        pgn: 'd4 Nf6 c4 c5 d5 b5 cxb5 a6 bxa6 {Ota toinenkin sotilas.} g6 Nc3 {Kehitä.} Bxa6 e4 {Ota keskusta.} Bxf1 Kxf1 {Lyö takaisin: linnoitus käsin.} d6 Nf3 {Kehitä.} Bg7 g3 {Tee kuninkaalle paikka.} O-O Kg2 {Kuningas turvaan.} Nbd7 Re1 {Valmistele e5.} Qa5 e5 {Iske keskustaan. | Sotilas plussalla ja aloite.}',
+      },
+    ],
+  },
+  {
+    id: 'g-budapest',
+    name: 'Budapestin gambiitti',
+    side: 'b',
+    level: 'Keskitaso',
+    group: 'gambit',
+    intro: 'Budapestin gambiitissa (1.d4 Nf6 2.c4 e5) musta uhraa e-sotilaan, mutta voittaa sen yleensä takaisin ratsuilla. Peli on aktiivinen ja täynnä ansoja.',
+    ideas: ideas('Ratsu g4:ssä hyökkää e5:een.', '...Nc6 ja ...Qe7 voittavat sotilaan takaisin.', 'Bb4+ kehittää shakilla.', 'Ansa: a3? Ngxe5 axb4?? Nd3#.'),
+    lines: [
+      {
+        id: 'bf4',
+        name: 'Pääjatko 4.Bf4',
+        pgn: 'd4 Nf6 {Kehitä ratsu.} c4 e5 {Budapest: uhraa sotilas.} dxe5 Ng4 {Hyökkää e5:een.} Bf4 Nc6 {Kolmas hyökkääjä e5:een.} Nf3 Bb4+ {Shakki kehittäen.} Nbd2 Qe7 {Neljäs hyökkääjä e5:een.} e3 Ngxe5 {Voita sotilas takaisin.} Nxe5 Nxe5 {Lyö takaisin.} Be2 O-O {Linnoita.} O-O Bxd2 {Vaihda ratsu.} Qxd2 d6 {Tue ratsua. | Materiaali tasan ja ratsu e5:ssä on vahva.}',
+      },
+      {
+        id: 'ansa',
+        name: 'Ansa 7.a3? Nd3#',
+        pgn: 'd4 Nf6 c4 e5 dxe5 Ng4 Bf4 Nc6 Nf3 Bb4+ Nbd2 Qe7 a3 {Virhe: valkea hyökkää lähettiin.} Ngxe5 {Lyö ja anna valkean ottaa lähetti.} axb4 {Valkea ottaa lähetin.} Nd3# {Matti! | Kaksoisshakki ja matti d3:ssa.}',
+      },
+      {
+        id: 'nf3',
+        name: '4.Nf3',
+        pgn: 'd4 Nf6 c4 e5 dxe5 Ng4 Nf3 {Valkea suojaa e5:tä.} Bc5 {Paina f2:ta.} e3 Nc6 {Kolmas hyökkääjä e5:een.} Be2 Ngxe5 {Voita sotilas takaisin.} Nxe5 Nxe5 {Lyö takaisin.} O-O O-O {Linnoita.} Nc3 Re8 {Torni e-linjalle. | Tasainen peli ja aktiiviset nappulat.}',
+      },
+      {
+        id: 'e4',
+        name: '4.e4',
+        pgn: 'd4 Nf6 c4 e5 dxe5 Ng4 e4 {Valkea palauttaa sotilaan keskustasta.} Nxe5 {Lyö.} f4 Nec6 {Väistä.} Be3 Bb4+ {Shakki kehittäen.} Nc3 Bxc3+ {Vaihda ja riko sotilaat.} bxc3 Qe7 {Paina e4:ää.} Bd3 d6 {Avaa tie lähetille. | Tasainen peli: valkean sotilaat ovat rikki.}',
+      },
+    ],
+  },
+  {
+    id: 'g-budapest-kumoa',
+    name: 'Kumoa Budapestin gambiitti',
+    side: 'w',
+    level: 'Keskitaso',
+    group: 'gambit',
+    intro: 'Budapestia vastaan valkea antaa sotilaan takaisin, mutta saa lähettiparin tai paremman rakenteen. Fajarowiczin 3...Ne4 kumotaan rauhallisella kehityksellä.',
+    ideas: ideas('Bf4 ja Nf3 suojaavat e5:tä.', 'Nbd2 torjuu ...Bb4+ ilman rakenteen rikkoutumista.', 'Älä lyö b4:ää ...Ngxe5:n jälkeen.', 'b4 ja c5 laajentavat kuningatarsivustaa.'),
+    lines: [
+      {
+        id: 'bf4',
+        name: '4.Bf4 ja b4',
+        pgn: 'd4 Nf6 c4 e5 dxe5 {Ota sotilas.} Ng4 Bf4 {Suojaa e5.} Nc6 Nf3 {Suojaa e5 vielä kerran.} Bb4+ Nbd2 {Torju shakki ratsulla.} Qe7 e3 {Avaa tie lähetille.} Ngxe5 Nxe5 {Lyö.} Nxe5 Be2 {Kehitä.} O-O O-O {Linnoita.} Bxd2 Qxd2 {Lyö takaisin.} d6 b4 {Laajenna kuningatarsivustalla. | Lähettipari ja tilaa.}',
+      },
+      {
+        id: 'fajarowicz',
+        name: 'Fajarowicz 3...Ne4',
+        pgn: 'd4 Nf6 c4 e5 dxe5 Ne4 {Fajarowicz: ratsu e4:ään.} Nf3 {Kehitä rauhassa.} Bb4+ Bd2 {Torju shakki ja tarjoa vaihtoa.} Nxd2 Nbxd2 {Lyö takaisin.} Nc6 a3 {Kysy lähetiltä.} Bxd2+ Qxd2 {Lyö takaisin.} Qe7 Qc3 {Suojaa e5. | Sotilas plussalla.}',
+      },
+      {
+        id: 'nf3',
+        name: '4.Nf3',
+        pgn: 'd4 Nf6 c4 e5 dxe5 Ng4 Nf3 {Kehitä ja suojaa e5.} Bc5 e3 {Torju paine f2:een.} Nc6 Be2 {Kehitä.} Ngxe5 Nxe5 {Lyö.} Nxe5 Nc3 {Kehitä.} O-O O-O {Linnoita. | Tasainen peli, valkealla enemmän tilaa.}',
+      },
+    ],
+  },
+  {
+    id: 'g-albin',
+    name: 'Albinin vastagambiitti',
+    side: 'b',
+    level: 'Keskitaso',
+    group: 'gambit',
+    intro: 'Albinin vastagambiitissa (1.d4 d5 2.c4 e5) musta uhraa e-sotilaan. Sotilas d4:ssä ahdistaa valkeaa, ja musta linnoittaa pitkälle hyökätäkseen kuningassivustalla. Moottori pitää valkeaa parempana, mutta ansoja on paljon.',
+    ideas: ideas('Sotilas d4:ssä vie valkealta tilaa.', 'Linnoita pitkälle ja hyökkää ...Bh3:lla.', 'Lasker-ansa: 4.e3? Bb4+ ja korotus ratsuksi.', 'Rehellisesti: valkea on oikein pelattuna paremmin.'),
+    lines: [
+      {
+        id: 'nge7',
+        name: 'Pääjatko 5...Nge7',
+        pgn: 'd4 d5 {Ota keskustaa.} c4 e5 {Albin: uhraa sotilas.} dxe5 d4 {Työnnä sotilas valkean alueelle.} Nf3 Nc6 {Kehitä ja tue d4.} g3 Nge7 {Ratsu kohti g6:ta: hae sotilas takaisin.} Bg2 Ng6 {Hyökkää e5:een.} O-O Ngxe5 {Voita sotilas takaisin.} Nxe5 Nxe5 {Lyö takaisin.} e3 dxe3 {Lyö: kuningattaret vaihtuvat.} Qxd8+ Kxd8 {Lyö takaisin. | Materiaali tasan ja tasainen loppupeli.}',
+      },
+      {
+        id: 'g3',
+        name: 'Klassinen 5...Be6',
+        pgn: 'd4 d5 c4 e5 dxe5 d4 Nf3 Nc6 g3 Be6 {Kehitä ja valmistele pitkä linnoitus.} Nbd2 Qd7 {Valmistele linnoitus.} Bg2 O-O-O {Linnoita pitkälle.} O-O Bh3 {Vaihda valkean tärkein puolustaja. | Hyökkäys alkaa, mutta valkea on hieman paremmin.}',
+      },
+      {
+        id: 'a3',
+        name: '5.a3',
+        pgn: 'd4 d5 c4 e5 dxe5 d4 Nf3 Nc6 a3 {Valkea valmistelee b4:ää.} Be6 {Kehitä ja valmistele pitkä linnoitus.} Nbd2 Qd7 {Valmistele linnoitus.} g3 Nge7 {Ratsu kohti g6:ta.} b4 Ng6 {Hyökkää e5:een. | Sotilas takaisin pian.}',
+      },
+      {
+        id: 'lasker',
+        name: 'Laskerin ansa 4.e3?',
+        pgn: 'd4 d5 c4 e5 dxe5 d4 e3 {Virhe! Nf3 olisi ollut oikein.} Bb4+ {Ensin shakki, sitten lyönti.} Bd2 dxe3 {Lyö! Lähetti on syötti.} Bxb4 {Valkea ottaa lähetin.} exf2+ {Shakki!} Ke2 fxg1=N+ {Korota ratsuksi, niin se antaa shakin!} Ke1 Qh4+ {Kuningatar hyökkäykseen shakilla.} Kd2 Nc6 {Kehitä ja uhkaa b4-lähettiä. | Valkean kuningas on keskellä ja musta voittaa.}',
+      },
+    ],
+  },
+  {
+    id: 'g-albin-kumoa',
+    name: 'Kumoa Albinin vastagambiitti',
+    side: 'w',
+    level: 'Keskitaso',
+    group: 'gambit',
+    intro: 'Albinia vastaan valkea pitää sotilaan Nf3:lla ja g3:lla ja hyökkää itse kuningatarsivustalla b4–b5:llä. Älä koskaan pelaa 4.e3?, koska siinä on Laskerin ansa.',
+    ideas: ideas('4.Nf3, ei 4.e3?.', 'g3 ja Bg2 suojaavat kuninkaan.', 'b4–b5 hyökkää pitkää linnoitusta vastaan.', 'Qa4 iskee a7:ään.'),
+    lines: [
+      {
+        id: 'bh3',
+        name: 'Pääjatko ...Bh3',
+        pgn: 'd4 {Ota keskusta.} d5 c4 {Lisää painetta d5:een.} e5 dxe5 {Ota sotilas.} d4 Nf3 {Kehitä: ei 4.e3?.} Nc6 g3 {Valmistele lähetti g2:een.} Be6 Nbd2 {Kehitä ja valmistele Nb3:a.} Qd7 Bg2 {Lähetti suojaa kuninkaan.} O-O-O O-O {Linnoita.} Bh3 Qa4 {Hyökkää a7:ään.} Bxg2 Kxg2 {Lyö takaisin. | Sotilas plussalla ja hyökkäys alkaa.}',
+      },
+      {
+        id: 'bg4',
+        name: '5...Bg4',
+        pgn: 'd4 d5 c4 e5 dxe5 d4 Nf3 Nc6 g3 Bg4 {Musta kiinnittää ratsun.} Bg2 {Kehitä.} Qd7 O-O {Linnoita.} O-O-O Nbd2 {Kehitä.} Nge7 b4 {Hyökkää pitkää linnoitusta vastaan.} Ng6 b5 {Aja ratsu.} Ncxe5 Qa4 {Hyökkää a7:ään. | Hyökkäys on paljon nopeampi.}',
+      },
+      {
+        id: 'nge7',
+        name: '5...Nge7',
+        pgn: 'd4 d5 c4 e5 dxe5 d4 Nf3 Nc6 g3 Nge7 {Musta hakee sotilasta takaisin.} Bg2 {Kehitä.} Ng6 O-O {Linnoita.} Ngxe5 Nxe5 {Vaihda.} Nxe5 e3 {Iske d4:ään. | Mustan d4 on heikko.}',
+      },
+    ],
+  },
+  {
+    id: 'g-schliemann',
+    name: 'Schliemannin gambiitti',
+    side: 'b',
+    level: 'Edistynyt',
+    group: 'gambit',
+    intro: 'Schliemannin gambiitissa (1.e4 e5 2.Nf3 Nc6 3.Bb5 f5) musta iskee heti e4:ään espanjalaista vastaan. Peli on terävää ja f-linja aukeaa mustan hyökkäykselle.',
+    ideas: ideas('f5 iskee e4:ään heti.', 'Avoin f-linja tornille.', '...d5 ja ...Qg5 hyökkäävät.', 'Kuningas jää usein keskelle: pelaa aktiivisesti.'),
+    lines: [
+      {
+        id: 'nc3',
+        name: 'Pääjatko 4.Nc3',
+        pgn: 'e4 e5 Nf3 Nc6 Bb5 f5 {Schliemann: iske e4:ään.} Nc3 fxe4 {Lyö.} Nxe4 d5 {Hyökkää ratsuun.} Nxe5 dxe4 {Lyö ratsu.} Nxc6 Qg5 {Hyökkää g2:een ja b5:een.} Qe2 Nf6 {Kehitä ja suojaa.} f4 Qxf4 {Lyö sotilas.} Ne5+ c6 {Torju shakki ja hyökkää lähettiin.} d4 Qh4+ {Shakki.} g3 Qh3 {Kuningatar pysyy aktiivisena.} Bc4 Be6 {Vaihda lähetti. | Terävä ja tasainen peli.}',
+      },
+      {
+        id: 'd3',
+        name: '4.d3',
+        pgn: 'e4 e5 Nf3 Nc6 Bb5 f5 d3 {Valkea tukee e4:ää.} fxe4 {Lyö.} dxe4 Nf6 {Kehitä ja hyökkää e4:ään.} O-O d6 {Tue e5.} Nc3 Be7 {Kehitä ja valmistele linnoitus. | Vankka asema ja avoin f-linja.}',
+      },
+      {
+        id: 'd4',
+        name: '4.d4',
+        pgn: 'e4 e5 Nf3 Nc6 Bb5 f5 d4 {Valkea iskee keskustaan.} fxe4 {Lyö.} Nxe5 Nxe5 {Lyö.} dxe5 c6 {Hyökkää lähettiin.} Nc3 cxb5 {Ota lähetti.} Nxe4 d5 {Hyökkää ratsuun.} exd6 Nf6 {Kehitä ja vaihda ratsu. | Nappula plussalla, mutta kuningas on keskellä.}',
+      },
+      {
+        id: 'exf5',
+        name: '4.exf5',
+        pgn: 'e4 e5 Nf3 Nc6 Bb5 f5 exf5 {Valkea lyö.} e4 {Hyökkää ratsuun.} Qe2 Qe7 {Kiinnitä e4-sotilas.} Bxc6 dxc6 {Lyö kohti keskustaa: lähetit vapautuvat.} Nd4 Qe5 {Hyökkää ratsuun.} Nf3 Qe7 {Toista tai jatka. | Tasainen peli.}',
+      },
+    ],
+  },
+  {
+    id: 'g-schliemann-kumoa',
+    name: 'Kumoa Schliemannin gambiitti',
+    side: 'w',
+    level: 'Edistynyt',
+    group: 'gambit',
+    intro: 'Schliemannia vastaan valkea voi pelata rauhallisesti 4.d3:lla tai terävästi 4.Nc3:lla. Molemmissa valkea kehittää ensin ja iskee sitten mustan heikkoon e6-ruutuun ja avoimeen kuninkaaseen.',
+    ideas: ideas('4.d3 tukee e4:ää ja kehittää rauhassa.', 'Bc4 painaa mustan heikkoa lävistäjää.', 'Nd5 hyppää heikkoon ruutuun.', 'Vaihda c6:ssa ja lyö e5.'),
+    lines: [
+      {
+        id: 'd3',
+        name: 'Rauhallinen 4.d3',
+        pgn: 'e4 e5 Nf3 Nc6 Bb5 f5 d3 {Tue e4 rauhassa.} fxe4 dxe4 {Lyö takaisin.} Nf6 O-O {Linnoita.} d6 Nc3 {Kehitä.} Be7 Bc4 {Lähetti mustan heikolle lävistäjälle.} Bg4 Nd5 {Ratsu heikkoon ruutuun. | Hyvä asema ja helppo peli.}',
+      },
+      {
+        id: 'nc3',
+        name: 'Terävä 4.Nc3',
+        pgn: 'e4 e5 Nf3 Nc6 Bb5 f5 Nc3 {Kehitä ja suojaa e4.} fxe4 Nxe4 {Lyö takaisin.} Nf6 Nxf6+ {Vaihda ratsut.} Qxf6 Qe2 {Paina e5:tä e-linjalla.} Be7 Bxc6 {Vaihda puolustaja.} dxc6 Qxe5 {Lyö sotilas. | Sotilas plussalla.}',
+      },
+    ],
+  },
+  {
+    id: 'g-from',
+    name: 'Fromin gambiitti',
+    side: 'b',
+    level: 'Keskitaso',
+    group: 'gambit',
+    intro: 'Fromin gambiitti (1.f4 e5) iskee hollantilaista avausta vastaan. Musta uhraa sotilaan ja hyökkää heti heikentynyttä valkean kuningasta vastaan.',
+    ideas: ideas('Lähetti d6:ssa tähtää g3:een.', 'Ansa: 4.Nc3?? Qh4+ ja matti.', '...g5–g4 ajaa puolustavan ratsun pois.', 'Kuningattarien vaihdon jälkeenkin aktiivinen peli.'),
+    lines: [
+      {
+        id: 'nf3',
+        name: 'Pääjatko 4.Nf3 g5',
+        pgn: 'f4 e5 {Fromin gambiitti.} fxe5 d6 {Uhraa sotilas: linjat aukeavat.} exd6 Bxd6 {Lyö: lähetti tähtää g3:een.} Nf3 g5 {Aja puolustava ratsu pois.} d4 g4 {Hyökkää ratsuun.} Ne5 Bxe5 {Lyö ratsu.} dxe5 Qxd1+ {Vaihda ja vie linnoitus.} Kxd1 Nc6 {Hyökkää e5:een.} Nc3 Be6 {Kehitä ja valmistele pitkä linnoitus. | Sotilas takana, mutta aktiivinen peli.}',
+      },
+      {
+        id: 'g3',
+        name: '5.g3',
+        pgn: 'f4 e5 fxe5 d6 exd6 Bxd6 Nf3 g5 g3 {Valkea suojaa g3:n.} g4 {Aja ratsu.} Nh4 Ne7 {Ratsu kohti g6:ta.} d4 Ng6 {Vaihda puolustaja.} Nxg6 hxg6 {Lyö kohti keskustaa: h-linja aukeaa.} Qd3 Nc6 {Kehitä. | Sotilas takana, mutta avoin h-linja.}',
+      },
+      {
+        id: 'ansa',
+        name: 'Ansa 4.Nc3??',
+        pgn: 'f4 e5 fxe5 d6 exd6 Bxd6 Nc3 {Virhe: g3 jää heikoksi.} Qh4+ {Shakki!} g3 Qxg3+ {Lyö: sotilas on kiinni.} hxg3 Bxg3# {Matti! | Lähetti ja f-linja: matti g3:ssa.}',
+      },
+      {
+        id: 'nf6',
+        name: '4...Nf6',
+        pgn: 'f4 e5 fxe5 d6 exd6 Bxd6 Nf3 Nf6 {Kehitä rauhassa.} d4 Ng4 {Hyökkää e3:een ja h2:een.} Qd3 c5 {Iske d4:ään.} dxc5 Bxc5 {Lyö takaisin. | Tasainen peli ja aktiiviset nappulat.}',
+      },
+    ],
+  },
+  {
+    id: 'g-from-kumoa',
+    name: 'Kumoa Fromin gambiitti',
+    side: 'w',
+    level: 'Keskitaso',
+    group: 'gambit',
+    intro: 'Fromin gambiittia vastaan valkea ottaa sotilaan ja puolustaa g3:n Nf3:lla. Kuningattarien vaihdon jälkeen valkea on sotilaan edellä ja kuningas on turvassa.',
+    ideas: ideas('Nf3 on pakko: muuten Qh4+.', 'Älä pelaa 4.Nc3??.', 'Kuningattarien vaihto vie hyökkäyksen.', 'Bf4 ja Kc1 turvaavat kuninkaan.'),
+    lines: [
+      {
+        id: 'g5',
+        name: '4...g5',
+        pgn: 'f4 {Hollantilainen avaus.} e5 fxe5 {Ota sotilas.} d6 exd6 {Ota toinenkin.} Bxd6 Nf3 {Pakko: torju ...Qh4+.} g5 d4 {Avaa tie lähetille.} g4 Ne5 {Ratsu keskelle.} Bxe5 dxe5 {Lyö takaisin.} Qxd1+ Kxd1 {Lyö takaisin.} Nc6 Bf4 {Suojaa e5.} Be6 Nc3 {Kehitä.} O-O-O+ Kc1 {Kuningas turvaan. | Sotilas plussalla.}',
+      },
+      {
+        id: 'nf6',
+        name: '4...Nf6',
+        pgn: 'f4 e5 fxe5 d6 exd6 Bxd6 Nf3 Nf6 d4 {Ota keskusta.} Ng4 Qd3 {Suojaa h7–h2 ja e3.} c5 Qe4+ {Shakki ja hyökkäys g4:ään.} Be6 Ng5 {Hyökkää lähettiin. | Valkea voittaa aloitteen.}',
+      },
+    ],
+  },
+  {
+    id: 'g-stafford',
+    name: 'Staffordin gambiitti',
+    side: 'b',
+    level: 'Aloittelija',
+    group: 'gambit',
+    intro: 'Staffordin gambiitti (1.e4 e5 2.Nf3 Nf6 3.Nxe5 Nc6) on ansa-avaus. Moottorin mukaan musta on selvästi huonommin, mutta moni valkea astuu ansaan. Käytä pikapelissä.',
+    ideas: ideas('Rehellisesti: hyvää puolustusta vastaan musta on huonommin.', 'Lähetti c5 ja ratsu g4 iskevät f2:een.', 'Bg5?? hävitään heti: Nxe4!', 'Qh4 ja ...Bg4 jatkavat hyökkäystä.'),
+    lines: [
+      {
+        id: 'ansa-bg5',
+        name: 'Ansa 6.Bg5??',
+        pgn: 'e4 e5 {Vastaa keskustaan.} Nf3 Nf6 {Vastahyökkäys e4:ään.} Nxe5 Nc6 {Stafford: uhraa sotilas.} Nxc6 dxc6 {Lyö: linjat aukeavat lähetille.} d3 Bc5 {Lähetti kohti f2:ta.} Bg5 {Virhe! Kiinnitys ei pidä.} Nxe4 {Uhraa kuningatar!} Bxd8 Bxf2+ {Shakki.} Ke2 Bg4# {Matti! | Kaksi lähettiä ja ratsu tekevät matin.}',
+      },
+      {
+        id: 'bc4',
+        name: 'Ansa 6.Bc4?',
+        pgn: 'e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 Nc3 {Valkea kehittää.} Bc5 {Lähetti kohti f2:ta.} Bc4 {Virhe: f2 jää heikoksi.} Ng4 {Hyökkää f2:een.} Qf3 Ne5 {Hyökkää kuningattareen ja lähettiin.} Qe2 Qh4 {Kuningatar hyökkäykseen.} Bb3 Bg4 {Kehitä tempolla. | Musta on paremmin ja hyökkäys jatkuu.}',
+      },
+      {
+        id: 'e5',
+        name: 'Ansa 5.e5 Ne4 6.d3?',
+        pgn: 'e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 e5 {Valkea ajaa ratsua.} Ne4 {Ratsu keskelle.} d3 {Valkea hyökkää ratsuun.} Bc5 {Riskialtis ansa: Be3! olisi valkealle hyvä.} dxe4 {Valkea ottaa ratsun.} Bxf2+ {Shakki!} Ke2 Bg4+ {Shakki ja kuningatar d1 jää alttiiksi.} Kxf2 Qxd1 {Lyö kuningatar. | Musta voittaa.}',
+      },
+    ],
+  },
+  {
+    id: 'g-stafford-kumoa',
+    name: 'Kumoa Staffordin gambiitti',
+    side: 'w',
+    level: 'Aloittelija',
+    group: 'gambit',
+    intro: 'Staffordia vastaan valkea suojaa f2:n ja e4:n rauhassa eikä kiinnitä ratsua Bg5:llä. Silloin musta on vain sotilaan jäljessä ilman hyökkäystä.',
+    ideas: ideas('Älä koskaan Bg5:tä ennen kuin e4 on turvassa.', 'h3 estää ...Ng4:n.', 'd4 ja Qe2 suojaavat e4:n.', 'Linnoita ja voita sotilaan edulla.'),
+    lines: [
+      {
+        id: 'd3',
+        name: '5.d3 ja Be2',
+        pgn: 'e4 {Sotilas keskustaan.} e5 Nf3 {Kehitä ja uhkaa e5:tä.} Nf6 Nxe5 {Lyö sotilas.} Nc6 Nxc6 {Vaihda ratsu.} dxc6 d3 {Suojaa e4.} Bc5 Be2 {Kehitä ja estä ...Ng4.} h5 c3 {Valmistele d4.} Ng4 d4 {Aja lähetti.} Bd6 h3 {Aja ratsu.} Qh4 O-O {Linnoita. | Sotilas plussalla ja turvallinen kuningas.}',
+      },
+      {
+        id: 'nc3',
+        name: '5.Nc3 ja h3',
+        pgn: 'e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 Nc3 {Kehitä ja suojaa e4.} Bc5 h3 {Estä ...Ng4!} Be6 d3 {Suojaa e4.} Qe7 g3 {Valmistele Bg2 ja linnoitus. | Sotilas plussalla.}',
+      },
+      {
+        id: 'e5',
+        name: '5.e5 Ne4 6.d4',
+        pgn: 'e4 e5 Nf3 Nf6 Nxe5 Nc6 Nxc6 dxc6 e5 {Aja ratsu.} Ne4 d4 {Tue e5 ja sulje lähetin linja.} Qh4 Qe2 {Torju matti f2:ssa ja hyökkää ratsuun.} Ng5 Be3 {Kehitä. | Sotilas plussalla ja vahva keskusta.}',
+      },
+    ],
+  },
+  {
+    id: 'g-englund',
+    name: 'Englundin gambiitti',
+    side: 'b',
+    level: 'Aloittelija',
+    group: 'gambit',
+    intro: 'Englundin gambiitti (1.d4 e5) on ansa-avaus. Kuningatar e7:ssä valmistelee ...Qb4+:aa, ja huolimaton valkea joutuu mattiin c1:ssä. Hyvää puolustusta vastaan musta on huonommin.',
+    ideas: ideas('Rehellisesti: oikein pelattuna valkea on paremmin.', '...Qe7 ja ...Qb4+ hyökkäävät b2:een.', 'Ansa: 6.Bc3? Bb4 ja ...Qc1#.', 'Käytä vain pikapelissä.'),
+    lines: [
+      {
+        id: 'ansa',
+        name: 'Ansa: matti c1:ssä',
+        pgn: 'd4 e5 {Englund: uhraa sotilas.} dxe5 Nc6 {Hyökkää e5:een.} Nf3 Qe7 {Kolmas hyökkääjä e5:een.} Bf4 Qb4+ {Shakki ja hyökkäys b2:een.} Bd2 Qxb2 {Lyö sotilas.} Bc3 {Virhe! Valkea hyökkää kuningattareen.} Bb4 {Kiinnitä lähetti.} Qd2 Bxc3 {Lyö.} Qxc3 Qc1# {Matti! | Kuningatar c1:ssä: matti.}',
+      },
+      {
+        id: 'qd5',
+        name: '4.Qd5',
+        pgn: 'd4 e5 dxe5 Nc6 Nf3 Qe7 Qd5 {Valkea suojaa e5:n.} f6 {Iske e5:een.} exf6 Nxf6 {Lyö ja kehitä tempolla.} Qb3 d5 {Ota keskusta.} Nc3 Bd7 {Kehitä: Be6? häviää b7:n. | Sotilas takana, mutta nopea kehitys.}',
+      },
+    ],
+  },
+  {
+    id: 'g-englund-kumoa',
+    name: 'Kumoa Englundin gambiitti',
+    side: 'w',
+    level: 'Aloittelija',
+    group: 'gambit',
+    intro: 'Englundia vastaan valkea ottaa sotilaan ja kehittää rauhassa. Kun ...Qb4+ tulee, Bd2 ja Nc3 torjuvat sen, ja musta jää kehityksessä jälkeen.',
+    ideas: ideas('Ota sotilas ja suojaa se Nf3:lla.', '...Qb4+:aan Bd2 ja sitten Nc3!, ei Bc3?.', 'Rb1 ajaa kuningattaren.', 'Kehity ja linnoita.'),
+    lines: [
+      {
+        id: 'bf4',
+        name: '4.Bf4 ja 6.Nc3!',
+        pgn: 'd4 {Ota keskusta.} e5 dxe5 {Ota sotilas.} Nc6 Nf3 {Suojaa e5.} Qe7 Bf4 {Suojaa e5 vielä kerran.} Qb4+ Bd2 {Torju shakki.} Qxb2 Nc3 {Oikein: ratsu suojaa, ei Bc3?.} Bb4 Rb1 {Aja kuningatar.} Qa3 Nd5 {Hyökkää lähettiin ja c7:ään. | Valkea voittaa materiaalia.}',
+      },
+      {
+        id: 'd6',
+        name: '3...d6',
+        pgn: 'd4 e5 dxe5 Nc6 Nf3 d6 {Musta palauttaa sotilaan.} exd6 {Lyö.} Bxd6 g3 {Valmistele lähetti g2:een.} Nf6 Bg2 {Lähetti pitkälle lävistäjälle.} O-O O-O {Linnoita. | Turvallinen kuningas ja parempi peli.}',
+      },
+    ],
+  },
+];
+
+export const gambitById = (id: string) => GAMBITS.find((x) => x.id === id);
+/** The gambit a course belongs to, with whether it plays or refutes it. */
+export function gambitOfCourse(courseId: string): { g: Gambit; refute: boolean } | undefined {
+  for (const x of GAMBITS) {
+    if (x.play === courseId) return { g: x, refute: false };
+    if (x.refute === courseId) return { g: x, refute: true };
+  }
+  return undefined;
+}
