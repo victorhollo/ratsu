@@ -20,7 +20,7 @@ export interface GameRec {
 }
 
 /** Keys that belong to one device only and never travel. */
-export const DEVICE_KEYS = new Set(['ratsu.stamps', 'ratsu.analysisVersion', 'ratsu.newGames', 'ratsu.sync', 'ratsu.syncToken', 'ratsu.look', 'ratsu.deletedGames']);
+export const DEVICE_KEYS = new Set(['ratsu.stamps', 'ratsu.analysisVersion', 'ratsu.newGames', 'ratsu.sync', 'ratsu.syncToken', 'ratsu.look', 'ratsu.deletedGames', 'ratsu.aiCache']);
 export const syncable = (k: string) => k.startsWith('ratsu.') && !DEVICE_KEYS.has(k);
 
 const newerGame = (a: GameRec, b: GameRec) => {

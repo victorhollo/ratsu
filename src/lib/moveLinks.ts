@@ -28,25 +28,53 @@ function tryMove(fen: string, san: string) {
 export function linkMoves(a: GameAnalysis, text: string, ctx: { ply: number }): TextPart[] {
   const out: TextPart[] = [];
   let at = 0;
+  // the variation being written out: a line like "12.Nf3 Nc6 13.d4" links move by move
+  let line: { ply: number; uci: string[]; fen: string; next: number } | null = null;
+  const follow = (san: string, num?: number, white?: boolean) => {
+    if (!line) return '';
+    const turnW = line.fen.split(' ')[1] === 'w';
+    if (num !== undefined && (num !== line.next || white !== turnW)) return '';
+    const v = tryMove(line.fen, san);
+    if (!v) return '';
+    line.uci.push(`${v.from}${v.to}${v.promotion ?? ''}`);
+    line.fen = v.after;
+    if (!turnW) line.next++;
+    return `V${line.ply}:${line.uci.join(',')}`;
+  };
   for (const m of text.matchAll(MOVE)) {
     const [all, num, dots, san] = m;
     if (/[\p{L}\d.…-]/u.test(text[m.index! - 1] ?? '')) continue;
     let ply = ctx.ply;
+    let ref = '';
     if (num) {
       const p = a.plies.find((q) => Math.ceil(q.ply / 2) === +num && q.color === (dots === '.' ? 'w' : 'b'));
-      if (!p) continue;
-      ply = p.ply;
-    } else if (/^[a-h][1-8]$/.test(san)) continue; // a square, not a move
-    if (!ply) continue;
-    const p = a.plies[ply - 1];
-    let ref = '';
-    if (bare(p.san) === bare(san)) ref = `G${ply}`;
-    else {
-      const v = tryMove(p.fenBefore, san);
-      if (v) ref = `V${ply}:${v.from}${v.to}${v.promotion ?? ''}`;
+      if (p && bare(p.san) === bare(san)) {
+        ref = `G${p.ply}`;
+        line = null;
+      } else ref = follow(san, +num, dots === '.');
+      if (!ref && !p) continue;
+      if (p) ply = p.ply;
+    } else {
+      ref = follow(san);
+      if (!ref && /^[a-h][1-8]$/.test(san)) continue; // a square, not a move
+    }
+    if (!ref && !ply) continue;
+    if (!ref) {
+      const p = a.plies[ply - 1];
+      if (bare(p.san) === bare(san)) {
+        ref = `G${ply}`;
+        line = null;
+      } else {
+        const v = tryMove(p.fenBefore, san);
+        if (v) {
+          const fen = v.after;
+          line = { ply, uci: [`${v.from}${v.to}${v.promotion ?? ''}`], fen, next: Math.ceil(ply / 2) + (p.color === 'b' ? 1 : 0) };
+          ref = `V${ply}:${line.uci[0]}`;
+        }
+      }
     }
     if (!ref) continue;
-    ctx.ply = ply;
+    ctx.ply = +/^[GV](\d+)/.exec(ref)![1];
     if (m.index! > at) out.push({ t: text.slice(at, m.index) });
     out.push({ t: all, ref });
     at = m.index! + all.length;
@@ -62,9 +90,10 @@ export function moveView(a: GameAnalysis, ref: string): MoveView | null {
   if (kind === 'G') return { fen: p.fenAfter, from: p.uci.slice(0, 2), to: p.uci.slice(2, 4), color: ERR.has(p.cls) ? 'red' : 'blue', cls: p.cls };
   const c = new Chess(p.fenBefore);
   try {
-    const m = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+    let m = null;
+    for (const u of uci.split(',')) m = c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
     // green only when the engine agrees that it is the better move
-    return { fen: c.fen(), from: m.from, to: m.to, color: uci === p.bestUci ? 'green' : 'blue' };
+    return { fen: c.fen(), from: m!.from, to: m!.to, color: uci === p.bestUci ? 'green' : 'blue' };
   } catch {
     return null;
   }

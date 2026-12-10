@@ -1,5 +1,5 @@
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { ARROW_RGBA, explain, gameMove, resolveRef, type ArrowColor, type Explained } from '../lib/explain';
+import { ARROW_RGBA, explain, explainText, gameMove, resolveRef, type ArrowColor, type Explained } from '../lib/explain';
 import { Chess } from 'chess.js';
 import { Board, uciArrow, type BoardMove } from '../components/Board';
 import { EvalBar } from '../components/EvalBar';
@@ -16,6 +16,10 @@ import { useStepSound } from '../lib/sound';
 import { CLS_INFO, CLS_ORDER, PHASE_FI, formatScore, winPctWhite, type Cls, type GameAnalysis, type Phase, type PlyAnalysis, type StoredLine } from '../lib/analysis';
 import { TOP_N, classifyLine, offerEval, useEvals } from '../lib/variation';
 import { gameContext } from '../lib/ai';
+import { checkAnswer } from '../lib/aiGuard';
+import { engineAnswer } from '../lib/askEngine';
+import { factMoves } from '../lib/facts';
+import { evalOnce } from '../lib/live';
 import { linkMoves, moveView } from '../lib/moveLinks';
 import { formatLine, uciLineToSan } from '../lib/chessutil';
 import { courseForOpening } from '../lib/coach';
@@ -24,6 +28,9 @@ import { copyText, download, fileSafe, reviewCard, shareOrDownload } from '../li
 import { logActivity, activity, dayStart } from '../lib/activity';
 import { navigate } from '../lib/router';
 import type { Score } from '../lib/engine';
+
+/** Engine eval for a chat question; gives up after 15 s. */
+const evalWithin = (fen: string) => Promise.race([evalOnce(fen, 16), new Promise<null>((r) => setTimeout(() => r(null), 15000))]);
 
 const ERR = new Set<Cls>(['mistake', 'blunder', 'miss']);
 const GOODISH = new Set<Cls>(['best', 'book', 'forced', 'brilliant', 'great']);
@@ -185,6 +192,7 @@ function ReviewView({ g, startPly, back }: { g: StoredGame; startPly?: number; b
   const pinRef = (r: string) => setRefPin((o) => (o === r ? null : r));
   /** the move the user was looking at when each question was asked */
   const asked = useRef<Record<number, number>>({});
+  const facts = useMemo(() => factMoves(a), [a]);
   const linkAnswer = (i: number) => () => {
     const ctx = { ply: asked.current[i] ?? 0 };
     let k = 0;
@@ -574,6 +582,14 @@ function ReviewView({ g, startPly, back }: { g: StoredGame; startPly?: number; b
                 return gameContext(a, me, at || undefined);
               }}
               link={linkAnswer}
+              guard={{
+                check: (i, text) => checkAnswer(text, a, facts, asked.current[i] ?? 0),
+                fallback: (i) => {
+                  const at = asked.current[i] ?? 0;
+                  return at ? explainText(gameMove(a, at), me) : 'En pysty vastaamaan tähän moottorin tietojen perusteella. Valitse siirto laudalta ja kysy siitä.';
+                },
+              }}
+              engine={(i, q) => engineAnswer(a, asked.current[i] ?? 0, q, (fen) => evalWithin(fen))}
               onAnswer={(i, text) => {
                 // the first move of the answer goes straight to the board, unless a lesson is using it
                 const q = linkMoves(a, text, { ply: asked.current[i] ?? 0 }).find((t) => t.ref);

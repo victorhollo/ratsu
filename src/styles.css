@@ -438,6 +438,8 @@ section > .sec-h { margin-bottom: 16px; }
 .msg.assistant { align-self: flex-start; background: var(--card2); white-space: normal; border-bottom-left-radius: 6px; }
 .msg.error { background: var(--t-bad); color: var(--bad); }
 .typing { color: var(--muted); animation: pulse 1.2s ease-in-out infinite; }
+.msg-badge { display: block; margin-top: 6px; font-size: 12px; color: var(--good); }
+.chat-note { margin: 0 0 8px; font-size: 14px; }
 @keyframes pulse { 50% { opacity: 0.4; } }
 .key-btns { margin-top: 16px; }
 .ls-dots { display: flex; gap: 4px; }
@@ -815,7 +817,7 @@ section > .sec-h { margin-bottom: 16px; }
 .time-stats dt { font-size: var(--s); color: var(--muted); }
 .time-stats dd { margin: 2px 0 0; font-variant-numeric: tabular-nums; }
 .time-stats dd small { color: var(--muted); }
-.time-stats .link { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.time-stats .link, .chat-note .link { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .ins-controls { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 8px; }
 .ins-rows { display: flex; flex-direction: column; }
 .ins-row { display: grid; grid-template-columns: 6.2rem 1fr 7.6rem; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: var(--s); }

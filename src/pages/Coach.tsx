@@ -60,7 +60,7 @@ export function Coach({ sub }: { sub?: string }) {
       {p && (
         <Card title="Kysy valmentajalta (AI)">
           <CoachChat
-            context={() => profileContext(p)}
+            context={() => profileContext(p, data.games)}
             suggestions={[
               'Mikä on suurin kehityskohteeni?',
               'Tee minulle viikon harjoitusohjelma.',

@@ -9,7 +9,17 @@ Dev-palvelin testeille: `VITE_GOOGLE_CLIENT_ID=test npx vite --port 5199` (sammu
 | 1 Pohja | valmis 2026-12-10 |
 | 2 Kertaus + virhepankki | valmis 2026-12-10 |
 | 3 Virhetyypit + auto-suunnitelma + viikkoraportti | valmis 2026-12-10 |
-| 4 AI-faktapaketti, vartija, Kysy moottorilta, testisarja | seuraavaksi |
+| 4 AI-faktapaketti, vartija, Kysy moottorilta, testisarja | valmis 2026-12-10 |
+| 5 Gambiitit + sparraus | seuraavaksi |
+
+## Kierros 4
+- src/lib/facts.ts: asema sanoina (nappulat ruutuineen, materiaali, eristetyt/kaksois-/vapaasotilaat, siirtovuoro) FENin sijaan; moottorilinjat numeroituna; `factMoves(a)` = pelin ja kaikkien tallennettujen moottorilinjojen siirrot numeroineen; `leakFacts` profiilikontekstiin. SYSTEM_BASE: "Käytä VAIN annettuja faktoja…".
+- src/lib/aiGuard.ts: `checkAnswer` (numeroitu siirto pitää löytyä faktoista; numeroton laillinen tai faktoissa; "ratsu f3" -väitteet laudalta ±2 siirtoa), `stripBad`. CoachChat: `guard`-prop → yksi korjauspyyntö, sitten virheelliset virkkeet pois tai moottorin selitys; merkki "✓ Tarkistettu moottorilla". Profiilichat ei ole vartioitu.
+- src/lib/askEngine.ts: "Mitä jos 12.Nf3?" / "Miksi ei Nf3?" → moottori (live evalOnce, 15 s), toimii ilman AI-avainta, "✓ Moottorin vastaus".
+- moveLinks: muunnelma linkittyy siirto siirrolta (V-ref "V29:e1g1,h7h6,…").
+- Vastausvälimuisti `ratsu.aiCache` (50, ei synkata, DEVICE_KEYS). "Kerro lisää" -siru.
+- Testit tests/aiGuard.test.ts (keksityt siirrot, väärä nappulaväite, strip, kysymysparseri), selain `fix/r4.js` (Gemini mockattu).
+- EI tehty (vaatii käyttäjän API-avaimen): oikea mallitestisarja ja Gemini-vian varmistus.
 
 ## Kierros 3
 - src/lib/mistakeTypes.ts: `mistakeType(ply)` (vain mistake/blunder/miss; järjestys aikapula → kuningas → suojaton → uhka → vaihto → oma taktiikka → avaus/loppupeli → asemapeli), `leaks(games)` = menetetty voitto-% per peli tyypeittäin + harjoitus (taktiikan teema yleisimmästä ohitetusta kuviosta, avauksen kurssi). `typeCounts` aikavälille.

@@ -4,7 +4,8 @@ import { CLS_INFO, PHASE_FI, formatScore, type GameAnalysis } from './analysis';
 import { explainText, gameMove } from './explain';
 import type { Color } from './chessutil';
 import type { Profile } from './coach';
-import { formatLine, uciLineToSan } from './chessutil';
+import { engineLines, leakFacts, positionFacts } from './facts';
+import type { StoredGame } from './storage';
 
 export const AI_MODELS = [
   { id: 'claude-opus-5-5', name: 'Claude Opus 5.5', desc: 'Paras valmennuslaatu', price: '$4 / $20', fallbacks: true },
@@ -89,6 +90,7 @@ const SYSTEM_BASE = `Olet Ratsu-sovelluksen shakkivalmentaja. Pelaaja kysyy sinu
 
 Periaatteet:
 - Vastaa aina suomeksi, selkeästi ja kannustavasti, mutta rehellisesti. Puhuttele pelaajaa sinuna.
+- Käytä VAIN alla annettuja faktoja. Älä mainitse siirtoja, joita faktoissa ei ole, äläkä väitä nappulan olevan ruudussa, jota asemakuvaus ei mainitse. Jos et tiedä, sano ettet tiedä.
 - Analyysin faktat (arviot, parhaat siirrot, muunnelmat) tulevat Stockfish-moottorilta ja ne annetaan alla. Luota niihin äläkä laske pitkiä muunnelmia itse. Jos tarvittaisiin muunnelma, jota ei ole annettu, kerro että sen voi tarkistaa analyysilaudan moottorilla.
 - Selitä siirtojen taustalla olevat ideat ja suunnitelmat: miksi siirto on hyvä tai huono, mikä taktinen kuvio tai asemallinen periaate on kyseessä, ja miten vastaavat tilanteet tunnistaa jatkossa.
 - Käytä tavallista shakkinotaatiota (esim. Nf3, Bxe5, O-O). Nappulat suomeksi: kuningas, kuningatar, torni, lähetti, ratsu, sotilas.
@@ -128,23 +130,20 @@ export function gameContext(a: GameAnalysis, me: Color | undefined, focusPly?: n
   }
   if (focusPly !== undefined && focusPly > 0) {
     const p = a.plies[focusPly - 1];
-    const pos = a.positions[focusPly - 1];
     if (p) {
       L.push('', `PELAAJA KATSOO NYT SIIRTOA ${Math.ceil(p.ply / 2)}${p.color === 'w' ? '.' : '...'}${p.san} (${who(p.color)})`);
-      L.push(`Asema ennen siirtoa (FEN): ${p.fenBefore}`);
+      L.push('Asema ennen siirtoa:', ...positionFacts(p.fenBefore).map((x) => '  ' + x));
       L.push(`Luokitus: ${CLS_INFO[p.cls].label}. ${explainText(gameMove(a, p.ply), me)}`);
-      pos?.lines.forEach((l, i) => {
-        L.push(`Moottorin linja ${i + 1}: ${formatScore(l.s)} ${formatLine(p.fenBefore, uciToSanSafe(p.fenBefore, l.pv))}`);
-      });
+      engineLines(a, p.ply).forEach((l, i) => L.push(`Moottorin linja ${i + 1}: ${l}`));
+      L.push('Asema siirron jälkeen:', ...positionFacts(p.fenAfter).map((x) => '  ' + x));
     }
   }
   return L.join('\n');
 }
 
-const uciToSanSafe = (fen: string, pv: string[]) => uciLineToSan(fen, pv, 10);
-
-export function profileContext(p: Profile): string {
+export function profileContext(p: Profile, games: StoredGame[] = []): string {
   const L: string[] = [];
+  const lk = leakFacts(games);
   L.push(`PELAAJAPROFIILI (${p.games} analysoitua peliä): keskitarkkuus ${p.avgAcc.toFixed(1)} %, arvioitu vahvuus ~${p.estRating}.`);
   L.push(`Per peli: möhläyksiä ${p.perGame.blunder.toFixed(1)}, virheitä ${p.perGame.mistake.toFixed(1)}, epätarkkuuksia ${p.perGame.inaccuracy.toFixed(1)}, huteja ${p.perGame.miss.toFixed(1)}.`);
   const ph = Object.entries(p.phaseAcc).map(([k, v]) => `${PHASE_FI[k as keyof typeof PHASE_FI]} ${v!.toFixed(0)} %`).join(', ');
@@ -154,6 +153,7 @@ export function profileContext(p: Profile): string {
   if (p.openings.length)
     L.push('Avaukset: ' + p.openings.slice(0, 8).map((o) => `${o.name} ${o.color === 'w' ? 'valkeilla' : 'mustilla'} ${o.w}V/${o.d}T/${o.l}H, tarkkuus ${o.acc.toFixed(0)} %`).join('; ') + '.');
   L.push(`Aikapulassa tehtyjen virheiden osuus: ${(p.timeTroubleShare * 100).toFixed(0)} %.`);
+  if (lk) L.push(lk);
   return L.join('\n');
 }
 
@@ -334,4 +334,40 @@ async function askCompat(opts: CompatOpts, p: { name: string; url: string; body:
   }
   if (!text.trim()) throw new BusyError(`${p.name} palautti tyhjän vastauksen. Yritä uudelleen.`);
   return finish === 'length' ? text + '\n\n(Vastaus katkesi pituusrajaan.)' : text;
+}
+
+// Answers already given, so asking the same thing about the same position costs no API call.
+// Kept on this device only (not synced), at most 50.
+const CACHE = 'ratsu.aiCache';
+type Cached = { t: string; ok: boolean; at: number };
+
+export function answerKey(context: string, msgs: ChatMsg[]): string {
+  let h = 0x811c9dc5;
+  const s = context + '\u0000' + msgs.map((m) => m.role[0] + m.content).join('\u0000');
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
+  return (h >>> 0).toString(36) + s.length.toString(36);
+}
+
+export function cachedAnswer(key: string): Cached | null {
+  try {
+    return (JSON.parse(localStorage.getItem(CACHE) ?? '{}') as Record<string, Cached>)[key] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveAnswer(key: string, t: string, ok: boolean) {
+  let c: Record<string, Cached> = {};
+  try {
+    c = JSON.parse(localStorage.getItem(CACHE) ?? '{}');
+  } catch {
+    /* start over */
+  }
+  c[key] = { t, ok, at: Date.now() };
+  const keep = Object.entries(c).sort((x, y) => y[1].at - x[1].at).slice(0, 50);
+  try {
+    localStorage.setItem(CACHE, JSON.stringify(Object.fromEntries(keep)));
+  } catch {
+    /* full: skip */
+  }
 }
