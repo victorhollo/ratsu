@@ -1,3 +1,4 @@
+import { areaById, campReturn } from '../data/campaign';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import { PuzzleSolver } from '../components/PuzzleSolver';
@@ -391,6 +392,7 @@ function Rush() {
 
 function Lesson({ id }: { id: string }) {
   const lesson = lessonById(id);
+  const camp = campReturn();
   const list = usePuzzles();
   const [stage, setStage] = useState<'read' | 'examples' | 'practice'>('read');
   const [ex, setEx] = useState(0);
@@ -475,7 +477,7 @@ function Lesson({ id }: { id: string }) {
         )}
       </div>
       <div className="side-col">
-        <Back to="taktiikka">Taktiikka</Back>
+        {camp ? <Back to={camp}>{areaById(camp.split('/')[1])?.name ?? 'Tie mestariksi'}</Back> : <Back to="taktiikka">Taktiikka</Back>}
         <Card title={lesson.title}>
           <div className="seg">
             <button className={stage === 'read' ? 'on' : ''} onClick={() => setStage('read')}>1. Teoria</button>

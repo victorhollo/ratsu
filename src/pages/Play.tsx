@@ -21,6 +21,7 @@ import { buildClone, chooseMove, MULTIPV, searchDepth, type Book, type Style } f
 import { hangingPieces, parseFen, uciLineToSan } from '../lib/chessutil';
 import { winPct } from '../lib/analysis';
 import { playMoveSound, playSan, useStepSound } from '../lib/sound';
+import { AREAS, areaById, campReturn, markArea, type Area } from '../data/campaign';
 
 interface Bot {
   id: string;
@@ -77,6 +78,8 @@ interface GameState {
   gambit?: string;
   /** the gambit Gambiitti-Gabriel chose for this game */
   botGambit?: string;
+  /** campaign area whose boss this is */
+  campaign?: string;
   /** time left (ms) and increment */
   clock?: { w: number; b: number; inc: number };
 }
@@ -87,6 +90,8 @@ const savedGame = createLocalStore<GameState | null>('ratsu.game', null);
 /** Blindfold play: the pieces stay hidden until the game ends. */
 const blindPref = createLocalStore('ratsu.blind', false);
 const savedDrill = createLocalStore<GameState | null>('ratsu.drill', null);
+/** A campaign boss game is kept apart too. */
+const savedBoss = createLocalStore<GameState | null>('ratsu.boss', null);
 
 const DRILL_BOT: Bot = { id: 'loppupeli', name: 'Stockfish', elo: 3500, desc: '', movetime: 700, depth: 30, engine: true };
 const drillStart = (e: Endgame): GameState => ({ startFen: e.fen, moves: [], user: e.side, bot: DRILL_BOT, drill: e.id });
@@ -114,7 +119,25 @@ export function Play({ query }: { query: URLSearchParams }) {
   const v = query.get('vari');
   const drill = id === 'oma' ? ownEndgame(query.get('fen') ?? '', v === 'b' ? 'b' : 'w') : endgameById(id);
   if (drill) return <Drill key={drill.id} e={drill} review={query.get('kertaus') === '1'} />;
+  const area = areaById(query.get('kampanja') ?? '');
+  if (area) return <BossGame key={area.id} a={area} />;
   return <Normal query={query} />;
+}
+
+const bossStart = (a: Area): GameState => ({
+  startFen: a.boss.fen ? new Chess(a.boss.fen).fen() : START_FEN,
+  moves: [],
+  user: a.boss.side,
+  bot: { id: 'boss:' + a.id, name: a.boss.name, elo: a.boss.elo, desc: a.boss.desc, style: a.boss.style },
+  campaign: a.id,
+});
+
+function BossGame({ a }: { a: Area }) {
+  const [initial] = useState(() => {
+    const open = savedBoss.get();
+    return open?.campaign === a.id ? open : bossStart(a);
+  });
+  return <Game initial={initial} back={<Back to={`kampanja/${a.id}`}>{a.name}</Back>} onNew={() => navigate(`kampanja/${a.id}`)} />;
 }
 
 function Drill({ e, review }: { e: Endgame; review: boolean }) {
@@ -122,8 +145,10 @@ function Drill({ e, review }: { e: Endgame; review: boolean }) {
     const open = savedDrill.get();
     return open?.drill === e.id ? open : drillStart(e);
   });
-  const to = review ? 'kertaus' : 'loppupelit';
-  return <Game initial={initial} eg={e} review={review} back={<Back to={to}>{review ? 'Kertaus' : 'Loppupelit'}</Back>} onNew={() => navigate(to)} />;
+  const camp = campReturn();
+  const to = review ? 'kertaus' : camp ?? 'loppupelit';
+  const label = review ? 'Kertaus' : camp ? areaById(camp.split('/')[1])?.name ?? 'Tie mestariksi' : 'Loppupelit';
+  return <Game initial={initial} eg={e} review={review} back={<Back to={to}>{label}</Back>} onNew={() => navigate(to)} />;
 }
 
 function Normal({ query }: { query: URLSearchParams }) {
@@ -339,7 +364,8 @@ function Game({ initial, eg, review, back, onNew }: { initial: GameState; eg?: E
   }, []);
 
   const drill = eg;
-  useEffect(() => (g.drill ? savedDrill : savedGame).set(g.over || !g.moves.length ? null : g), [g]);
+  useEffect(() => (g.drill ? savedDrill : g.campaign ? savedBoss : savedGame).set(g.over || !g.moves.length ? null : g), [g]);
+  const boss = g.campaign ? areaById(g.campaign) : undefined;
 
   const won = g.result === (g.user === 'w' ? '1-0' : '0-1');
   const drillOk = !!drill && !!g.over && (drill.goal === 'win' ? won : won || g.result === '1/2-1/2');
@@ -350,6 +376,7 @@ function Game({ initial, eg, review, back, onNew }: { initial: GameState; eg?: E
     if (!g.over || logged.current || !g.moves.length) return;
     logged.current = true;
     logActivity('play', g.startFen === START_FEN ? undefined : 'fen');
+    if (g.campaign && won) markArea(g.campaign, (x) => ({ ...x, boss: true }));
     if (g.drill && endgameById(g.drill)) {
       const id = g.drill;
       endgameProgress.set((p) => ({ ...p, [id]: { done: !!p[id]?.done || drillOk, tries: (p[id]?.tries ?? 0) + 1, last: drillOk } }));
@@ -470,7 +497,7 @@ function Game({ initial, eg, review, back, onNew }: { initial: GameState; eg?: E
         if (rank[after] < rank[before]) setTbLost({ ply, text: after === 'draw' ? `${no} päästi voiton.` : `${no} häviää.` });
       });
     }
-    if (!help.warn || drill || m.san.endsWith('#')) return commit(m);
+    if (!help.warn || drill || boss || m.san.endsWith('#')) return commit(m);
     const at = fen;
     setChecking(true);
     const w = await blunderWarning(at, m, g.user);
@@ -522,14 +549,14 @@ function Game({ initial, eg, review, back, onNew }: { initial: GameState; eg?: E
   // threat: what the opponent would play if it were their move again
   const userTurn = !g.over && turn === g.user && !chess.inCheck();
   useEffect(() => {
-    if (!help.threat || !userTurn || drill) return;
+    if (!help.threat || !userTurn || drill || boss) return;
     let live = true;
     findThreat(fen, g.user).then((t) => live && t && setThreat({ fen, ...t }));
     return () => {
       live = false;
     };
   }, [fen, help.threat, userTurn]); // eslint-disable-line react-hooks/exhaustive-deps
-  const shownThreat = help.threat && threat?.fen === fen ? threat : null;
+  const shownThreat = help.threat && !boss && threat?.fen === fen ? threat : null;
 
   // endgames: exact result from the tablebase while online
   const [tb, setTb] = useState<{ fen: string; t: Tb } | null>(null);
@@ -629,6 +656,16 @@ function Game({ initial, eg, review, back, onNew }: { initial: GameState; eg?: E
             )}
           </Card>
         )}
+        {boss && (
+          <Card title={g.over ? (won ? 'Voitit pomon!' : 'Ei vielä') : `Pomo: ${boss.boss.name}`}>
+            <p className="small">{g.over ? (won ? (AREAS[AREAS.indexOf(boss) + 1] ? `Seuraava alue avautui: ${AREAS[AREAS.indexOf(boss) + 1].name}.` : 'Voitit kaikki pomot.') : 'Pomo pitää voittaa. Yritä uudelleen.') : `${boss.boss.goal} Pomopelissä ei ole vihjeitä eikä perumista.`}</p>
+            {g.over && (
+              <div className="row wrap">
+                {won ? <Go onClick={() => navigate(`kampanja/${AREAS[AREAS.indexOf(boss) + 1]?.id ?? boss.id}`)}>{AREAS[AREAS.indexOf(boss) + 1] ? 'Seuraava alue' : 'Tie mestariksi'}</Go> : <button className="btn primary" onClick={retry}>Yritä uudelleen</button>}
+              </div>
+            )}
+          </Card>
+        )}
         {warn && (
           <Card title="Oletko varma?">
             <p className="small">{warn.text}{warn.reply && ` Vastustaja vastaa ${uciLineToSan(warn.m.fenAfter, [warn.reply])[0]}.`}</p>
@@ -643,14 +680,14 @@ function Game({ initial, eg, review, back, onNew }: { initial: GameState; eg?: E
           {g.over ? (
             <div className="row wrap">
               <button className={`btn ${drill ? '' : 'primary'}`} onClick={analyze}>Analysoi peli</button>
-              <button className="btn" onClick={onNew}>{review ? 'Takaisin kertaukseen' : drill ? 'Kaikki loppupelit' : 'Uusi peli'}</button>
+              <button className="btn" onClick={onNew}>{review ? 'Takaisin kertaukseen' : drill ? (campReturn() ? 'Takaisin kampanjaan' : 'Kaikki loppupelit') : boss ? boss.name : 'Uusi peli'}</button>
             </div>
           ) : (
             <div className="row wrap">
-              <button className="btn" onClick={getHint} disabled={!canMove || !!warn}>{hint && !hint.full ? 'Näytä siirto' : 'Vihje'}</button>
-              <button className="btn" onClick={undo} disabled={g.moves.length === 0}>Peru siirto</button>
+              {!boss && <button className="btn" onClick={getHint} disabled={!canMove || !!warn}>{hint && !hint.full ? 'Näytä siirto' : 'Vihje'}</button>}
+              {!boss && <button className="btn" onClick={undo} disabled={g.moves.length === 0}>Peru siirto</button>}
               <button className="btn ghost" onClick={resign}>Luovuta</button>
-              {drill ? <button className="btn ghost" onClick={retry} disabled={!g.moves.length}>Alusta</button> : <button className="btn ghost" onClick={onNew}>Uusi peli</button>}
+              {drill || boss ? <button className="btn ghost" onClick={retry} disabled={!g.moves.length}>Alusta</button> : <button className="btn ghost" onClick={onNew}>Uusi peli</button>}
               <button className="btn ghost" onClick={() => blindPref.set(!blind)}>{blind ? 'Näytä nappulat' : 'Sokkopeli'}</button>
             </div>
           )}

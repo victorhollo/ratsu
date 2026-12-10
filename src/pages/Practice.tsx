@@ -1,3 +1,4 @@
+import { AREAS, campaignStore } from '../data/campaign';
 import { STRUCTURES } from '../data/structures';
 import { useEffect, useRef, useState } from 'react';
 import { Art, HubItem, PageHead, type ArtName } from '../components/ui';
@@ -50,6 +51,8 @@ export function Practice() {
   const vision = visionBest.use();
   const quiz = quizBest.use();
   const wp = woodpeckerStore.use();
+  const camp = campaignStore.use();
+  const campDone = AREAS.filter((a) => camp[a.id]?.boss).length;
   const [q, setQ] = useState('');
   const box = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -118,6 +121,7 @@ export function Practice() {
       rec: 0,
       items: [
         { title: 'Pelaa konetta vastaan', sub: 'Pelityylit, klooni, kello ja harjoitusapu', to: 'pelaa' },
+        { title: 'Tie mestariksi', sub: campDone < AREAS.length ? `${campDone}/${AREAS.length} aluetta · oppitunti, tehtävät ja pomopeli` : 'Kaikki 10 pomoa voitettu', to: 'kampanja' },
         { title: 'Arvaa siirto', sub: 'Pelaa omat pelisi uudelleen ja voita kone', to: 'arvaa' },
         { title: 'Näkökyky', sub: vision.vari || vision.ratsu || vision.materiaali ? `Väri ${vision.vari} · ratsu ${vision.ratsu} · materiaali ${vision.materiaali}` : 'Ruutujen värit, ratsun hypyt ja materiaali', to: 'nakokyky' },
         { title: 'Koordinaatit', sub: coords.w || coords.b ? `Ennätys ${Math.max(coords.w, coords.b)}` : 'Opi ruutujen nimet 30 sekunnissa', to: 'koordinaatit' },

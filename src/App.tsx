@@ -19,6 +19,7 @@ import { Repertoire } from './pages/Repertoire';
 import { SideGoal, SideRecent } from './components/SideExtras';
 import { Shortcuts } from './components/Shortcuts';
 import { Strategy } from './pages/Strategy';
+import { Campaign } from './pages/Campaign';
 import { Vision } from './pages/Vision';
 import { Guess } from './pages/Guess';
 import { Quiz } from './pages/Quiz';
@@ -42,7 +43,7 @@ const NAV: { to: string; label: string; match: string[]; subs?: { to: string; la
     ],
   },
   {
-    to: 'harjoittele', label: 'Harjoittele', match: ['harjoittele', 'kertaus', 'avaukset', 'taktiikka', 'valmentaja', 'pelaa', 'loppupelit', 'koordinaatit', 'nakokyky', 'arvaa', 'avausvisa', 'gambiitit', 'saavutukset', 'tehtavaarkki', 'strategia'],
+    to: 'harjoittele', label: 'Harjoittele', match: ['harjoittele', 'kertaus', 'avaukset', 'taktiikka', 'valmentaja', 'pelaa', 'loppupelit', 'koordinaatit', 'nakokyky', 'arvaa', 'avausvisa', 'gambiitit', 'saavutukset', 'tehtavaarkki', 'strategia', 'kampanja'],
     subs: [
       { to: 'valmentaja', label: 'Valmentaja', match: 'valmentaja' },
       { to: 'taktiikka', label: 'Taktiikka', match: 'taktiikka' },
@@ -96,6 +97,9 @@ export function App() {
       break;
     case 'pelaa':
       page = <Play key={(query.get('fen') ?? '') + (query.get('loppupeli') ?? '')} query={query} />;
+      break;
+    case 'kampanja':
+      page = <Campaign key={`${p1}/${p2}`} id={p1} sub={p2} />;
       break;
     case 'strategia':
       page = <Strategy key={p1 ?? ''} sub={p1} />;
