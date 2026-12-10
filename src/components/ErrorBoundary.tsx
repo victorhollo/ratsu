@@ -1,0 +1,26 @@
+import { Component, type ReactNode } from 'react';
+import { logError } from '../lib/errorLog';
+import { PageHead } from './ui';
+
+/** A crash in one page shows a short note instead of a blank screen, and goes to the error log. */
+export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(e: unknown) {
+    logError(e);
+  }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div className="page narrow">
+        <PageHead title="Jotain meni vikaan." grey="Tietosi ovat tallessa." />
+        <p className="muted">Virhe tallentui Asetusten virhelokiin.</p>
+        <button className="btn primary" onClick={() => location.reload()}>
+          Lataa sivu uudelleen
+        </button>
+      </div>
+    );
+  }
+}

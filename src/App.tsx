@@ -6,6 +6,7 @@ import { Icon } from './components/Icon';
 import { Go, PageHead } from './components/ui';
 import { ClsDefs } from './components/ClsIcon';
 import { Spinner } from './components/ui';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { SideGoal, SideRecent } from './components/SideExtras';
 import { Shortcuts } from './components/Shortcuts';
 
@@ -195,7 +196,9 @@ export function App() {
       </header>
       <main className="main">
         {p0 !== 'peli' && p0 !== 'analyysi' && p0 !== 'lauta' && <JobBanner />}
-        <Suspense fallback={<Spinner />}>{page}</Suspense>
+        <ErrorBoundary key={path.join('/')}>
+          <Suspense fallback={<Spinner />}>{page}</Suspense>
+        </ErrorBoundary>
       </main>
       <nav className="bottomnav">
         <div>

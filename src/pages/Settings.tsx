@@ -6,6 +6,35 @@ import { GOOGLE_CLIENT_ID, signOut, syncNow, syncState } from '../lib/sync';
 import { clearAllGames, exportBackup, getSettings, importBackup, saveSettings, useSettings } from '../lib/storage';
 import { download } from '../lib/share';
 import { DEPTHS } from './Analyze';
+import { clearErrors, errorReport, errors } from '../lib/errorLog';
+
+function ErrorLogCard() {
+  const [n, setN] = useState(() => errors().length);
+  const [copied, setCopied] = useState(false);
+  return (
+    <Card title="Virheloki">
+      <p className="muted small">{n ? `${n} ${n === 1 ? "virhe" : "virhettä"} tallessa tällä laitteella.` : 'Ei virheitä.'} Loki ei lähde mihinkään itsestään.</p>
+      {n > 0 && (
+        <div className="row wrap">
+          <button
+            className="btn"
+            onClick={() =>
+              navigator.clipboard.writeText(errorReport()).then(() => {
+                setCopied(true);
+                setTimeout(() => setCopied(false), 1500);
+              })
+            }
+          >
+            {copied ? 'Kopioitu' : 'Kopioi virheraportti'}
+          </button>
+          <button className="btn ghost" onClick={() => (clearErrors(), setN(0))}>
+            Tyhjennä loki
+          </button>
+        </div>
+      )}
+    </Card>
+  );
+}
 
 export function Settings() {
   const s = useSettings();
@@ -261,6 +290,8 @@ export function Settings() {
         </div>
         {bk && <p className="small">{bk}</p>}
       </Card>
+
+      <ErrorLogCard />
 
       <Card title="Pikanäppäimet">
         <p className="small">Paina <kbd>?</kbd> missä tahansa nähdäksesi näppäimet. Esimerkiksi <kbd>T</kbd> vie etusivulle ja <kbd>A</kbd> analyysiin.</p>

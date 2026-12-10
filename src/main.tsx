@@ -3,6 +3,9 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import './styles.css';
 import { startAutoUpload, syncOnStart } from './lib/sync';
+import { installErrorLog } from './lib/errorLog';
+
+installErrorLog();
 
 // Pull in what the other devices did first, so nothing on screen changes under the user afterwards.
 void syncOnStart().then((changed) => {
