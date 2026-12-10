@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Back, Card, Go, PageHead, Spinner } from '../components/ui';
 import { WeekCard } from '../components/WeekCard';
+import { BeforeAfterCard } from '../components/Motivation';
 import { navigate } from '../lib/router';
 import { loadAllGames, n1, type StoredGame } from '../lib/storage';
 
@@ -122,6 +123,7 @@ export function Stats() {
       <Back to="analyysi">Pelit</Back>
       <PageHead title="Tilastot." grey="Milloin pelaat parhaiten?" sub={`${games.length} omaa analysoitua peliä${all ? ` · +${all.w} =${all.d} −${all.l} · ${pctAll} %` : ''}`} />
       <WeekCard games={games} always />
+      <BeforeAfterCard games={games} />
       <div className="stat-grid">
         <Card title="Väri"><Rows items={group(rows, 0, ['Valkeilla', 'Mustilla'])} /></Card>
         <Card title="Aikamuoto"><Rows items={group(rows, 1, ['Bullet', 'Blitz', 'Rapid', 'Klassinen'])} /></Card>

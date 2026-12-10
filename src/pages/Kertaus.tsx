@@ -1,3 +1,5 @@
+import { reviewDays } from '../lib/activity';
+import { reviewStreak } from '../lib/motivation';
 // "Kertaus": one review queue for own mistakes, learned opening lines and missed puzzles.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
@@ -149,6 +151,7 @@ function Run({ drills, queue, puzzles }: { drills: MistakeDrill[]; queue: string
 function Done({ s }: { s: Session }) {
   const all = srsStore.use();
   const tomorrow = Object.values(all).filter((c) => c.due <= Date.now() + DAY).length;
+  const streak = reviewStreak(reviewDays.use());
   return (
     <div className="page">
       <Back to="">Etusivu</Back>
@@ -162,6 +165,7 @@ function Done({ s }: { s: Session }) {
           {s.keys.length ? 'Väärin menneet tulevat pian uudelleen. ' : ''}
           {tomorrow ? `Huomenna kerrattavana noin ${tomorrow} ${tomorrow === 1 ? 'kortti' : 'korttia'}.` : 'Uusia kortteja tulee, kun analysoit pelejä, opit avausrivejä tai ratkaiset tehtäviä.'}
         </p>
+        {streak > 0 && <p className="small">Kertausputki: {streak} {streak === 1 ? 'päivä' : 'päivää'}.</p>}
         <Go onClick={() => navigate('')}>Etusivulle</Go>
       </Card>
     </div>

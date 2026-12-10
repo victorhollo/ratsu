@@ -1272,3 +1272,12 @@ kbd { display: inline-block; min-width: 24px; padding: 2px 6px; border-radius: 6
 .camp-n { position: relative; z-index: 1; flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--btn); font-variant-numeric: tabular-nums; }
 .camp-area.won .camp-n { background: var(--good); color: #fff; }
 .camp-state { flex: none; color: var(--muted); text-align: right; }
+/* motivation */
+.challenge { margin-bottom: 16px; }
+.challenge-bar { width: 88px; flex: none; }
+.records { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px; margin: 0; }
+.records div { display: flex; flex-direction: column; gap: 2px; }
+.records dt { color: var(--muted); font-size: var(--s, 0.8125rem); }
+.records dd { margin: 0; font-size: 1.25rem; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+@media (max-width: 520px) { .challenge-bar { width: 56px; } }
+.ach-top { max-width: 720px; margin-bottom: 16px; }

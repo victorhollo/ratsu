@@ -1,3 +1,4 @@
+import { ChallengeItem } from '../components/Motivation';
 import { AREAS, campaignStore } from '../data/campaign';
 import { STRUCTURES } from '../data/structures';
 import { useEffect, useRef, useState } from 'react';
@@ -165,6 +166,8 @@ export function Practice() {
           {hits.length ? hits.slice(0, 12).map((h) => <HubItem key={h.to + h.title} title={h.title} sub={h.sub} onClick={() => navigate(h.to)} />) : <p className="muted">Ei osumia.</p>}
         </div>
       ) : (
+        <>
+        <ChallengeItem />
         <div className="areas">
           {areas.map((a) => (
             <section key={a.title} className={`area ${a.dark ? 'dark' : ''}`}>
@@ -179,6 +182,7 @@ export function Practice() {
             </section>
           ))}
         </div>
+        </>
       )}
     </div>
   );

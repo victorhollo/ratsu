@@ -22,6 +22,7 @@ import { hangingPieces, parseFen, uciLineToSan } from '../lib/chessutil';
 import { winPct } from '../lib/analysis';
 import { playMoveSound, playSan, useStepSound } from '../lib/sound';
 import { AREAS, areaById, campReturn, markArea, type Area } from '../data/campaign';
+import { recordBotGame, records } from '../lib/motivation';
 
 interface Bot {
   id: string;
@@ -377,6 +378,15 @@ function Game({ initial, eg, review, back, onNew }: { initial: GameState; eg?: E
     logged.current = true;
     logActivity('play', g.startFen === START_FEN ? undefined : 'fen');
     if (g.campaign && won) markArea(g.campaign, (x) => ({ ...x, boss: true }));
+    if (g.drill) {
+      if (drillOk) logActivity('win', 'endgame');
+    } else {
+      const gambitWin = !!g.gambit && gambitById(g.gambit)?.side === g.user;
+      const end = replay(g.startFen, g.moves);
+      const mateMoves = won && end.isCheckmate() && g.startFen === START_FEN ? Math.ceil(g.moves.length / 2) : undefined;
+      if (won) logActivity('win', g.campaign ? 'boss' : gambitWin ? 'gambit' : 'bot');
+      records.set((r) => recordBotGame(r, { won, draw: g.result === '1/2-1/2', elo: g.bot.elo, mateMoves, boss: !!g.campaign, gambit: gambitWin }));
+    }
     if (g.drill && endgameById(g.drill)) {
       const id = g.drill;
       endgameProgress.set((p) => ({ ...p, [id]: { done: !!p[id]?.done || drillOk, tries: (p[id]?.tries ?? 0) + 1, last: drillOk } }));

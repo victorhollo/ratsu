@@ -1,4 +1,11 @@
 import { PageHead } from '../components/ui';
+import { ChallengeItem, RecordsCard } from '../components/Motivation';
+import { AREAS, campaignStore } from '../data/campaign';
+import { STRUCTURES } from '../data/structures';
+import { reviewDays } from '../lib/activity';
+import { bestStreak, records } from '../lib/motivation';
+import { strategyProgress } from '../lib/strategy';
+import { woodpeckerStore } from '../lib/woodpecker';
 import { COURSES } from '../data/openingCourses';
 import { ENDGAMES } from '../data/endgames';
 import { LESSONS } from '../data/tacticLessons';
@@ -37,6 +44,15 @@ export function Achievements() {
   const egDone = ENDGAMES.filter((e) => eg[e.id]?.done).length;
   const lessons = LESSONS.filter((l) => (lp[l.id]?.solved ?? 0) > 0).length;
   const streak = dailyStreak(hist, goal);
+  const rec = records.use();
+  const rDays = reviewDays.use();
+  const camp = campaignStore.use();
+  const bosses = AREAS.filter((a) => camp[a.id]?.boss).length;
+  const wp = woodpeckerStore.use();
+  const wpDone = wp?.cycles.filter((c) => c.end).length ?? 0;
+  const sp = strategyProgress.use();
+  const plans = STRUCTURES.reduce((n, x) => n + x.qs.filter((_, i) => sp[`${x.id}:${i}`]).length, 0);
+  const allPlans = STRUCTURES.reduce((n, x) => n + x.qs.length, 0);
 
   const list: A[] = [
     { title: 'Ensimmäinen arvio', sub: 'Analysoi peli', v: games.length, goal: 1 },
@@ -64,11 +80,27 @@ export function Achievements() {
     { title: 'Keräilijä', sub: 'Tallenna 5 tehtävää', v: favs.length, goal: 5 },
     { title: 'Tapa syntyy', sub: '3 päivän harjoitusputki', v: streak, goal: 3 },
     { title: 'Viikko putkeen', sub: '7 päivän harjoitusputki', v: streak, goal: 7 },
+    { title: 'Kertaaja', sub: '7 päivän kertausputki', v: bestStreak(rDays), goal: 7 },
+    { title: 'Muisti kuin norsu', sub: '30 päivän kertausputki', v: bestStreak(rDays), goal: 30 },
+    { title: 'Voittoputki', sub: 'Voita 5 peliä peräkkäin botteja vastaan', v: rec.winBest, goal: 5 },
+    { title: 'Jättiläisen kaataja', sub: 'Voita 1900-tason botti', v: rec.topBot >= 1900 ? 1 : 0, goal: 1 },
+    { title: 'Pikamatti', sub: 'Matita botti alle 15 siirrossa', v: rec.fastestMate && rec.fastestMate < 15 ? 1 : 0, goal: 1 },
+    { title: 'Gambiitin herra', sub: 'Voita gambiitilla 10 kertaa', v: rec.gambitWins, goal: 10 },
+    { title: 'Lucena muistista', sub: 'Voita Lucenan asema', v: eg.lucena?.done ? 1 : 0, goal: 1 },
+    { title: 'Philidorin muuri', sub: 'Pidä Philidorin tasapeli', v: eg.philidor?.done ? 1 : 0, goal: 1 },
+    { title: 'Ensimmäinen pomo', sub: 'Voita kampanjan pomo', v: bosses, goal: 1 },
+    { title: 'Tie mestariksi', sub: 'Voita kaikki 10 pomoa', v: bosses, goal: AREAS.length },
+    { title: 'Tikka', sub: 'Woodpecker-kierros loppuun', v: wpDone, goal: 1 },
+    { title: 'Strategi', sub: 'Kaikki rakennekysymykset oikein', v: plans, goal: allPlans },
   ];
   const got = list.filter((a) => a.v >= a.goal).length;
   return (
     <div className="page">
       <PageHead title="Saavutukset." grey={`${got}/${list.length} avattu.`} sub="Saavutukset lasketaan siitä, mitä olet jo tehnyt." art="steps" />
+      <div className="ach-top">
+        <ChallengeItem />
+        <RecordsCard />
+      </div>
       <div className="ach-grid">
         {[...list].sort((a, b) => Number(b.v >= b.goal) - Number(a.v >= a.goal)).map((a) => {
           const on = a.v >= a.goal;
