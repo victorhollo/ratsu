@@ -1,3 +1,4 @@
+import { STRUCTURES } from '../data/structures';
 import { useEffect, useRef, useState } from 'react';
 import { Art, HubItem, PageHead, type ArtName } from '../components/ui';
 import { puzzleStats } from '../lib/puzzles';
@@ -132,12 +133,13 @@ export function Practice() {
       items: [
         { title: 'Loppupelit', sub: nextEg ? `Seuraavaksi: ${nextEg.name}` : `Kaikki ${ENDGAMES.length} hallussa`, to: nextEg ? `pelaa?loppupeli=${nextEg.id}` : 'loppupelit' },
         { title: 'Kaikki loppupelit', sub: 'Viisi lukua ja omat voitetut asemasi', to: 'loppupelit' },
+        { title: 'Strategia', sub: 'Sotilasrakenteet, suunnitelmat ja vaihdot', to: 'strategia' },
         { title: 'Analyysilauta', sub: 'Tutki mitä tahansa asemaa moottorilla', to: 'lauta' },
       ],
     },
   ];
 
-  const hits = q.trim() ? search(q, areas.flatMap((a) => a.items)) : null;
+  const hits = q.trim() ? search(q, [...areas.flatMap((a) => a.items), ...STRUCTURES.map((x) => ({ title: x.name, sub: `Sotilasrakenne · ${x.idea}`, to: `strategia/${x.id}` }))]) : null;
 
   return (
     <div className="page home">

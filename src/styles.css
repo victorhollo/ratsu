@@ -1148,8 +1148,8 @@ section > .sec-h { margin-bottom: 16px; }
 /* opening quiz */
 .quiz-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
 .quiz-opts .btn { justify-content: center; text-align: center; white-space: normal; min-height: 48px; }
-.btn.quiz-ok { background: var(--good); color: #fff; }
-.btn.quiz-no { background: var(--bad); color: #fff; }
+.btn.quiz-ok, .btn.quiz-ok:hover:not(:disabled) { background: var(--good); color: #fff; }
+.btn.quiz-no, .btn.quiz-no:hover:not(:disabled) { background: var(--bad); color: #fff; }
 
 /* statistics */
 .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: start; }
@@ -1257,3 +1257,6 @@ kbd { display: inline-block; min-width: 24px; padding: 2px 6px; border-radius: 6
 .area.dark .area-note { color: inherit; opacity: 0.7; }
 @media (min-width: 1100px) { .psearch + .areas { margin-top: 136px; } }
 .wp-row { margin: 10px 0 14px; display: flex; flex-direction: column; gap: 6px; }
+.quiz-opts.three { grid-template-columns: 1fr 1fr 1fr; }
+.plan-opts { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+.plan-opts .btn { justify-content: flex-start; text-align: left; white-space: normal; min-height: 48px; height: auto; padding-top: 10px; padding-bottom: 10px; line-height: 1.35; }
