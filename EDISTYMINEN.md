@@ -14,7 +14,14 @@ Dev-palvelin testeille: `VITE_GOOGLE_CLIENT_ID=test npx vite --port 5199` (sammu
 | 6 Repertuaarin rakentaja + missä poistuit | valmis 2026-12-10 |
 | 7 Teemaluokitukset + laskenta | valmis 2026-12-10 |
 | 8 Ihmismäiset botit + harjoituspeli | valmis 2026-12-11 |
-| 9 Loppupelikurssi + tablebase | seuraavaksi |
+| 9 Loppupelikurssi + tablebase | valmis 2026-12-11 |
+| 10 Vaihe 6: tarkkuus, avainhetket, Harjoittele-ryhmittely, etusivu | seuraavaksi |
+
+## Kierros 9
+- src/data/endgames.ts: 20 asemaa viidessä luvussa (Perusmatit, Sotilasloppupelit, Tornit, Kevyet upseerit, Kuningatar). Asemat tarkistettu Lichessin tablebasesta (paitsi läpimurto, 8 nappulaa).
+- src/lib/tablebase.ts: ≤7 nappulaa → tarkka tulos ("Voitettu: matti N siirrossa") harjoituksen kortissa; jos siirto huonontaa tulosta, "X päästi voiton." Botti pelaa drilleissä tablebasen parhaan siirron. Ilman verkkoa moottori kuten ennen.
+- Loppupelit kertaukseen: voitettu/pidetty asema tulee korttina (`e:<id>`) 3 päivän päähän; kertauksessa "Pelaa loppuun" → harjoitus, paluu kertaukseen.
+- "Muunna voitto": Loppupelit-sivulla omat pelit, joissa olit loppupelissä ≥85 % voitolla mutta et voittanut (max 6).
 
 ## Kierros 8
 - src/lib/humanBot.ts: moottori antaa 6 ehdokasta, botti valitsee Elon mukaan painotetulla arvonnalla (`temperature`), heikot jättävät nappuloita suojatta (`hangChance`, `hangingMoves`), avausvaiheessa suosii avaustietokannan asemia. Matti otetaan aina (≥1000). "Stockfish täysillä" ja loppupelidrillit pelaavat yhä täydellä moottorilla.
