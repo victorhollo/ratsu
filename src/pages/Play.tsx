@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Chess } from 'chess.js';
 import { Board, uciArrow, type BoardMove } from '../components/Board';
+import { ARROW_RGBA } from '../lib/explain';
 import { MoveList } from '../components/MoveList';
 import { Back, Card, Go, HubItem, PageHead } from '../components/ui';
 import { courseById } from '../data/openingCourses';
-import { gambitById, type Gambit } from '../data/gambits';
+import { GAMBITS, gambitById, type Gambit } from '../data/gambits';
 import { gambitBookMove } from '../lib/gambitBook';
 import { ENDGAMES, endgameById, type Endgame } from '../data/endgames';
 import { endgameProgress } from './Endgames';
@@ -13,7 +14,10 @@ import { evalOnce } from '../lib/live';
 import { runAnalysis } from '../lib/jobs';
 import { logActivity } from '../lib/activity';
 import { navigate } from '../lib/router';
-import { createLocalStore } from '../lib/storage';
+import { createLocalStore, loadAllGames, type StoredGame } from '../lib/storage';
+import { buildClone, chooseMove, MULTIPV, searchDepth, type Book, type Style } from '../lib/humanBot';
+import { hangingPieces, parseFen, uciLineToSan } from '../lib/chessutil';
+import { winPct } from '../lib/analysis';
 import { playMoveSound, playSan, useStepSound } from '../lib/sound';
 
 interface Bot {
@@ -23,21 +27,38 @@ interface Bot {
   desc: string;
   depth?: number;
   movetime?: number;
-  options: Record<string, string | number | boolean>;
+  options?: Record<string, string | number | boolean>;
   random?: number; // chance of a random legal move
+  /** plain Stockfish at full strength instead of a human-like pick */
+  engine?: boolean;
+  style?: Style;
+  /** the clone: your openings and your slips */
+  clone?: { book: Book; hang: number };
 }
 
 export const BOTS: Bot[] = [
-  { id: 'untuva', name: 'Untuva', elo: 400, desc: 'Vasta opettelee nappuloiden liikkeitä.', depth: 1, options: { 'Skill Level': 0 }, random: 0.4 },
-  { id: 'nuppu', name: 'Nuppu', elo: 700, desc: 'Tuntee säännöt, jättää usein nappuloita suojatta.', depth: 2, options: { 'Skill Level': 0 }, random: 0.18 },
-  { id: 'harri', name: 'Harri Harrastaja', elo: 1000, desc: 'Kerhoon vasta tullut harrastaja.', depth: 4, options: { 'Skill Level': 3 }, random: 0.05 },
-  { id: 'kerho', name: 'Kerhon Kalle', elo: 1300, desc: 'Vakaa kerhopelaaja.', depth: 6, options: { 'Skill Level': 6 } },
-  { id: 'kokenut', name: 'Kokenut Kaisa', elo: 1600, desc: 'Rankaisee virheistä.', movetime: 600, options: { UCI_LimitStrength: true, UCI_Elo: 1600 } },
-  { id: 'vahva', name: 'Vahva Ville', elo: 1900, desc: 'Turnauspelaaja.', movetime: 700, options: { UCI_LimitStrength: true, UCI_Elo: 1900 } },
-  { id: 'mestari', name: 'Mestari', elo: 2200, desc: 'Kansallinen mestari.', movetime: 800, options: { UCI_LimitStrength: true, UCI_Elo: 2200 } },
-  { id: 'gm', name: 'Suurmestari', elo: 2600, desc: 'Lähes virheetön.', movetime: 1000, options: { UCI_LimitStrength: true, UCI_Elo: 2600 } },
-  { id: 'max', name: 'Stockfish täysillä', elo: 3500, desc: 'Ei armoa.', movetime: 1500, depth: 22, options: {} },
+  { id: 'untuva', name: 'Untuva', elo: 400, desc: 'Vasta opettelee nappuloiden liikkeitä.', random: 0.25 },
+  { id: 'nuppu', name: 'Nuppu', elo: 700, desc: 'Tuntee säännöt, jättää usein nappuloita suojatta.' },
+  { id: 'harri', name: 'Harri Harrastaja', elo: 1000, desc: 'Kerhoon vasta tullut harrastaja.' },
+  { id: 'kerho', name: 'Kerhon Kalle', elo: 1300, desc: 'Vakaa kerhopelaaja.' },
+  { id: 'kokenut', name: 'Kokenut Kaisa', elo: 1600, desc: 'Rankaisee virheistä.' },
+  { id: 'vahva', name: 'Vahva Ville', elo: 1900, desc: 'Turnauspelaaja.' },
+  { id: 'mestari', name: 'Mestari', elo: 2200, desc: 'Kansallinen mestari.' },
+  { id: 'gm', name: 'Suurmestari', elo: 2600, desc: 'Lähes virheetön.' },
+  { id: 'max', name: 'Stockfish täysillä', elo: 3500, desc: 'Ei armoa.', engine: true, movetime: 1500, depth: 22 },
 ];
+
+export const PERSONAS: Bot[] = [
+  { id: 'gabriel', name: 'Gambiitti-Gabriel', elo: 1200, style: 'gambit', desc: 'Uhraa sotilaan heti avauksessa.' },
+  { id: 'muuri', name: 'Muuri', elo: 1400, style: 'wall', desc: 'Linnoittautuu ja vaihtaa nappuloita.' },
+  { id: 'hyokkaaja', name: 'Hyökkääjä', elo: 1500, style: 'attack', desc: 'Käy kuninkaasi kimppuun, uhraa tarvittaessa.' },
+  { id: 'ammattilainen', name: 'Loppupeliammattilainen', elo: 1700, style: 'endgame', desc: 'Vaihtaa kaiken pois ja voittaa loppupelin.' },
+];
+
+const CLOCKS = { off: 'Ei kelloa', '3+2': '3+2', '10+0': '10+0', '15+10': '15+10' } as const;
+type ClockId = keyof typeof CLOCKS;
+/** Practice help, read live during the game. */
+const practice = createLocalStore('ratsu.practice', { warn: false, threat: false, clock: 'off' as ClockId });
 
 const playPrefs = createLocalStore('ratsu.play', { bot: 'kerho', color: 'w' as 'w' | 'b' | 'r' });
 
@@ -52,6 +73,10 @@ interface GameState {
   drill?: string;
   /** gambit sparring: the bot answers from the gambit's lines */
   gambit?: string;
+  /** the gambit Gambiitti-Gabriel chose for this game */
+  botGambit?: string;
+  /** time left (ms) and increment */
+  clock?: { w: number; b: number; inc: number };
 }
 
 /** The game in progress: leaving the page or closing the app must not lose it. */
@@ -61,7 +86,7 @@ const savedGame = createLocalStore<GameState | null>('ratsu.game', null);
 const blindPref = createLocalStore('ratsu.blind', false);
 const savedDrill = createLocalStore<GameState | null>('ratsu.drill', null);
 
-const DRILL_BOT: Bot = { id: 'loppupeli', name: 'Stockfish', elo: 3500, desc: '', movetime: 700, depth: 30, options: {} };
+const DRILL_BOT: Bot = { id: 'loppupeli', name: 'Stockfish', elo: 3500, desc: '', movetime: 700, depth: 30, engine: true };
 const drillStart = (e: Endgame): GameState => ({ startFen: e.fen, moves: [], user: e.side, bot: DRILL_BOT, drill: e.id });
 
 const normal = (fen: string) => {
@@ -123,13 +148,36 @@ function Setup({
   onStart: (g: GameState) => void;
 }) {
   const [gSide, setGSide] = useState<'w' | 'b'>(gambit?.side ?? 'w');
+  const help = practice.use();
+  const [games, setGames] = useState<StoredGame[] | null>(null);
+  useEffect(() => {
+    loadAllGames(60).then(setGames);
+  }, []);
+  const cloneOk = !!games && games.filter((x) => x.summary.userColor).length >= 3;
+  const cloneElo = useMemo(() => (games ? buildClone(games, 'w')?.elo : undefined), [games]);
   const start = () => {
-    const bot = BOTS.find((b) => b.id === prefs.bot) ?? BOTS[3];
-    if (gambit) return onStart({ startFen: START_FEN, moves: [], user: gSide, bot, gambit: gambit.id });
+    const user = gambit ? gSide : side ?? (prefs.color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : prefs.color);
+    const botSide = user === 'w' ? 'b' : 'w';
+    let bot = [...BOTS, ...PERSONAS].find((b) => b.id === prefs.bot) ?? BOTS[3];
+    if (prefs.bot === 'klooni' && games) {
+      const c = buildClone(games, botSide);
+      if (c) bot = { id: 'klooni', name: 'Klooni', elo: c.elo, desc: '', clone: { book: c.book, hang: c.hang } };
+    }
+    const t = help.clock !== 'off' ? help.clock.split('+').map(Number) : null;
+    const clock = t && !gambit ? { w: t[0] * 60000, b: t[0] * 60000, inc: t[1] * 1000 } : undefined;
+    if (gambit) return onStart({ startFen: START_FEN, moves: [], user, bot, gambit: gambit.id });
     const startFen = (fen && normal(fen)) || START_FEN;
-    const user = side ?? (prefs.color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : prefs.color);
-    onStart({ startFen, moves: [], user, bot });
+    // Gabriel picks one of his gambits for the colour he has
+    const own = GAMBITS.filter((x) => x.side === botSide);
+    const botGambit = bot.style === 'gambit' && startFen === START_FEN ? own[Math.floor(Math.random() * own.length)]?.id : undefined;
+    onStart({ startFen, moves: [], user, bot, botGambit, clock });
   };
+  const botBtn = (b: Bot, disabled = false) => (
+    <button key={b.id} disabled={disabled} className={`bot ${prefs.bot === b.id ? 'on' : ''}`} onClick={() => playPrefs.set((p) => ({ ...p, bot: b.id }))}>
+      <strong>{b.name}</strong>
+      <span className="muted small">{b.elo ? `~${b.elo} · ` : ''}{b.desc}</span>
+    </button>
+  );
   return (
     <div className="page">
       {back}
@@ -148,13 +196,15 @@ function Setup({
         />
       )}
       <Card title="Valitse vastustaja">
+        <div className="bot-list">{BOTS.map((b) => botBtn(b))}</div>
+      </Card>
+      <Card title="Pelityylit">
         <div className="bot-list">
-          {BOTS.map((b) => (
-            <button key={b.id} className={`bot ${prefs.bot === b.id ? 'on' : ''}`} onClick={() => playPrefs.set((p) => ({ ...p, bot: b.id }))}>
-              <strong>{b.name}</strong>
-              <span className="muted small">~{b.elo} · {b.desc}</span>
-            </button>
-          ))}
+          {PERSONAS.map((b) => botBtn(b))}
+          {botBtn(
+            { id: 'klooni', name: 'Klooni', elo: cloneOk ? cloneElo ?? 0 : 0, desc: !games ? 'Ladataan pelejäsi…' : cloneOk ? 'Pelaa sinun avauksiasi ja tekee sinun virheitäsi.' : 'Tarvitsee 3 analysoitua omaa peliä.' },
+            !cloneOk,
+          )}
         </div>
       </Card>
       {gambit && (
@@ -183,6 +233,25 @@ function Setup({
           ))}
         </div>
       </Card>}
+      <Card title="Harjoitusapu">
+        <label className="check-row">
+          <input type="checkbox" checked={help.warn} onChange={(e) => practice.set((p) => ({ ...p, warn: e.target.checked }))} />
+          Varoita ennen virhettä
+        </label>
+        <label className="check-row">
+          <input type="checkbox" checked={help.threat} onChange={(e) => practice.set((p) => ({ ...p, threat: e.target.checked }))} />
+          Näytä vastustajan uhka
+        </label>
+        {!gambit && (
+          <div className="seg" style={{ marginTop: 14 }}>
+            {(Object.keys(CLOCKS) as ClockId[]).map((c) => (
+              <button key={c} className={help.clock === c ? 'on' : ''} onClick={() => practice.set((p) => ({ ...p, clock: c }))}>
+                {CLOCKS[c]}
+              </button>
+            ))}
+          </div>
+        )}
+      </Card>
       <Go onClick={start}>Aloita peli</Go>
     </div>
   );
@@ -206,12 +275,41 @@ function replay(startFen: string, moves: BoardMove[]): Chess {
   return c;
 }
 
+const PIECE_FI: Record<string, string> = { n: 'ratsun', b: 'lähetin', r: 'tornin', q: 'kuningattaren' };
+const VAL: Record<string, number> = { n: 3, b: 3, r: 5, q: 9 };
+
+/** Before a move is played: does it throw away 20+ win % points, and why. */
+async function blunderWarning(fen: string, m: BoardMove, me: 'w' | 'b'): Promise<{ text: string; reply?: string } | null> {
+  const before = await evalOnce(fen, 12);
+  if (!before) return null;
+  const after = await evalOnce(m.fenAfter, 12);
+  if (!after) return null;
+  const drop = winPct(before.lines[0].score, me) - winPct(after.lines[0].score, me);
+  if (drop < 20) return null;
+  const sc = after.lines[0].score;
+  const hang = hangingPieces(parseFen(m.fenAfter), me)
+    .filter((h) => VAL[h.p.type])
+    .sort((a, b) => VAL[b.p.type] - VAL[a.p.type]);
+  const text =
+    sc.mate !== undefined && sc.mate > 0 !== (me === 'w') ? 'Tämä sallii matin.' : hang.length ? `Tämä jättää ${PIECE_FI[hang[0].p.type]} suojatta.` : 'Tämä siirto menettää etua.';
+  return { text, reply: after.bestmove ?? undefined };
+}
+
+const fmtClock = (ms: number) => {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
+
 function Game({ initial, back, onNew }: { initial: GameState; back?: ReactNode; onNew: () => void }) {
   const [g, setG] = useState(initial);
   const [view, setView] = useState<number | null>(null); // browsing history
   const nMoves = g.moves.length;
   const selectView = useCallback((k: number) => setView(k === nMoves ? null : k), [nMoves]);
-  const [hintFor, setHint] = useState<{ fen: string; uci: string } | null>(null);
+  const [hintFor, setHint] = useState<{ fen: string; uci: string; full: boolean } | null>(null);
+  const help = practice.use();
+  const [warn, setWarn] = useState<{ m: BoardMove; text: string; reply?: string } | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [threat, setThreat] = useState<{ fen: string; uci: string; san: string } | null>(null);
   const [thinking, setThinking] = useState(false);
   const engine = useRef<Engine | null>(null);
   const gen = useRef(0);
@@ -245,8 +343,35 @@ function Game({ initial, back, onNew }: { initial: GameState; back?: ReactNode; 
 
   const chess = useMemo(() => replay(g.startFen, g.moves), [g]);
   const fen = chess.fen();
-  const hint = hintFor?.fen === fen ? hintFor.uci : null;
+  const hint = hintFor?.fen === fen ? hintFor : null;
+  const fenRef = useRef(fen);
+  fenRef.current = fen;
   const turn = chess.turn();
+
+  // clock: time runs for the side to move; leaving the page pauses it
+  const turnStart = useRef(performance.now());
+  useEffect(() => {
+    turnStart.current = performance.now();
+  }, [fen]);
+  const [, setNow] = useState(0);
+  const tick = (x: GameState, mover: 'w' | 'b'): GameState =>
+    // the first move is free, as on the big sites
+    x.clock && x.moves.length ? { ...x, clock: { ...x.clock, [mover]: x.clock[mover] - (performance.now() - turnStart.current) + x.clock.inc } } : x;
+  const leftOf = (c: 'w' | 'b') => (!g.clock ? 0 : g.clock[c] - (c === turn && !g.over && g.moves.length ? performance.now() - turnStart.current : 0));
+  useEffect(() => {
+    if (!g.clock || g.over || !g.moves.length) return;
+    const id = setInterval(() => {
+      setNow(performance.now());
+      if (leftOf(turn) <= 0) {
+        gen.current++;
+        engine.current?.stop();
+        setThinking(false);
+        playMoveSound('end');
+        setG((x) => ({ ...x, clock: x.clock && { ...x.clock, [turn]: 0 }, over: turn === x.user ? 'Aikasi loppui.' : 'Botin aika loppui.', result: turn === 'w' ? '0-1' : '1-0' }));
+      }
+    }, 250);
+    return () => clearInterval(id);
+  }); // eslint-disable-line react-hooks/exhaustive-deps
 
   // bot move
   useEffect(() => {
@@ -259,7 +384,8 @@ function Game({ initial, back, onNew }: { initial: GameState; back?: ReactNode; 
     const played = g.moves;
     (async () => {
       let uci: string | null = null;
-      const book = g.gambit ? gambitBookMove(g.gambit, played.map((m) => m.san)) : null;
+      const gb = g.gambit ?? g.botGambit;
+      const book = gb ? gambitBookMove(gb, played.map((m) => m.san)) : null;
       const bm0 = book ? legal.find((m) => m.san === book) : undefined;
       if (bm0) {
         uci = bm0.from + bm0.to + (bm0.promotion ?? '');
@@ -270,12 +396,20 @@ function Game({ initial, back, onNew }: { initial: GameState; back?: ReactNode; 
         await new Promise((r) => setTimeout(r, 500));
       } else {
         const t0 = performance.now();
-        const r = await engine.current!.analyze(fen, { depth: bot.depth, movetime: bot.movetime, multipv: 1, options: bot.options }).catch(() => null);
+        // old saved games may still carry a strength-limited engine bot: they play the human way too
+        const full = bot.engine || bot.id === 'max' || bot.id === 'loppupeli';
+        const r = await engine
+          .current!.analyze(fen, full ? { depth: bot.depth, movetime: bot.movetime, multipv: 1 } : { depth: searchDepth(bot.elo), multipv: MULTIPV })
+          .catch(() => null);
         const any = legal[Math.floor(Math.random() * legal.length)];
+        const pick = r && !full ? chooseMove(fen, r.lines, { elo: bot.elo, style: bot.style, hang: bot.clone?.hang, book: bot.clone?.book }, played.length) : null;
         // the engine is gone (crashed twice): any legal move keeps the game alive
-        uci = r ? r.bestmove : any.from + any.to + (any.promotion ?? '');
+        uci = pick ?? (r ? r.bestmove : any.from + any.to + (any.promotion ?? ''));
+        // people take a moment; less when the clock is short
+        const left = g.clock ? g.clock[turn] : Infinity;
+        const want = full ? 400 : (500 + Math.random() * 1000) * Math.min(1, left / 120000);
         const spent = performance.now() - t0;
-        if (spent < 400) await new Promise((res) => setTimeout(res, 400 - spent));
+        if (spent < want) await new Promise((res) => setTimeout(res, want - spent));
       }
       if (my !== gen.current || !uci) return;
       const c = replay(startFen, played);
@@ -284,21 +418,34 @@ function Game({ initial, back, onNew }: { initial: GameState; back?: ReactNode; 
       const bm: BoardMove = { from: m.from, to: m.to, promotion: m.promotion, san: m.san, uci, fenAfter: c.fen() };
       const end = gameOver(c);
       if (end && !c.isCheckmate()) playMoveSound('end');
-      setG((x) => ({ ...x, moves: [...x.moves, bm], ...(end ?? {}) }));
+      setG((x) => ({ ...tick(x, turn), moves: [...x.moves, bm], ...(end ?? {}) }));
       setThinking(false);
     })();
   }, [fen, g.over, g.user, g.bot, g.gambit, turn, chess]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const onMove = (m: BoardMove) => {
-    setHint(null);
-    setView(null);
+  const commit = (m: BoardMove) => {
+    setWarn(null);
     const moves = [...g.moves, m];
     const end = gameOver(replay(g.startFen, moves));
     if (end && !m.san.endsWith('#')) playMoveSound('end');
-    setG({ ...g, moves, ...(end ?? {}) });
+    setG((x) => ({ ...tick(x, x.user), moves, ...(end ?? {}) }));
+  };
+
+  const onMove = async (m: BoardMove) => {
+    setHint(null);
+    setView(null);
+    if (!help.warn || drill || m.san.endsWith('#')) return commit(m);
+    const at = fen;
+    setChecking(true);
+    const w = await blunderWarning(at, m, g.user);
+    setChecking(false);
+    if (at !== fenRef.current) return;
+    if (w) setWarn({ m, ...w });
+    else commit(m);
   };
 
   const undo = () => {
+    setWarn(null);
     gen.current++;
     engine.current?.stop();
     setThinking(false);
@@ -317,6 +464,7 @@ function Game({ initial, back, onNew }: { initial: GameState; back?: ReactNode; 
   };
 
   const retry = () => {
+    setWarn(null);
     gen.current++;
     engine.current?.stop();
     setThinking(false);
@@ -327,11 +475,46 @@ function Game({ initial, back, onNew }: { initial: GameState; back?: ReactNode; 
   };
   const nextDrill = drill && ENDGAMES[ENDGAMES.indexOf(drill) + 1];
 
+  // first press shows the piece to move, the second the whole move
   const getHint = async () => {
+    if (hint) return setHint({ ...hint, full: true });
     const at = fen;
     const r = await evalOnce(at, 16);
-    if (r?.bestmove) setHint({ fen: at, uci: r.bestmove });
+    if (r?.bestmove) setHint({ fen: at, uci: r.bestmove, full: false });
   };
+
+  // threat: what the opponent would play if it were their move again
+  const userTurn = !g.over && turn === g.user && !chess.inCheck();
+  useEffect(() => {
+    if (!help.threat || !userTurn || drill) return;
+    let live = true;
+    (async () => {
+      const parts = fen.split(' ');
+      parts[1] = parts[1] === 'w' ? 'b' : 'w';
+      parts[3] = '-';
+      const nullFen = parts.join(' ');
+      try {
+        new Chess(nullFen);
+      } catch {
+        return;
+      }
+      const now = await evalOnce(fen, 10);
+      if (!live || !now) return;
+      const pass = await evalOnce(nullFen, 10);
+      if (!live || !pass?.bestmove) return;
+      const opp = g.user === 'w' ? 'b' : 'w';
+      const gain = winPct(pass.lines[0].score, opp) - (100 - winPct(now.lines[0].score, g.user));
+      if (gain < 12) return;
+      const c = new Chess(nullFen);
+      const u = pass.bestmove;
+      const mv = c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || undefined });
+      setThreat({ fen, uci: u, san: mv.san });
+    })();
+    return () => {
+      live = false;
+    };
+  }, [fen, help.threat, userTurn]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shownThreat = help.threat && threat?.fen === fen ? threat : null;
 
   const resign = () => {
     if (!confirm('Luovutetaanko peli?')) return;
@@ -383,19 +566,22 @@ function Game({ initial, back, onNew }: { initial: GameState; back?: ReactNode; 
           <span className={`pdot ${g.user === 'w' ? 'b' : 'w'}`} />
           <strong>{g.bot.name}</strong> <span className="muted">(~{g.bot.elo})</span>
           {thinking && <span className="muted small"> miettii…</span>}
+          {g.clock && <span className={`pclock ${turn !== g.user && !g.over ? 'on' : ''}`}>{fmtClock(leftOf(g.user === 'w' ? 'b' : 'w'))}</span>}
         </div>
         <Board
           fen={shownFen}
           orientation={g.user === 'w' ? 'white' : 'black'}
-          interactive={canMove ? g.user : false}
+          interactive={canMove && !checking && !warn ? g.user : false}
           onMove={onMove}
           lastMove={last ? [last.from, last.to] : null}
-          arrows={hint && view === null ? uciArrow(hint, 'rgba(233, 80, 31, 0.85)') : []}
+          arrows={view !== null ? [] : warn ? [...uciArrow(warn.m.uci, ARROW_RGBA.blue), ...(warn.reply ? uciArrow(warn.reply, ARROW_RGBA.red) : [])] : [...(hint?.full ? uciArrow(hint.uci, 'rgba(233, 80, 31, 0.85)') : []), ...(shownThreat && !hint ? uciArrow(shownThreat.uci, ARROW_RGBA.red) : [])]}
+          highlights={hint && !hint.full && view === null ? { [hint.uci.slice(0, 2)]: { background: 'rgba(233, 80, 31, 0.45)' } } : undefined}
           blind={blind && !g.over}
         />
         <div className="pstrip">
           <span className={`pdot ${g.user}`} />
           <strong>Sinä</strong>
+          {g.clock && <span className={`pclock ${turn === g.user && !g.over ? 'on' : ''}`}>{fmtClock(leftOf(g.user))}</span>}
         </div>
       </div>
       <div className="side-col">
@@ -410,7 +596,17 @@ function Game({ initial, back, onNew }: { initial: GameState; back?: ReactNode; 
             )}
           </Card>
         )}
-        <Card title={g.over ? g.over : thinking ? 'Botti miettii…' : turn === g.user ? 'Sinun vuorosi' : ''}>
+        {warn && (
+          <Card title="Oletko varma?">
+            <p className="small">{warn.text}{warn.reply && ` Vastustaja vastaa ${uciLineToSan(warn.m.fenAfter, [warn.reply])[0]}.`}</p>
+            <div className="row wrap">
+              <button className="btn primary" onClick={() => setWarn(null)}>Valitse toinen</button>
+              <button className="btn" onClick={() => commit(warn.m)}>Pelaa silti</button>
+            </div>
+          </Card>
+        )}
+        <Card title={g.over ? g.over : thinking ? 'Botti miettii…' : checking ? 'Tarkistan siirron…' : turn === g.user ? 'Sinun vuorosi' : ''}>
+          {shownThreat && !g.over && !warn && <p className="small">Uhka: {shownThreat.san}</p>}
           {g.over ? (
             <div className="row wrap">
               <button className={`btn ${drill ? '' : 'primary'}`} onClick={analyze}>Analysoi peli</button>
@@ -418,7 +614,7 @@ function Game({ initial, back, onNew }: { initial: GameState; back?: ReactNode; 
             </div>
           ) : (
             <div className="row wrap">
-              <button className="btn" onClick={getHint} disabled={!canMove}>Vihje</button>
+              <button className="btn" onClick={getHint} disabled={!canMove || !!warn}>{hint && !hint.full ? 'Näytä siirto' : 'Vihje'}</button>
               <button className="btn" onClick={undo} disabled={g.moves.length === 0}>Peru siirto</button>
               <button className="btn ghost" onClick={resign}>Luovuta</button>
               {drill ? <button className="btn ghost" onClick={retry} disabled={!g.moves.length}>Alusta</button> : <button className="btn ghost" onClick={onNew}>Uusi peli</button>}
