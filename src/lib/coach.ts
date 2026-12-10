@@ -2,8 +2,8 @@
 import { winPct, type Cls, type GameAnalysis, type Phase } from './analysis';
 import { gameMove, type Explained } from './explain';
 import type { Color } from './chessutil';
-import { logActivity } from './activity';
-import { n1, createLocalStore, type StoredGame } from './storage';
+import { buildQueue, migrateDrills } from './srs';
+import { n1, type StoredGame } from './storage';
 
 export interface Weakness {
   key: string;
@@ -286,21 +286,6 @@ export interface MistakeDrill {
   date?: string;
 }
 
-export const drillProgress = createLocalStore<Record<string, { box: number; due: number; seen: number }>>(
-  'ratsu.drills', {},
-);
-
-const BOX_DAYS = [0, 1, 3, 7, 16, 35];
-
-export function gradeDrill(key: string, ok: boolean) {
-  drillProgress.set((d) => {
-    const cur = d[key] ?? { box: 0, due: 0, seen: 0 };
-    const box = ok ? Math.min(cur.box + 1, BOX_DAYS.length - 1) : 0;
-    return { ...d, [key]: { box, due: Date.now() + BOX_DAYS[box] * 86400000, seen: cur.seen + 1 } };
-  });
-  logActivity('drill', key);
-}
-
 export function mistakeDrills(games: StoredGame[]): MistakeDrill[] {
   const out: MistakeDrill[] = [];
   for (const g of games) {
@@ -333,8 +318,9 @@ export function mistakeDrills(games: StoredGame[]): MistakeDrill[] {
   return out;
 }
 
+/** Mistakes in today's review queue (already seen and due, or new). */
 export function dueDrills(all: MistakeDrill[]): MistakeDrill[] {
-  const prog = drillProgress.get();
-  const now = Date.now();
-  return all.filter((d) => (prog[d.key]?.due ?? 0) <= now);
+  migrateDrills();
+  const q = new Set(buildQueue({ mistakes: all.map((d) => 'm:' + d.key), valid: () => false }));
+  return all.filter((d) => q.has('m:' + d.key));
 }

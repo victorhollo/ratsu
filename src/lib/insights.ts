@@ -184,7 +184,7 @@ export function trainingFor(k: MetricKey): { label: string; route: string } {
   switch (k) {
     case 'blunders':
     case 'mistakes':
-      return { label: 'Opi virheistäsi', route: 'valmentaja/virheet' };
+      return { label: 'Opi virheistäsi', route: 'kertaus' };
     case 'opening':
       return { label: 'Avauskurssit', route: 'avaukset' };
     default:

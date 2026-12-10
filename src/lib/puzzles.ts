@@ -1,4 +1,5 @@
 import { createLocalStore } from './storage';
+import { DAY, addCard } from './srs';
 
 export interface Puzzle {
   id: string;
@@ -131,6 +132,8 @@ export function recordResult(p: Puzzle, ok: boolean) {
       recent: [{ id: p.id, ok, r: rating, ts: Date.now(), themes: p.themes }, ...s.recent].slice(0, 300),
     };
   });
+  // a missed puzzle comes back tomorrow in the review queue
+  if (!ok) addCard('p:' + p.id, Date.now() + DAY);
 }
 
 /** Picks a puzzle near `rating`, optionally of a given theme, avoiding recently seen ones. */

@@ -79,7 +79,7 @@ const moveNo = (ply: number, color: 'w' | 'b') => `${Math.ceil(ply / 2)}${color 
 const accCls = (acc: number): Cls =>
   acc >= 90 ? 'best' : acc >= 80 ? 'excellent' : acc >= 65 ? 'good' : acc >= 50 ? 'inaccuracy' : acc >= 35 ? 'mistake' : 'blunder';
 
-export function Review({ id, startPly, drill }: { id: string; startPly?: number; drill?: boolean }) {
+export function Review({ id, startPly, back }: { id: string; startPly?: number; back?: string }) {
   const [g, setG] = useState<StoredGame | null | undefined>(undefined);
   useEffect(() => {
     setG(undefined);
@@ -96,10 +96,10 @@ export function Review({ id, startPly, drill }: { id: string; startPly?: number;
         <button className="btn" onClick={() => navigate('analyysi')}>Takaisin</button>
       </Card>
     );
-  return <ReviewView key={id} g={g} startPly={startPly} drill={drill} />;
+  return <ReviewView key={id} g={g} startPly={startPly} back={back} />;
 }
 
-function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; drill?: boolean }) {
+function ReviewView({ g, startPly, back }: { g: StoredGame; startPly?: number; back?: string }) {
   const a: GameAnalysis = g.analysis;
   const me = g.summary.userColor;
   const n = a.plies.length;
@@ -364,7 +364,7 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
   const player = (c: 'w' | 'b') => (
     <div className="pstrip">
       {c === top && (
-        <a className="strip-back" href={drill ? '#/valmentaja/virheet' : '#/analyysi'} aria-label={drill ? 'Takaisin harjoitukseen' : 'Takaisin peleihin'}>
+        <a className="strip-back" href={back ? '#/' + back : '#/analyysi'} aria-label={back ? 'Takaisin kertaukseen' : 'Takaisin peleihin'}>
           <Icon name="back" />
         </a>
       )}
@@ -407,9 +407,9 @@ function ReviewView({ g, startPly, drill }: { g: StoredGame; startPly?: number; 
   );
 
   return (
-    <div className={`analysis-layout still tall ${drill ? 'has-back' : ''} ${tab !== 'summary' ? 'pinned' : ''}`}>
+    <div className={`analysis-layout still tall ${back ? 'has-back' : ''} ${tab !== 'summary' ? 'pinned' : ''}`}>
       <div className="board-col" onWheel={onWheel}>
-        {drill && <Back to="valmentaja/virheet">Takaisin harjoitukseen</Back>}
+        {back && <Back to={back}>Takaisin kertaukseen</Back>}
         <div className="pin">
         {player(top)}
         <div className="board-row">
@@ -618,6 +618,7 @@ const Summary = memo(function Summary({
     await shareOrDownload(new File([blob], `ratsu-${base}.png`, { type: 'image/png' }), 'Pelin arvio');
   };
   const cid = a.opening ? courseForOpening(a.opening.name) : undefined;
+  const cards = me ? a.plies.filter((x) => x.color === me && x.bestUci && (x.cls === 'mistake' || x.cls === 'blunder' || x.cls === 'miss')).length : 0;
   const moments = a.plies.filter((x) => KEY.has(x.cls) && (!me || x.color === me || x.cls === 'blunder' || x.cls === 'brilliant')).slice(0, 10);
   const side = (c: 'w' | 'b') => (
     <div className="sum-player">
@@ -679,6 +680,13 @@ const Summary = memo(function Summary({
           </div>
         )}
       </Card>
+
+      {cards > 0 && (
+        <div className="new-games">
+          <span>+{cards} {cards === 1 ? 'kortti' : 'korttia'} kertaukseen</span>
+          <button className="btn small" onClick={() => navigate('kertaus')}>Kertaa nyt</button>
+        </div>
+      )}
 
       {moments.length > 0 && (
         <Card title="Avainhetket">

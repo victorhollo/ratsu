@@ -2,6 +2,8 @@ import { Art, HubItem, PageHead } from '../components/ui';
 import { puzzleStats } from '../lib/puzzles';
 import { navigate } from '../lib/router';
 import { useProfile } from '../lib/useProfile';
+import { useReviewQueue } from '../lib/review';
+import { minutesFor } from '../lib/srs';
 import { goalStore } from '../lib/goal';
 import { ENDGAMES } from '../data/endgames';
 import { endgameProgress } from './Endgames';
@@ -14,6 +16,7 @@ import { quizBest } from './Quiz';
 export function Practice() {
   const stats = puzzleStats.use();
   const data = useProfile();
+  const queue = useReviewQueue(data);
   const goal = goalStore.use();
   const eg = endgameProgress.use();
   const done = ENDGAMES.filter((e) => eg[e.id]?.done).length;
@@ -37,9 +40,9 @@ export function Practice() {
               onClick={() => navigate('valmentaja/tavoite')}
             />
             <HubItem
-              title="Opi virheistäsi"
-              sub={data?.due.length ? `${data.due.length} kertausta odottaa` : 'Kertaa omien peliesi virheet'}
-              onClick={() => navigate('valmentaja/virheet')}
+              title="Kertaus"
+              sub={queue?.length ? `${queue.length} korttia · n. ${minutesFor(queue)} min` : 'Omat virheet, avausrivit ja tehtävät'}
+              onClick={() => navigate('kertaus')}
             />
           </div>
         </section>

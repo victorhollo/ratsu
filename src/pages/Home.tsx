@@ -5,6 +5,8 @@ import { dailyPuzzle, loadPuzzles, puzzleStats, todayKey, type Puzzle } from '..
 import { navigate } from '../lib/router';
 import { useGameIndex, useSettings } from '../lib/storage';
 import { useProfile } from '../lib/useProfile';
+import { useReviewQueue } from '../lib/review';
+import { minutesFor } from '../lib/srs';
 import { useDaily, useSkills } from '../lib/useDaily';
 import { useNewGames } from '../lib/newGames';
 import { runBatch, useBatch } from '../lib/jobs';
@@ -28,6 +30,7 @@ function useHome() {
   const stats = puzzleStats.use();
   const skills = useSkills(data);
   const d = useDaily(data, skills);
+  const queue = useReviewQueue(data);
   const [daily, setDaily] = useState<Puzzle | null>(null);
   useEffect(() => {
     loadPuzzles().then((l) => setDaily(dailyPuzzle(l)));
@@ -59,8 +62,8 @@ function useHome() {
       { label: 'Pelejä viikossa', value: games.filter((x) => x.analyzedAt >= Date.now() - 7 * 864e5).length, unit: `/${WEEK_GOAL}` },
     ],
     links: [
+      { art: 'fall', title: queue?.length ? 'Kertaa nyt' : 'Kertaus', sub: queue ? (queue.length ? `${queue.length} korttia · n. ${minutesFor(queue)} min` : 'Ei kerrattavaa') : 'Ladataan…', to: 'kertaus' },
       { art: 'king', title: 'Päivän tehtävä', sub: stats.dailyDone === todayKey() ? 'Ratkaistu tänään' : daily ? `Vaikeus noin ${daily.rating}` : 'Ladataan…', to: 'taktiikka/paiva' },
-      { art: 'fall', title: 'Opi virheistäsi', sub: data ? (data.due.length ? `${data.due.length} kertausta` : 'Ei kerrattavaa') : 'Ladataan…', to: 'valmentaja/virheet' },
       { art: 'queen', title: 'Analysoi peli', sub: 'Chess.com, Lichess, PGN', to: 'analyysi' },
       { art: 'pawn', title: 'Tehtäväryntäys', sub: stats.rushBest ? `Ennätys ${stats.rushBest}` : '5 min, 3 virhettä', to: 'taktiikka/rush' },
       { art: 'play', title: 'Pelaa konetta', sub: 'Tasot 400–3500', to: 'pelaa' },

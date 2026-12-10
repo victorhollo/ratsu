@@ -25,6 +25,7 @@ import { Stats } from './pages/Stats';
 import { Tree } from './pages/Tree';
 import { Achievements } from './pages/Achievements';
 import { PrintSheet } from './pages/PrintSheet';
+import { Kertaus } from './pages/Kertaus';
 
 const NAV: { to: string; label: string; match: string[]; subs?: { to: string; label: string; match: string }[] }[] = [
   { to: '', label: 'Tänään', match: [''] },
@@ -38,7 +39,7 @@ const NAV: { to: string; label: string; match: string[]; subs?: { to: string; la
     ],
   },
   {
-    to: 'harjoittele', label: 'Harjoittele', match: ['harjoittele', 'avaukset', 'taktiikka', 'valmentaja', 'pelaa', 'loppupelit', 'koordinaatit', 'nakokyky', 'arvaa', 'avausvisa', 'saavutukset', 'tehtavaarkki'],
+    to: 'harjoittele', label: 'Harjoittele', match: ['harjoittele', 'kertaus', 'avaukset', 'taktiikka', 'valmentaja', 'pelaa', 'loppupelit', 'koordinaatit', 'nakokyky', 'arvaa', 'avausvisa', 'saavutukset', 'tehtavaarkki'],
     subs: [
       { to: 'valmentaja', label: 'Valmentaja', match: 'valmentaja' },
       { to: 'taktiikka', label: 'Taktiikka', match: 'taktiikka' },
@@ -61,7 +62,7 @@ export function App() {
       page = <Analyze />;
       break;
     case 'peli':
-      page = p1 ? <Review key={p1} id={p1} startPly={Number(query.get('siirto')) || undefined} drill={query.get('paluu') === 'virheet'} /> : <Analyze />;
+      page = p1 ? <Review key={p1} id={p1} startPly={Number(query.get('siirto')) || undefined} back={query.get('paluu') === 'kertaus' || query.get('paluu') === 'virheet' ? 'kertaus' : undefined} /> : <Analyze />;
       break;
     case 'lauta':
       page = <FreeBoard key={query.get('fen') ?? ''} initialFen={query.get('fen') ?? undefined} />;
@@ -107,6 +108,9 @@ export function App() {
       break;
     case 'tehtavaarkki':
       page = <PrintSheet />;
+      break;
+    case 'kertaus':
+      page = <Kertaus />;
       break;
     case 'harjoittele':
       page = <Practice />;

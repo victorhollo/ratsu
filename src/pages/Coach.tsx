@@ -1,23 +1,19 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ARROW_RGBA, explainText } from '../lib/explain';
-import { Chess } from 'chess.js';
-import { Board, uciArrow, type BoardMove } from '../components/Board';
+import { useState } from 'react';
 import { CoachChat } from '../components/CoachChat';
-import { Back, Card, ClsIcon, Go, HubItem, PageHead, Spinner } from '../components/ui';
-import { PHASE_FI, winPct, type Phase } from '../lib/analysis';
+import { Card, ClsIcon, HubItem, PageHead, Spinner } from '../components/ui';
+import { PHASE_FI, type Phase } from '../lib/analysis';
 import { profileContext } from '../lib/ai';
-import { courseForOpening, gradeDrill, type MistakeDrill, type PlanItem, type Profile } from '../lib/coach';
-import { evalOnce } from '../lib/live';
+import { courseForOpening, type PlanItem, type Profile } from '../lib/coach';
 import { fetchChessCom, fetchLichess } from '../lib/import';
 import { cancelBatch, runBatch, useBatch, useJob } from '../lib/jobs';
 import { navigate } from '../lib/router';
-import { n1, gameId, shortDate, useGameIndex, useSettings } from '../lib/storage';
+import { n1, gameId, useGameIndex, useSettings } from '../lib/storage';
 import { useProfile, type ProfileData } from '../lib/useProfile';
 import { useSkills } from '../lib/useDaily';
 import { DailyPlan } from '../components/DailyPlan';
 import { SkillCard } from '../components/SkillCard';
 import { puzzleStats } from '../lib/puzzles';
-import { playMoveSound } from '../lib/sound';
+import { Kertaus } from './Kertaus';
 import { Progress } from '../components/ui';
 import { GoalCoach } from './Goal';
 
@@ -26,7 +22,7 @@ export function runPlan(a: PlanItem['action']) {
     case 'puzzles':
       return navigate(a.theme ? `taktiikka/tehtavat?teema=${a.theme}` : 'taktiikka/tehtavat');
     case 'mistakes':
-      return navigate('valmentaja/virheet');
+      return navigate('kertaus');
     case 'lesson':
       return navigate(`taktiikka/oppitunti/${a.id}`);
     case 'course':
@@ -47,7 +43,7 @@ export function runPlan(a: PlanItem['action']) {
 export function Coach({ sub }: { sub?: string }) {
   const data = useProfile();
   if (sub === 'tavoite') return <GoalCoach />;
-  if (sub === 'virheet') return data ? <Drills drills={data.due.length ? data.due : []} all={data.drills.length} /> : <Spinner text="Ladataan…" />;
+  if (sub === 'virheet') return <Kertaus />;
   if (!data) return <Spinner text="Ladataan profiilia…" />;
   const p = data.profile;
   return (
@@ -234,7 +230,7 @@ function ProfileView({ p, due, data }: { p: Profile; due: number; data: ProfileD
           ) : (
             <p className="muted">Analysoi lisää pelejä.</p>
           )}
-          <button className="btn" onClick={() => navigate('valmentaja/virheet')}>
+          <button className="btn" onClick={() => navigate('kertaus')}>
             Opi virheistäsi {due > 0 ? `(${due})` : ''}
           </button>
         </Card>
@@ -268,160 +264,3 @@ function ProfileView({ p, due, data }: { p: Profile; due: number; data: ProfileD
   );
 }
 
-const PIECE_FI: Record<string, string> = { k: 'Kuningas', q: 'Kuningatar', r: 'Torni', b: 'Lähetti', n: 'Ratsu', p: 'Sotilas' };
-const PIECE_GEN: Record<string, string> = { q: 'kuningattaren', r: 'tornin', b: 'lähetin', n: 'ratsun', p: 'sotilaan' };
-
-/** "Ratsu g4 → f2" (+ "syö sotilaan" etc.) for a UCI move in `fen`. */
-function moveWords(fen: string, uci: string): string {
-  try {
-    const m = new Chess(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || 'q' });
-    if (m.isKingsideCastle()) return 'Lyhyt linnoitus';
-    if (m.isQueensideCastle()) return 'Pitkä linnoitus';
-    let t = `${PIECE_FI[m.piece]} ${m.from} → ${m.to}`;
-    if (m.captured) t += `, syö ${PIECE_GEN[m.captured]}`;
-    if (m.promotion) t += `, korotus: ${PIECE_FI[m.promotion].toLowerCase()}`;
-    return t;
-  } catch {
-    return uci;
-  }
-}
-
-/** Engine eval that gives up after `ms` instead of hanging the drill. */
-function evalOrNull(fen: string, ms = 12000) {
-  return Promise.race([evalOnce(fen, 14), new Promise<null>((r) => setTimeout(() => r(null), ms))]);
-}
-
-/** Why the played move was a mistake and why the best move is better, with the win chances side by side. */
-function DrillWhy({ d }: { d: MistakeDrill }) {
-  const { p } = d.move;
-  const text = useMemo(() => explainText(d.move, d.color), [d]);
-  return (
-    <div className="best-why drill-why">
-      <div className="bw-cmp">
-        <span className="bw good">
-          <b>{d.bestSan}</b>
-          <small>{Math.round(p.wpBefore)} %</small>
-        </span>
-        <span className="bw-vs">vs</span>
-        <span className="bw bad">
-          <b>{d.played}</b>
-          <small>{Math.round(p.wpAfter)} %</small>
-        </span>
-        <span className="bw-note">voitto&shy;mahdollisuus</span>
-      </div>
-      <p className="small">{text}</p>
-    </div>
-  );
-}
-
-type DrillRes = null | { ok: boolean; text: string; move?: BoardMove };
-/** The round in progress: a look at the game (or any other page) comes back to the same position. */
-let round: { queue: MistakeDrill[]; i: number; res: DrillRes; score: number; graded: string } | null = null;
-
-function Drills({ drills, all }: { drills: MistakeDrill[]; all: number }) {
-  const [was] = useState(round);
-  const [queue] = useState(() => was?.queue ?? [...drills].sort(() => Math.random() - 0.5).slice(0, 20));
-  const [i, setI] = useState(was?.i ?? 0);
-  const [res, setRes] = useState<DrillRes>(was?.res ?? null);
-  const [checking, setChecking] = useState(false);
-  const [score, setScore] = useState(was?.score ?? 0);
-  const [graded, setGraded] = useState(was?.graded ?? '');
-  const d = queue[i];
-  useEffect(() => {
-    round = d ? { queue, i, res: checking ? null : res, score, graded } : null;
-  }, [d, queue, i, res, checking, score, graded]);
-
-  if (!d)
-    return (
-      <div className="page">
-        <Back to="valmentaja">Valmentaja</Back>
-        <PageHead title="Opi virheistäsi." grey={queue.length ? `${score}/${queue.length} oikein.` : all ? 'Kaikki on kerrattu.' : 'Ensin tarvitaan pelejä.'} art="fall" />
-        <Card>
-          {queue.length ? (
-            <p>Kierros valmis: {score}/{queue.length} oikein. Väärin menneet asemat tulevat uudelleen kertaukseen huomenna.</p>
-          ) : all ? (
-            <p>Ei kerrattavia asemia juuri nyt – kaikki on kerrattu. Uusia tulee, kun analysoit lisää pelejä tai kertausväli umpeutuu.</p>
-          ) : (
-            <p>Analysoi pelejäsi, niin virheistäsi tehdään kertausharjoituksia.</p>
-          )}
-          <Go onClick={() => navigate(all ? 'taktiikka/tehtavat' : 'analyysi')}>{all ? 'Ratkaise tehtäviä' : 'Analysoi peli'}</Go>
-        </Card>
-      </div>
-    );
-
-  async function onMove(m: BoardMove) {
-    if (res || checking) return;
-    let ok = d.best.includes(m.uci) || m.san.endsWith('#');
-    let text = '';
-    if (ok) text = m.uci === d.best[0] || m.san === d.bestSan ? `Oikein! ${d.bestSan} on paras siirto.` : `Hyvä siirto! ${m.san} on yhtä vahva kuin moottorin ${d.bestSan}.`;
-    else if (m.uci === d.playedUci) text = `${m.san} on sama siirto, jonka pelasit pelissä – ja se oli virhe. Paras oli ${d.bestSan} (${moveWords(d.fen, d.best[0])}).`;
-    else {
-      setChecking(true);
-      setRes({ ok: false, text: 'Tarkistetaan…', move: m });
-      // sequential: the live engine is latest-wins, parallel requests would starve each other
-      const before = await evalOrNull(d.fen);
-      const after = before ? await evalOrNull(m.fenAfter) : null;
-      setChecking(false);
-      const sb = before?.lines[0]?.score;
-      const sa = after?.lines[0]?.score;
-      if (sb && sa) {
-        const loss = winPct(sb, d.color) - winPct(sa, d.color);
-        ok = loss <= 4;
-      }
-      text = ok ? `Hyvä siirto! Myös ${m.san} pitää aseman. Moottorin ykkönen oli ${d.bestSan} (${moveWords(d.fen, d.best[0])}).` : `${m.san} ei ole paras. Oikea siirto oli ${d.bestSan} (${moveWords(d.fen, d.best[0])}).`;
-    }
-    playMoveSound(ok ? 'success' : 'error');
-    if (graded !== d.key) {
-      gradeDrill(d.key, ok);
-      setGraded(d.key);
-      if (ok) setScore((s) => s + 1);
-    }
-    setRes({ ok, text, move: m });
-  }
-
-  const fen = res?.move ? res.move.fenAfter : d.fen;
-  return (
-    <div className="analysis-layout">
-      <div className="board-col">
-        <Board
-          fen={fen}
-          orientation={d.color === 'w' ? 'white' : 'black'}
-          interactive={res ? false : d.color}
-          onMove={onMove}
-          lastMove={res?.move ? [res.move.from, res.move.to] : null}
-          arrows={res ? (checking ? [] : uciArrow(d.best[0], ARROW_RGBA.green)) : uciArrow(d.playedUci, ARROW_RGBA.red)}
-        />
-      </div>
-      <div className="side-col">
-        <Back to="valmentaja">Valmentaja</Back>
-        <Card title="Opi virheistäsi" actions={<span className="muted small">{score}/{queue.length} oikein</span>}>
-          <p className="muted small">
-            {['Asema ' + (i + 1) + '/' + queue.length, d.opponent, shortDate(d.date)].filter(Boolean).join(' · ')}
-          </p>
-          <p>
-            Pelasit tässä <strong>{d.played}</strong> <ClsIcon cls={d.cls} size={16} />
-            <br />
-            <span className="muted small">{moveWords(d.fen, d.playedUci)}{res ? '' : ' · punainen nuoli laudalla'}</span>
-          </p>
-          {!res && <p>Löydä parempi siirto {d.color === 'w' ? 'valkeilla' : 'mustilla'}.</p>}
-          {res && (
-            <>
-              <p className={res.ok ? 'ok-text' : checking ? 'muted' : 'error-text'}>{res.text}</p>
-              {!checking && (
-                <>
-                  <DrillWhy d={d} />
-                  {d.bestLine && <p className="small muted">Paras jatko: {d.bestLine}</p>}
-                  <div className="row wrap">
-                    {!res.ok && <button className="btn" onClick={() => setRes(null)}>Yritä uudelleen</button>}
-                    <button className="btn primary" onClick={() => { setRes(null); setI(i + 1); }}>Seuraava</button>
-                    <button className="btn ghost small" onClick={() => navigate(`peli/${d.gameId}?siirto=${d.ply}&paluu=virheet`)}>Katso pelissä</button>
-                  </div>
-                </>
-              )}
-            </>
-          )}
-        </Card>
-      </div>
-    </div>
-  );
-}

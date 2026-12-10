@@ -2,6 +2,7 @@
 import { Chess } from 'chess.js';
 import { courseById, parseLine, sideOf, type Course, type CourseLine } from '../data/openingCourses';
 import { createLocalStore } from './storage';
+import { DAY, addCard, grade, srsStore } from './srs';
 
 type Saved = Record<string, { learned?: boolean; practiced?: number; perfect?: number }>;
 export const courseProgress = createLocalStore<Saved>('ratsu.courses', {});
@@ -21,6 +22,26 @@ export function saveLine(c: Course, l: CourseLine, memory: boolean, clean: boole
     const next = memory ? { ...cur, learned: true, practiced: (cur.practiced ?? 0) + 1, perfect: (cur.perfect ?? 0) + (clean ? 1 : 0) } : { ...cur, learned: true };
     return { ...p, [lkey(c, l)]: next };
   });
+  // the line joins the review queue; a due line played from memory counts as its review
+  const k = 'l:' + lkey(c, l);
+  const card = srsStore.get()[k];
+  if (!card) addCard(k, Date.now() + DAY);
+  else if (memory && card.due <= Date.now()) grade(k, clean ? 'good' : 'hard');
+}
+
+/** Lines learned before the review queue existed join it, spread over the next days. */
+export function backfillLineCards(all: Course[]) {
+  const p = courseProgress.get();
+  const s = srsStore.get();
+  const now = Date.now();
+  const add: typeof s = {};
+  let i = 0;
+  for (const c of all)
+    for (const l of c.lines) {
+      const k = 'l:' + lkey(c, l);
+      if (!s[k] && isLearned(c, l, p)) add[k] = { t: 'line', due: now + (1 + (i++ % 5)) * DAY, stab: 0, reps: 0, lapses: 0, last: 0, added: now };
+    }
+  if (i) srsStore.set((x) => ({ ...add, ...x }));
 }
 
 export interface Step {

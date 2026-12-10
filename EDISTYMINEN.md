@@ -7,7 +7,13 @@ Dev-palvelin testeille: `VITE_GOOGLE_CLIENT_ID=test npx vite --port 5199` (sammu
 | Kierros | Tila |
 |---|---|
 | 1 Pohja | valmis 2026-12-10 |
-| 2 Kertaus + virhepankki | seuraavaksi |
+| 2 Kertaus + virhepankki | valmis 2026-12-10 |
+| 3 Virhetyypit + auto-suunnitelma + viikkoraportti | seuraavaksi |
+
+## Kierros 2
+- src/lib/srs.ts: ajoitus (again 10 min, good ×2,5, hard ×1,2, easy ×3,5, ensimmäinen 1 pv), jono `buildQueue` (katto 30/pv, uusia virheitä 10/pv, tyypit vuorotellen). Avain `ratsu.srs` (synkronoituu). Vanha `ratsu.drills` siirretään kerran (`migrateDrills`).
+- Kortit: oma virhe `m:<peli>:<ply>` (mistakeDrills, viimeiset 60 peliä), avausrivi `l:<kurssi>:<rivi>` (saveLine + backfillLineCards), väärin mennyt tehtävä `p:<id>` (recordResult).
+- Sivu `#/kertaus` (src/pages/Kertaus.tsx, vanha valmentaja/virheet ohjautuu tänne). Etusivun ensimmäinen laatta "Kertaa nyt · N korttia · n. X min". Review: "+N korttia kertaukseen". Testi: tests/srs.test.ts, selain: `~/.cache/ratsu-work/fix/kt.js`.
 
 ## Kierros 1
 - 0.2 Testit: `npm test` (vitest, tests/). Luokittelun snapshot: päivitä vain tarkoituksella (`npx vitest run -u`).
