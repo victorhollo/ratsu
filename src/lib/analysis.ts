@@ -137,12 +137,16 @@ function gameAccuracy(plies: PlyAnalysis[], color: Color): number {
   return Math.max(0, 100 - ACC_STRETCH * (100 - m ** (1 / ACC_POW)));
 }
 
-/** Very rough "played like" rating from accuracy and number of serious errors. */
-export function estimateRating(acc: number, blunders: number, mistakes: number): number {
+/**
+ * Rough "played like" rating. One game's accuracy is noisy (short or one-sided games give high numbers at any level),
+ * so the accuracy estimate is pulled strongly toward the player's real rating from the PGN when there is one.
+ * Curve calibrated on blitz games: ~76 % accuracy ≈ 1250.
+ */
+export function estimateRating(acc: number, blunders: number, mistakes: number, moves = 40, elo?: number): number {
   const pts: [number, number][] = [
-    [40, 400], [50, 650], [60, 900], [70, 1250], [75, 1450], [80, 1650], [85, 1900], [90, 2200], [95, 2550], [100, 2900],
+    [40, 100], [50, 300], [60, 600], [70, 950], [75, 1200], [80, 1400], [85, 1650], [90, 1950], [95, 2300], [100, 2750],
   ];
-  let r = 400;
+  let r = 100;
   for (let i = 1; i < pts.length; i++) {
     if (acc <= pts[i][0]) {
       const [a0, r0] = pts[i - 1];
@@ -152,7 +156,11 @@ export function estimateRating(acc: number, blunders: number, mistakes: number):
     }
     r = pts[i][1];
   }
-  r -= blunders * 60 + mistakes * 20;
+  r -= blunders * 100 + mistakes * 40;
+  if (elo && elo > 0) {
+    const w = 0.3 * Math.min(1, moves / 25); // fewer own moves → trust accuracy less
+    r = elo + Math.max(-300, Math.min(300, w * (r - elo)));
+  }
   return Math.max(100, Math.round(r / 25) * 25);
 }
 
@@ -312,7 +320,7 @@ export async function analyzeGame(
 }
 
 /** Bump when move classification changes: stored games are re-classified from their saved evals. */
-export const ANALYSIS_VERSION = 6;
+export const ANALYSIS_VERSION = 7;
 
 /** Two engine scores (same side's view) that are practically equal: within 10 cp, or both a mate for the same side. */
 function sameStrength(a: Score, b: Score): boolean {
@@ -439,9 +447,11 @@ export function buildAnalysis(g: ParsedGame, positions: PositionEval[], depth: n
       phaseAcc[c][ph] = s / n;
 
   const accuracy = { w: gameAccuracy(plies, 'w'), b: gameAccuracy(plies, 'b') };
+  const elo = { w: parseInt(g.meta.whiteElo ?? '', 10) || undefined, b: parseInt(g.meta.blackElo ?? '', 10) || undefined };
+  const own = (c: Color) => plies.filter((p) => p.color === c).length;
   const rating = {
-    w: estimateRating(accuracy.w, counts.w.blunder ?? 0, counts.w.mistake ?? 0),
-    b: estimateRating(accuracy.b, counts.b.blunder ?? 0, counts.b.mistake ?? 0),
+    w: estimateRating(accuracy.w, counts.w.blunder ?? 0, counts.w.mistake ?? 0, own('w'), elo.w ?? elo.b),
+    b: estimateRating(accuracy.b, counts.b.blunder ?? 0, counts.b.mistake ?? 0, own('b'), elo.b ?? elo.w),
   };
   return {
     version: ANALYSIS_VERSION, depth, meta: g.meta, startFen: g.startFen, positions, plies, accuracy, rating, counts, phaseAcc,
