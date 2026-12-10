@@ -16,7 +16,15 @@ Dev-palvelin testeille: `VITE_GOOGLE_CLIENT_ID=test npx vite --port 5199` (sammu
 | 8 Ihmismäiset botit + harjoituspeli | valmis 2026-12-11 |
 | 9 Loppupelikurssi + tablebase | valmis 2026-12-11 |
 | 10 Vaihe 6: tarkkuus, avainhetket, Harjoittele-ryhmittely, etusivu | valmis 2026-12-11 |
-| 11 4.2 strategia, 3.5 woodpecker, 5.3 kampanja, 5.4 motivaatio | seuraavaksi |
+| 11 4.2 strategia, 3.5 woodpecker, 5.3 kampanja, 5.4 motivaatio | valmis 2026-12-11 |
+| 12 0.4 nopeus, 0.5 tumma tila, loput P3:t | seuraavaksi |
+
+## Kierros 11
+- Strategia (pages/Strategy.tsx, data/structures.ts): sotilasrakenteet ja suunnitelmakysymykset, "Paranna huonointa nappulaa" ja "Vaihtaa vai ei" omista peleistä.
+- Woodpecker: sama 100 tehtävän sarja kierroksittain, aika per kierros.
+- Kampanja "Tie mestariksi" (data/campaign.ts, pages/Campaign.tsx): 10 aluetta, oppitunti → 5 tehtävää → pomopeli (600–2200). Pomopelissä ei vihjeitä/peruutusta. `?paluu=kampanja/<id>` palauttaa oppitunnista kampanjaan.
+- Motivaatio (lib/motivation.ts, components/Motivation.tsx): kertausputki, ennätykset (voittoputki, vahvin botti, nopein matti, gambiittivoitot), viikkohaaste (8 kiertävää) Harjoittele- ja Saavutukset-sivulla, ennen/nyt-kortti Tilastoissa ("Jaa kuvana"), 13 uutta merkkiä.
+- 4.2 Guess the Move -mestarikokoelmat jätettiin tarkoituksella pois (lisensoidut pelit + Arvaa siirto omista peleistä riittää).
 
 ## Kierros 10
 - Tarkkuus (kalibroitu chess.comiin), arvion Avainhetket-kortti ja etusivu (Kertaa nyt → suunnitelma → uudet pelit) olivat jo valmiita aiemmista kierroksista.
