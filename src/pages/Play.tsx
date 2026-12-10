@@ -11,6 +11,8 @@ import { ENDGAMES, endgameById, type Endgame } from '../data/endgames';
 import { endgameProgress } from './Endgames';
 import { Engine } from '../lib/engine';
 import { evalOnce } from '../lib/live';
+import { probeTb, tbFor, tbText, type Tb } from '../lib/tablebase';
+import { addCard, DAY, grade, srsStore } from '../lib/srs';
 import { runAnalysis } from '../lib/jobs';
 import { logActivity } from '../lib/activity';
 import { navigate } from '../lib/router';
@@ -97,18 +99,31 @@ const normal = (fen: string) => {
   }
 };
 
+/** "Muunna voitto": a won endgame from your own game, played out again. */
+export function ownEndgame(fen: string, side: 'w' | 'b'): Endgame | undefined {
+  const f = normal(fen);
+  if (!f) return undefined;
+  return {
+    id: 'oma:' + f.split(' ').slice(0, 4).join(' '), name: 'Muunna voitto', chapter: 'Perusmatit', level: 'Keskitaso', side, goal: 'win', fen: f,
+    tip: 'Olit tässä voitolla omassa pelissäsi. Vie voitto nyt loppuun.',
+  };
+}
+
 export function Play({ query }: { query: URLSearchParams }) {
-  const drill = endgameById(query.get('loppupeli') ?? '');
-  if (drill) return <Drill key={drill.id} e={drill} />;
+  const id = query.get('loppupeli') ?? '';
+  const v = query.get('vari');
+  const drill = id === 'oma' ? ownEndgame(query.get('fen') ?? '', v === 'b' ? 'b' : 'w') : endgameById(id);
+  if (drill) return <Drill key={drill.id} e={drill} review={query.get('kertaus') === '1'} />;
   return <Normal query={query} />;
 }
 
-function Drill({ e }: { e: Endgame }) {
+function Drill({ e, review }: { e: Endgame; review: boolean }) {
   const [initial] = useState(() => {
     const open = savedDrill.get();
     return open?.drill === e.id ? open : drillStart(e);
   });
-  return <Game initial={initial} back={<Back to="loppupelit">Loppupelit</Back>} onNew={() => navigate('loppupelit')} />;
+  const to = review ? 'kertaus' : 'loppupelit';
+  return <Game initial={initial} eg={e} review={review} back={<Back to={to}>{review ? 'Kertaus' : 'Loppupelit'}</Back>} onNew={() => navigate(to)} />;
 }
 
 function Normal({ query }: { query: URLSearchParams }) {
@@ -300,7 +315,7 @@ const fmtClock = (ms: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
-function Game({ initial, back, onNew }: { initial: GameState; back?: ReactNode; onNew: () => void }) {
+function Game({ initial, eg, review, back, onNew }: { initial: GameState; eg?: Endgame; review?: boolean; back?: ReactNode; onNew: () => void }) {
   const [g, setG] = useState(initial);
   const [view, setView] = useState<number | null>(null); // browsing history
   const nMoves = g.moves.length;
@@ -323,7 +338,7 @@ function Game({ initial, back, onNew }: { initial: GameState; back?: ReactNode; 
     };
   }, []);
 
-  const drill = g.drill ? endgameById(g.drill) : undefined;
+  const drill = eg;
   useEffect(() => (g.drill ? savedDrill : savedGame).set(g.over || !g.moves.length ? null : g), [g]);
 
   const won = g.result === (g.user === 'w' ? '1-0' : '0-1');
@@ -335,9 +350,15 @@ function Game({ initial, back, onNew }: { initial: GameState; back?: ReactNode; 
     if (!g.over || logged.current || !g.moves.length) return;
     logged.current = true;
     logActivity('play', g.startFen === START_FEN ? undefined : 'fen');
-    if (g.drill) {
+    if (g.drill && endgameById(g.drill)) {
       const id = g.drill;
-      endgameProgress.set((p) => ({ ...p, [id]: { done: !!p[id]?.done || drillOk, tries: (p[id]?.tries ?? 0) + 1 } }));
+      endgameProgress.set((p) => ({ ...p, [id]: { done: !!p[id]?.done || drillOk, tries: (p[id]?.tries ?? 0) + 1, last: drillOk } }));
+      // the endgame joins the review queue once won; a due card is graded by this attempt
+      const k = 'e:' + id;
+      const c = srsStore.get()[k];
+      if (c) {
+        if (c.due <= Date.now()) grade(k, drillOk ? 'good' : 'again');
+      } else if (drillOk) addCard(k, Date.now() + 3 * DAY);
     }
   }, [g.over, g.moves.length, g.startFen]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -387,8 +408,12 @@ function Game({ initial, back, onNew }: { initial: GameState; back?: ReactNode; 
       const gb = g.gambit ?? g.botGambit;
       const book = gb ? gambitBookMove(gb, played.map((m) => m.san)) : null;
       const bm0 = book ? legal.find((m) => m.san === book) : undefined;
+      const tbm = g.drill ? (await probeTb(fen))?.best : null;
       if (bm0) {
         uci = bm0.from + bm0.to + (bm0.promotion ?? '');
+        await new Promise((r) => setTimeout(r, 400));
+      } else if (tbm) {
+        uci = tbm;
         await new Promise((r) => setTimeout(r, 400));
       } else if (bot.random && Math.random() < bot.random) {
         const m = legal[Math.floor(Math.random() * legal.length)];
@@ -434,6 +459,17 @@ function Game({ initial, back, onNew }: { initial: GameState; back?: ReactNode; 
   const onMove = async (m: BoardMove) => {
     setHint(null);
     setView(null);
+    if (drill && tbNow && !tbLost) {
+      const before = tbFor(tbNow, turn, g.user);
+      const ply = g.moves.length + 1;
+      const no = `${Math.floor((ply + (g.startFen.split(' ')[1] === 'b' ? 1 : 0) - 1) / 2) + (+g.startFen.split(' ')[5] || 1)}. ${m.san}`;
+      probeTb(m.fenAfter).then((t) => {
+        if (!t) return;
+        const after = tbFor(t, turn === 'w' ? 'b' : 'w', g.user);
+        const rank = { loss: 0, draw: 1, win: 2 };
+        if (rank[after] < rank[before]) setTbLost({ ply, text: after === 'draw' ? `${no} päästi voiton.` : `${no} häviää.` });
+      });
+    }
     if (!help.warn || drill || m.san.endsWith('#')) return commit(m);
     const at = fen;
     setChecking(true);
@@ -473,7 +509,7 @@ function Game({ initial, back, onNew }: { initial: GameState; back?: ReactNode; 
     logged.current = false;
     setG({ ...g, moves: [], over: undefined, result: undefined });
   };
-  const nextDrill = drill && ENDGAMES[ENDGAMES.indexOf(drill) + 1];
+  const nextDrill = drill && !review && ENDGAMES.includes(drill) ? ENDGAMES[ENDGAMES.indexOf(drill) + 1] : undefined;
 
   // first press shows the piece to move, the second the whole move
   const getHint = async () => {
@@ -515,6 +551,22 @@ function Game({ initial, back, onNew }: { initial: GameState; back?: ReactNode; 
     };
   }, [fen, help.threat, userTurn]); // eslint-disable-line react-hooks/exhaustive-deps
   const shownThreat = help.threat && threat?.fen === fen ? threat : null;
+
+  // endgames: exact result from the tablebase while online
+  const [tb, setTb] = useState<{ fen: string; t: Tb } | null>(null);
+  useEffect(() => {
+    if (!drill) return;
+    let live = true;
+    probeTb(fen).then((t) => live && t && setTb({ fen, t }));
+    return () => {
+      live = false;
+    };
+  }, [fen, drill]);
+  const tbNow = tb?.fen === fen ? tb.t : null;
+  const [tbLost, setTbLost] = useState<{ ply: number; text: string } | null>(null);
+  useEffect(() => {
+    if (tbLost && g.moves.length < tbLost.ply) setTbLost(null);
+  }, [g.moves.length, tbLost]);
 
   const resign = () => {
     if (!confirm('Luovutetaanko peli?')) return;
@@ -588,6 +640,8 @@ function Game({ initial, back, onNew }: { initial: GameState; back?: ReactNode; 
         {drill && (
           <Card title={g.over ? (drillOk ? 'Onnistui!' : 'Ei vielä') : `${drill.name} · ${drill.goal === 'win' ? 'voita' : 'pidä tasapeli'}`}>
             <p className="small">{g.over && !drillOk ? (drill.goal === 'win' ? 'Asema on voitettu. Kokeile uudelleen.' : 'Asema on tasapeli parhaalla puolustuksella. Kokeile uudelleen.') : drill.tip}</p>
+            {tbNow && !g.over && <p className="small muted">Tablebase: {tbText(tbNow, turn, g.user)}</p>}
+            {tbLost && <p className="small">{tbLost.text}{g.over ? '' : ' Peru siirto ja etsi parempi.'}</p>}
             {g.over && (
               <div className="row wrap">
                 <button className={`btn ${drillOk ? '' : 'primary'}`} onClick={retry}>Yritä uudelleen</button>
@@ -610,7 +664,7 @@ function Game({ initial, back, onNew }: { initial: GameState; back?: ReactNode; 
           {g.over ? (
             <div className="row wrap">
               <button className={`btn ${drill ? '' : 'primary'}`} onClick={analyze}>Analysoi peli</button>
-              <button className="btn" onClick={onNew}>{drill ? 'Kaikki loppupelit' : 'Uusi peli'}</button>
+              <button className="btn" onClick={onNew}>{review ? 'Takaisin kertaukseen' : drill ? 'Kaikki loppupelit' : 'Uusi peli'}</button>
             </div>
           ) : (
             <div className="row wrap">

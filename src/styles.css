@@ -703,6 +703,8 @@ section > .sec-h { margin-bottom: 16px; }
 .miniboard span { position: relative; aspect-ratio: 1; }
 .miniboard img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .course-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--gap); }
+.eg-card { display: grid; grid-template-columns: 160px 1fr; gap: 16px; align-items: start; margin-bottom: 14px; }
+@media (max-width: 500px) { .eg-card { grid-template-columns: 110px 1fr; gap: 12px; } }
 .course { display: flex; flex-direction: column; gap: 12px; padding: 12px; border-radius: var(--radius); background: var(--card); border: 0; text-align: left; cursor: pointer; transition: transform 0.15s var(--ease); }
 .course:active { transform: scale(0.985); }
 .course-body { display: flex; flex-direction: column; gap: 4px; padding: 0 4px 4px; flex: 1; line-height: 1.3; }

@@ -2,7 +2,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import { ARROW_RGBA, explainText } from '../lib/explain';
-import { Board, uciArrow, type BoardMove } from '../components/Board';
+import { Board, MiniBoard, uciArrow, type BoardMove } from '../components/Board';
+import { endgameById, type Endgame } from '../data/endgames';
+import { endgameProgress } from './Endgames';
 import { PuzzleSolver } from '../components/PuzzleSolver';
 import { Back, Card, ClsIcon, Go, PageHead, Spinner } from '../components/ui';
 import { winPct } from '../lib/analysis';
@@ -78,7 +80,7 @@ interface Session {
 let session: Session | null = null;
 type DrillRes = null | { ok: boolean; text: string; move?: BoardMove };
 
-const TYPE_FI = { mistake: 'Oma virhe', line: 'Avausrivi', puzzle: 'Tehtävä', rep: 'Repertuaari' } as const;
+const TYPE_FI = { mistake: 'Oma virhe', line: 'Avausrivi', puzzle: 'Tehtävä', rep: 'Repertuaari', endgame: 'Loppupeli' } as const;
 
 export function Kertaus() {
   const data = useProfile();
@@ -107,7 +109,8 @@ function Run({ drills, queue, puzzles }: { drills: MistakeDrill[]; queue: string
     return c && l ? { c, l } : undefined;
   }, [key]);
   const rc = useMemo(() => (key?.[0] === 'r' ? repCard(key) : undefined), [key]);
-  const gone = !!key && !drill && !puzzle && !line && !rc;
+  const eg = key?.[0] === 'e' ? endgameById(key.slice(2)) : undefined;
+  const gone = !!key && !drill && !puzzle && !line && !rc && !eg;
   // a card whose game, line or puzzle no longer exists leaves the queue
   useEffect(() => {
     if (!gone) return;
@@ -137,6 +140,7 @@ function Run({ drills, queue, puzzles }: { drills: MistakeDrill[]; queue: string
   );
   if (drill)
     return <MistakeCard key={key} d={drill} head={head} res={s.res} setRes={(res) => setS((x) => ({ ...x, res }))} onAnswer={answered} onNext={next} />;
+  if (eg) return <EndgameCard key={key} k={key} e={eg} head={head} onAnswer={answered} onNext={next} />;
   if (rc) return <RepCard key={key} k={key} r={rc} head={head} onAnswer={answered} onNext={next} />;
   if (puzzle) return <PuzzleCard key={key} p={puzzle} head={head} onAnswer={answered} onNext={next} />;
   return <LineCard key={key} c={line!.c} l={line!.l} head={head} onAnswer={answered} onNext={next} />;
@@ -168,6 +172,42 @@ interface CardProps {
   head: React.ReactNode;
   onAnswer: (ok: boolean) => void;
   onNext: () => void;
+}
+
+// ---------------------------------------------------------------- endgame: played out on the play page, graded there
+
+function EndgameCard({ k, e, head, onAnswer, onNext }: CardProps & { k: string; e: Endgame }) {
+  const card = srsStore.use()[k];
+  const prog = endgameProgress.use()[e.id];
+  const done = !!card && card.due > Date.now();
+  const counted = useRef(false);
+  useEffect(() => {
+    if (done && !counted.current) {
+      counted.current = true;
+      onAnswer(!!prog?.last);
+    }
+  }, [done]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div className="page">
+      {head}
+      <Card title={e.name}>
+        <div className="eg-card">
+          <MiniBoard fen={e.fen} orientation={e.side === 'b' ? 'black' : 'white'} />
+          <p className="small">
+            <b>{e.goal === 'win' ? 'Voita' : 'Pidä tasapeli'}.</b> {e.tip}
+          </p>
+        </div>
+        {done ? (
+          <>
+            <p>{prog?.last ? 'Onnistui.' : 'Ei vielä. Tulee pian uudelleen.'}</p>
+            <Go onClick={onNext}>Seuraava</Go>
+          </>
+        ) : (
+          <Go onClick={() => navigate(`pelaa?loppupeli=${e.id}&kertaus=1`)}>Pelaa loppuun</Go>
+        )}
+      </Card>
+    </div>
+  );
 }
 
 // ---------------------------------------------------------------- own mistake
