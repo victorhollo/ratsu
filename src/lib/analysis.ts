@@ -320,7 +320,7 @@ export async function analyzeGame(
 }
 
 /** Bump when move classification changes: stored games are re-classified from their saved evals. */
-export const ANALYSIS_VERSION = 7;
+export const ANALYSIS_VERSION = 8;
 
 /** Two engine scores (same side's view) that are practically equal: within 10 cp, or both a mate for the same side. */
 function sameStrength(a: Score, b: Score): boolean {
@@ -395,8 +395,8 @@ export function buildAnalysis(g: ParsedGame, positions: PositionEval[], depth: n
 
       if (cls === 'best' || cls === 'excellent') {
         const afterPv = after.lines[0]?.pv ?? [];
-        // Brilliant: a real sacrifice that still keeps a good position
-        const sac = materialSwing(m.before, [m.uci, ...afterPv], me, 7);
+        // Brilliant: the best move leaves a piece en prise and the position stays good. The engine's
+        // reply need not take it: often taking loses, which is exactly what makes the sacrifice work.
         const recapture = i > 0 && g.moves[i - 1].captured && g.moves[i - 1].to === m.to;
         // The move must actually leave a piece (not a pawn) en prise, worth clearly more than what
         // it just took. A drifting PV that happens to lose material later is not a sacrifice.
@@ -404,8 +404,8 @@ export function buildAnalysis(g: ParsedGame, positions: PositionEval[], depth: n
         const offered = hangingPieces(parseFen(m.after), me)
           .filter((h) => h.p.type !== 'p' && VALUE[h.p.type] - gained >= 2);
         if (
-          playedBest && !m.inCheckBefore && !recapture && afterPv.length >= 3 && sac.swing <= -2 &&
-          offered.length > 0 && wpAfter >= 50 && wpBefore <= 80 && !m.uci[4]
+          playedBest && !m.inCheckBefore && !recapture && afterPv.length >= 3 &&
+          offered.length > 0 && wpAfter >= 50 && wpBefore <= 96 && !m.uci[4]
         ) cls = 'brilliant';
         else if (
           second && playedBest && !m.inCheckBefore && !recapture &&
