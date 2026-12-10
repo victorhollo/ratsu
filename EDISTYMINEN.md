@@ -8,7 +8,14 @@ Dev-palvelin testeille: `VITE_GOOGLE_CLIENT_ID=test npx vite --port 5199` (sammu
 |---|---|
 | 1 Pohja | valmis 2026-12-10 |
 | 2 Kertaus + virhepankki | valmis 2026-12-10 |
-| 3 Virhetyypit + auto-suunnitelma + viikkoraportti | seuraavaksi |
+| 3 Virhetyypit + auto-suunnitelma + viikkoraportti | valmis 2026-12-10 |
+| 4 AI-faktapaketti, vartija, Kysy moottorilta, testisarja | seuraavaksi |
+
+## Kierros 3
+- src/lib/mistakeTypes.ts: `mistakeType(ply)` (vain mistake/blunder/miss; järjestys aikapula → kuningas → suojaton → uhka → vaihto → oma taktiikka → avaus/loppupeli → asemapeli), `leaks(games)` = menetetty voitto-% per peli tyypeittäin + harjoitus (taktiikan teema yleisimmästä ohitetusta kuviosta, avauksen kurssi). `typeCounts` aikavälille.
+- Valmentaja-sivu: LeakCard "Kolme suurinta pistevuotoasi" (30 viime peliä).
+- Päivän suunnitelma (ei tavoitetta): kertaus (koko SRS-jono, tavoite kortteina, edistyminen = activity 'card', jonka Kertaus kirjaa joka vastauksesta) → suurin pistevuoto (kaksi suurinta vuorottelevat päivittäin, muuten heikoin taito) → hauska (voitto kotiin / tappio läpi / päivän tehtävä / sprintti / botti, kiertää). Pituus 10/20/45 min (`ratsu.planLen`), vaihto rakentaa suunnitelman heti uudelleen.
+- src/lib/weekly.ts + WeekCard: viime viikko vs. edellinen (kortit, linjat, tehtävät, luku ±, virhetyypit "9 → 4 kertaa"). Etusivulla maanantaisin taktiikkaluvun paikalla, Tilastoissa aina. Testit tests/mistakeTypes.test.ts, selain `fix/r3.js` (kello maanantaille 7.12.).
 
 ## Kierros 2
 - src/lib/srs.ts: ajoitus (again 10 min, good ×2,5, hard ×1,2, easy ×3,5, ensimmäinen 1 pv), jono `buildQueue` (katto 30/pv, uusia virheitä 10/pv, tyypit vuorotellen). Avain `ratsu.srs` (synkronoituu). Vanha `ratsu.drills` siirretään kerran (`migrateDrills`).

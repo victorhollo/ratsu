@@ -4,7 +4,8 @@ import { activity, dayStart, type Act } from './activity';
 import { CLS_INFO, formatScore, type PlyAnalysis } from './analysis';
 import { courseForOpening, userColorOf, type PlanAction, type PlanItem, type Profile } from './coach';
 import { dayKey, gameTime, weekdayMon, type Goal } from './goal';
-import { todayKey, type PuzzleStats } from './puzzles';
+import { themeFi, todayKey, type PuzzleStats } from './puzzles';
+import { leaks, TYPE_INFO, type Leak, type MistakeType } from './mistakeTypes';
 import { gameStats, SKILL_INFO, weakest, type Skill, type SkillKey, type SkillProfile } from './skills';
 import { createLocalStore, type GameSummary, type StoredGame } from './storage';
 
@@ -16,6 +17,8 @@ export interface DailyItem extends PlanItem {
   unit: string;
   /** the area this item trains, for the coach line */
   area?: SkillKey;
+  /** the mistake type this item trains */
+  leak?: MistakeType;
 }
 
 export interface Headline {
@@ -32,7 +35,13 @@ export interface DailyPlan {
   headline?: Headline;
   /** items ticked by hand (work done outside the app) */
   manual: string[];
+  /** plan length in minutes it was built for */
+  len?: PlanLen;
 }
+
+export type PlanLen = 10 | 20 | 45;
+export const PLAN_LENS: PlanLen[] = [10, 20, 45];
+export const planLen = createLocalStore<PlanLen>('ratsu.planLen', 20);
 
 export const dailyStore = createLocalStore<DailyPlan | null>('ratsu.daily', null);
 /** day → [items done, items in plan] */
@@ -68,7 +77,7 @@ export function progressOf(items: DailyItem[], ctx: ProgressCtx): number[] {
     const a = it.action;
     switch (a.kind) {
       case 'mistakes':
-        out[i] = count('drill');
+        out[i] = count('card');
         break;
       case 'course':
         out[i] = count('line', (x) => x.d === a.id);
@@ -253,7 +262,6 @@ function reviewItem(games: StoredGame[], acts: Act[], now: Date): DailyItem | nu
 
 const DAILY: DailyItem = { id: 'daily', title: 'Päivän tehtävä', desc: 'Yksi huolella valittu tehtävä joka päivälle.', minutes: 3, action: { kind: 'daily' }, target: 1, unit: 'tehtävä' };
 
-/** The plan for a day without an Elo goal. */
 /** Plan for someone with no analysed games of their own yet. */
 const starterItems = (): DailyItem[] => [
   { id: 'analyze', title: 'Analysoi oma peli', desc: 'Tuo pelejäsi Chess.comista tai Lichessistä – suunnitelma rakentuu niiden pohjalta.', minutes: 3, action: { kind: 'analyze' }, target: 1, unit: 'peli' },
@@ -261,29 +269,64 @@ const starterItems = (): DailyItem[] => [
   { id: uid({ kind: 'course', id: 'periaatteet' }), title: 'Avausperiaatteet', desc: 'Keskusta, kehitys ja kuninkaan turvallisuus.', minutes: 6, action: { kind: 'course', id: 'periaatteet' }, target: 2, unit: 'linjaa' },
 ];
 
-function freePlan(games: StoredGame[], p: Profile | null, sp: SkillProfile | null, due: number, puzzles: PuzzleStats, acts: Act[], now: Date): DailyItem[] {
+/** Kertaus item: today's review queue, as many cards as fit the time. */
+const reviewQueueItem = (due: number, min: number): DailyItem => {
+  const n = Math.max(3, Math.min(due, Math.round(min * 1.5)));
+  return { id: 'mistakes', title: 'Kertaus', desc: `${due} korttia odottaa: omat virheet, avauslinjat ja tehtävät.`, minutes: Math.max(1, Math.round(n / 2)), action: { kind: 'mistakes' }, target: n, unit: 'korttia' };
+};
+
+/** Training item for one mistake type, sized to the time. */
+function leakItem(l: Leak, games: number, min: number): DailyItem {
+  const info = TYPE_INFO[l.type];
+  const a = l.action;
+  const what = l.type === 'tactic' && a.kind === 'puzzles' && a.theme ? `, etenkin: ${themeFi(a.theme).toLowerCase()}` : '';
+  const desc = `${info.did} ${l.n} kertaa ${games} viime pelissäsi${what}. ${info.tip}`;
+  const base = { id: uid(a), title: info.title, desc, action: a, leak: l.type };
+  if (a.kind === 'course') return { ...base, minutes: min, target: Math.max(1, Math.round(min / 3)), unit: 'linjaa' };
+  if (a.kind === 'rush') return { ...base, minutes: 5, target: 1, unit: 'kerta' };
+  const n = Math.max(3, Math.round(min / 1.1));
+  return { ...base, minutes: Math.round(n * 1.1), target: n, unit: 'tehtävää' };
+}
+
+const RUSH: DailyItem = { id: 'rush', title: 'Tehtäväsprintti', desc: 'Niin monta tehtävää kuin ehdit ennen kuin aika loppuu.', minutes: 5, action: { kind: 'rush' }, target: 1, unit: 'kerta' };
+const PLAY: DailyItem = { id: uid({ kind: 'play' }), title: 'Pelaa botin kanssa', desc: 'Yksi rauhallinen peli. Kokeile tänään opittua.', minutes: 12, action: { kind: 'play' }, target: 1, unit: 'peli' };
+
+/** Recent own games the weaknesses are read from: the plan follows how the user plays now. */
+export const recentGames = (games: StoredGame[], n = 30) =>
+  games.filter((g) => g.summary.userColor).sort((a, b) => gameTime(b) - gameTime(a)).slice(0, n);
+
+/** The plan for a day without an Elo goal: kertaus → weakest topic → one fun thing. */
+function freePlan(games: StoredGame[], p: Profile | null, sp: SkillProfile | null, due: number, puzzles: PuzzleStats, acts: Act[], now: Date, len: PlanLen): DailyItem[] {
   const items: DailyItem[] = [];
   const add = (it: DailyItem | null) => {
     if (it && !items.some((x) => x.id === it.id) && items.length < 3) items.push(it);
   };
   if (!games.some((g) => g.summary.userColor)) return starterItems();
   const salt = Math.floor(now.getTime() / 864e5);
-  if (due > 0) {
-    const n = Math.min(due, 5);
-    add({ id: 'mistakes', title: 'Kertaa omat virheesi', desc: `${due} asemaa omista peleistäsi odottaa kertausta. Löydä siirto, joka jäi pelissä näkemättä.`, minutes: Math.round(n * 1.4), action: { kind: 'mistakes' }, target: n, unit: 'asemaa' });
+  // minutes for review, weakest topic and the fun item
+  const [rMin, wMin, fMin] = len === 10 ? [4, 4, 3] : len === 20 ? [7, 8, 5] : [15, 18, 12];
+  if (due > 0) add(reviewQueueItem(due, rMin));
+  // weakest topics from recent games; the two biggest leaks take turns day by day
+  const recent = recentGames(games);
+  const lk = leaks(recent).filter((l) => l.n >= 2);
+  const order = lk.length >= 2 && salt % 2 ? [lk[1], lk[0], ...lk.slice(2)] : lk;
+  // kertaus + 1 topic, or 2 topics when nothing is due
+  const topics = 2;
+  for (const l of order) {
+    if (items.length >= topics) break;
+    add(leakItem(l, recent.length, due > 0 ? wMin : Math.round((rMin + wMin) / 2)));
   }
-  // weakest reliable areas; alternate between the two weakest day by day for variety
-  const weak = sp ? weakest(sp).filter((s) => !s.low && !(s.key === 'blunders' && items.length)) : [];
-  const order = weak.length >= 2 && salt % 2 ? [weak[1], weak[0], ...weak.slice(2)] : weak;
-  for (const s of order) {
-    if (items.length >= 2) break;
+  // too few typed mistakes yet: weakest skill areas
+  const weak = sp ? weakest(sp).filter((s) => !s.low) : [];
+  for (const s of weak) {
+    if (items.length >= topics) break;
     add(itemForSkill(s, p, salt));
   }
-  // third: a real position from the user's own games, else the daily puzzle
-  const own = salt % 2 ? [convertItem(games, now), reviewItem(games, acts, now)] : [reviewItem(games, acts, now), convertItem(games, now)];
-  for (const it of own) add(it);
-  if (puzzles.dailyDone !== todayKey()) add(DAILY);
-  add(puzzleItem('Sekalaiset tehtävät', 'Tasollesi sopivia tehtäviä – taktinen silmä kehittyy toistolla.', 8));
+  // one fun thing, a different one each day
+  const fun = [convertItem(games, now), reviewItem(games, acts, now), puzzles.dailyDone !== todayKey() ? DAILY : null, RUSH, PLAY]
+    .filter((x): x is DailyItem => !!x && x.minutes <= fMin + 3);
+  for (let i = 0; i < fun.length && items.length < 3; i++) add(fun[(salt + i) % fun.length]);
+  add(puzzleItem('Sekalaiset tehtävät', 'Tasollesi sopivia tehtäviä – taktinen silmä kehittyy toistolla.', Math.round(fMin / 1.1) || 3));
   return items;
 }
 
@@ -297,7 +340,7 @@ function fromGoal(items: PlanItem[], due: number): DailyItem[] {
         return { ...base, target: Math.max(3, Math.min(20, Math.round(it.minutes / 1.2))), unit: 'tehtävää' };
       case 'mistakes':
         return due > 0
-          ? { ...base, target: Math.max(1, Math.min(due, Math.round(it.minutes / 1.4))), unit: 'asemaa' }
+          ? { ...base, target: Math.max(1, Math.min(due, Math.round(it.minutes * 1.5))), unit: 'korttia' }
           : { ...base, action: { kind: 'puzzles', theme: 'hangingPiece' }, id: uid({ kind: 'puzzles', theme: 'hangingPiece' }), title: 'Suojattomat nappulat', target: Math.max(3, Math.round(it.minutes / 1.2)), unit: 'tehtävää' };
       case 'course':
         return { ...base, target: Math.max(1, Math.round(it.minutes / 3)), unit: 'linjaa' };
@@ -314,18 +357,19 @@ export interface BuildInput {
   due: number;
   puzzles: PuzzleStats;
   goalItems?: PlanItem[];
+  len?: PlanLen;
   now?: Date;
 }
 
-export const planBasis = (games: StoredGame[], goalItems?: PlanItem[]) =>
-  `${games.length}:${games[0]?.summary.id ?? ''}:${goalItems ? 'g' + goalItems.length : ''}`;
+export const planBasis = (games: StoredGame[], goalItems?: PlanItem[], len: PlanLen = 20) =>
+  `${games.length}:${games[0]?.summary.id ?? ''}:${goalItems ? 'g' + goalItems.length : ''}:${len}`;
 
 export function buildDaily(inp: BuildInput): DailyPlan {
   const now = inp.now ?? new Date();
   const items = inp.goalItems?.length
     ? fromGoal(inp.goalItems, inp.due)
-    : freePlan(inp.games, inp.profile, inp.skills, inp.due, inp.puzzles, activity.get(), now);
-  return { day: dayKey(now), basis: planBasis(inp.games, inp.goalItems), items, headline: lastGameLine(inp.games), manual: [] };
+    : freePlan(inp.games, inp.profile, inp.skills, inp.due, inp.puzzles, activity.get(), now, inp.len ?? 20);
+  return { day: dayKey(now), basis: planBasis(inp.games, inp.goalItems, inp.len), items, headline: lastGameLine(inp.games), manual: [], len: inp.len };
 }
 
 /** The starter plan (no own games yet) gives way to a real one once games are analysed, keeping what was already done. */
@@ -339,6 +383,8 @@ export function upgradeStarter(old: DailyPlan, next: DailyPlan, progress: number
 
 /** Area the plan focuses on today, for the coach line ("Tänään: …"). */
 export function focusText(plan: DailyPlan): string | undefined {
+  const l = plan.items.find((x) => x.leak)?.leak;
+  if (l) return `Tänään painopiste: ${TYPE_INFO[l].title.toLowerCase()}.`;
   const it = plan.items.find((x) => x.area);
   return it?.area ? `Tänään painopiste: ${SKILL_INFO[it.area].label.toLowerCase()}.` : undefined;
 }

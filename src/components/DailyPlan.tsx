@@ -1,4 +1,4 @@
-import { focusText, type DailyItem } from '../lib/daily';
+import { focusText, PLAN_LENS, planLen, type DailyItem } from '../lib/daily';
 import { navigate } from '../lib/router';
 import { toggleManual, useDaily, type DailyState } from '../lib/useDaily';
 import type { SkillProfile } from '../lib/skills';
@@ -20,6 +20,7 @@ export function DailyPlan({ data, skills }: { data: ProfileData | null; skills: 
 
 /** The day's exercises. */
 export function PlanCard({ d }: { d: DailyState | null }) {
+  const len = planLen.use();
   if (!d) return <Card className="daily-card"><Spinner text="Ladataan päivän suunnitelmaa…" /></Card>;
   const { plan, progress, done, minutes, streak, week } = d;
   const total = plan.items.length;
@@ -35,6 +36,15 @@ export function PlanCard({ d }: { d: DailyState | null }) {
           <h2>Päivän suunnitelma</h2>
           <small>{all ? 'Kaikki tehty' : `${done}/${total} tehty · noin ${minutes} min`}</small>
         </div>
+        {!d.fromGoal && (
+          <div className="seg dp-len" role="group" aria-label="Suunnitelman pituus">
+            {PLAN_LENS.map((m) => (
+              <button key={m} className={m === len ? 'on' : ''} onClick={() => planLen.set(m)}>
+                {m} min
+              </button>
+            ))}
+          </div>
+        )}
         <div className="dp-streak" title={streak ? `${streak} päivän putki – harjoittelit ${streak === 1 ? 'tänään tai eilen' : `${streak} päivänä peräkkäin`}` : 'Tee yksikin harjoitus, niin putki alkaa'}>
           <span className={`dp-flame ${streak ? 'on' : ''}`}>
             <Icon name="flame" />

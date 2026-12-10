@@ -1,7 +1,7 @@
 // Lightweight log of training done in the app, used to tick off the daily plan automatically.
 import { createLocalStore } from './storage';
 
-export type ActKind = 'drill' | 'line' | 'play' | 'review' | 'rush';
+export type ActKind = 'drill' | 'line' | 'play' | 'review' | 'rush' | 'card';
 export interface Act {
   t: number;
   k: ActKind;

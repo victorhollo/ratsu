@@ -115,7 +115,10 @@ function Run({ drills, queue, puzzles }: { drills: MistakeDrill[]; queue: string
 
   if (!key) return <Done s={s} />;
   if (gone) return null;
-  const answered = (ok: boolean) => setS((x) => ({ ...x, ok: x.ok + (ok ? 1 : 0) }));
+  const answered = (ok: boolean) => {
+    logActivity('card', key);
+    setS((x) => ({ ...x, ok: x.ok + (ok ? 1 : 0) }));
+  };
   // also written straight to `session`: "Avaa kurssilla" leaves the page in the same click
   const next = () => {
     const n = { ...s, i: s.i + 1, res: null, t: Date.now() };

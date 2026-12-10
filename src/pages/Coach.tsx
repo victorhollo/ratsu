@@ -16,6 +16,7 @@ import { puzzleStats } from '../lib/puzzles';
 import { Kertaus } from './Kertaus';
 import { Progress } from '../components/ui';
 import { GoalCoach } from './Goal';
+import { LeakCard } from '../components/LeakCard';
 
 export function runPlan(a: PlanItem['action']) {
   switch (a.kind) {
@@ -169,6 +170,8 @@ function ProfileView({ p, due, data }: { p: Profile; due: number; data: ProfileD
       {skills && <SkillCard sp={skills} />}
 
       <DailyPlan data={data} skills={skills} />
+
+      <LeakCard games={data.games} />
 
       <div className="stat-row">
         <div className="stat"><strong>{p.games}</strong><div className="muted small">analysoitua peliä</div></div>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Art, Card, Go, Sparkline, type ArtName } from '../components/ui';
 import { PlanCard, nextItem } from '../components/DailyPlan';
 import { dailyPuzzle, loadPuzzles, puzzleStats, todayKey, type Puzzle } from '../lib/puzzles';
@@ -12,6 +12,9 @@ import { useNewGames } from '../lib/newGames';
 import { runBatch, useBatch } from '../lib/jobs';
 import { GameList } from './Analyze';
 import { runPlan } from './Coach';
+import { WeekCard } from '../components/WeekCard';
+import { hasReport, weekReport } from '../lib/weekly';
+import { activity } from '../lib/activity';
 import stage from '../assets/art/stage.webp';
 
 const PUZZLE_GOAL = 10;
@@ -40,8 +43,12 @@ function useHome() {
   const left = d ? d.plan.items.length - d.done : 0;
   const empty = games.length === 0;
   const word = NUM[left] ?? String(left);
+  // Mondays: last week's report takes the rating card's place
+  const acts = activity.use();
+  const monday = new Date().getDay() === 1;
+  const week = useMemo(() => (monday && data ? hasReport(weekReport(data.games, acts, stats)) : false), [monday, data, acts, stats]);
   return {
-    games, d, empty,
+    games, d, empty, week, all: data?.games ?? [],
     next: nextItem(d),
     named: !!(settings.chesscom || settings.lichess),
     rating: stats.rating,
@@ -203,7 +210,7 @@ function Full({ h }: { h: HomeData }) {
         <Stats h={h} />
         <div className="ha-side">
           <PlanCard d={h.d} />
-          <Rating h={h} />
+          {h.week ? <WeekCard games={h.all} rows={2} /> : <Rating h={h} />}
         </div>
       </div>
       <Tiles h={h} />

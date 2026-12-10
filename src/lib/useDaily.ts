@@ -1,8 +1,9 @@
 import { useEffect, useMemo } from 'react';
 import { activity } from './activity';
-import { buildDaily, dailyHistory, dailyStore, dailyStreak, planBasis, progressOf, upgradeStarter, weekDots, type DailyPlan } from './daily';
+import { buildDaily, dailyHistory, dailyStore, dailyStreak, planBasis, planLen, progressOf, upgradeStarter, weekDots, type DailyPlan } from './daily';
 import { buildPlan, currentWeek, dayKey, goalStore, weekdayMon } from './goal';
 import { puzzleStats } from './puzzles';
+import { useReviewQueue } from './review';
 import { buildSkills, type SkillProfile } from './skills';
 import { useGameIndex } from './storage';
 import type { ProfileData } from './useProfile';
@@ -30,6 +31,8 @@ export function useDaily(data: ProfileData | null, skills: SkillProfile | null):
   const index = useGameIndex();
   const goal = goalStore.use();
   const hist = dailyHistory.use();
+  const len = planLen.use();
+  const queue = useReviewQueue(data);
   const today = dayKey();
 
   const goalItems = useMemo(() => {
@@ -43,21 +46,22 @@ export function useDaily(data: ProfileData | null, skills: SkillProfile | null):
   const progress = fresh ? progressOf(fresh.items, { acts, puzzles, index, manual: fresh.manual }) : null;
   const touched = !!progress?.some((x) => x > 0);
 
-  // (re)build: a new day, or new games / goal while nothing has been done yet
+  // (re)build: a new day, a new length, or new games / goal while nothing has been done yet
   useEffect(() => {
-    if (!data) return;
-    const basis = planBasis(data.games, goalItems);
+    if (!data || !queue) return;
+    const basis = planBasis(data.games, goalItems, len);
     if (fresh && fresh.basis === basis) return;
-    const next = buildDaily({ games: data.games, profile: data.profile, skills, due: data.due.length, puzzles, goalItems });
-    if (fresh && touched) {
+    const next = buildDaily({ games: data.games, profile: data.profile, skills, due: queue.length, puzzles, goalItems, len });
+    // a chosen length always applies; done work carries over by item id
+    if (fresh && touched && (fresh.len ?? 20) === len) {
       // started plans stay as they are for the day, except the starter plan once the first games are in
       const up = upgradeStarter(fresh, next, progress!);
       if (up) dailyStore.set(() => up);
       return;
     }
-    dailyStore.set(() => next);
+    dailyStore.set(() => (fresh ? { ...next, manual: fresh.manual } : next));
     // puzzles is read at build time only
-  }, [data, skills, goalItems, fresh?.basis, fresh?.day, touched]);
+  }, [data, skills, goalItems, fresh?.basis, fresh?.day, touched, len, !queue]);
 
   const done = progress && fresh ? progress.filter((x, i) => x >= fresh.items[i].target).length : 0;
   const total = fresh?.items.length ?? 0;
