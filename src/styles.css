@@ -1221,3 +1221,26 @@ kbd { display: inline-block; min-width: 24px; padding: 2px 6px; border-radius: 6
 .gap-row:first-child { border-top: 0; }
 .gap-row p { margin: 0; }
 .pgn-in { width: 100%; box-sizing: border-box; margin: 8px 0; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line2); background: var(--bg); color: inherit; font: 13px/1.4 ui-monospace, monospace; resize: vertical; }
+
+/* theme ratings (Taktiikka) */
+.tr-list { display: flex; flex-direction: column; }
+.tr-row { display: grid; grid-template-columns: minmax(110px, 180px) 1fr 84px; align-items: center; gap: 14px; padding: 9px 0; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; cursor: pointer; color: var(--text); font: inherit; }
+.tr-row:first-child { border-top: 0; }
+.tr-row:hover .tr-name { text-decoration: underline; }
+.tr-name { font-size: 14px; }
+.tr-bar { position: relative; height: 8px; border-radius: 4px; background: var(--card2); }
+.tr-mid { position: absolute; left: 50%; top: -4px; bottom: -4px; width: 2px; background: var(--line2); }
+.tr-fill { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
+.tr-fill.down { background: var(--f-bad); }
+.tr-fill.up { background: var(--f-good); }
+.tr-num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.tr-num small { color: var(--muted); font-weight: 400; }
+.tr-foot { margin: 8px 0 12px; }
+@media (max-width: 600px) { .tr-row { grid-template-columns: 96px 1fr 70px; gap: 10px; } }
+
+/* calculation drills */
+.calc-opts { display: flex; flex-direction: column; gap: 8px; }
+.calc-opts .btn { justify-content: flex-start; }
+.blind-line { display: flex; flex-wrap: wrap; gap: 6px 10px; margin: 10px 0 0; }
+.blind-line .me { font-weight: 600; }
+.blind-line .opp { color: var(--muted); }

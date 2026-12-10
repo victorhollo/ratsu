@@ -170,7 +170,7 @@ if (typeof indexedDB !== 'undefined') void loadIndex();
 // After a scoring change, bring every stored game (and the list's accuracy numbers) up to date in the background.
 const MIGRATED_KEY = 'ratsu.analysisVersion';
 setTimeout(async () => {
-  if (Number(localStorage.getItem(MIGRATED_KEY) ?? 0) >= ANALYSIS_VERSION) return;
+  if (typeof indexedDB === 'undefined' || Number(localStorage.getItem(MIGRATED_KEY) ?? 0) >= ANALYSIS_VERSION) return;
   for (const s of await loadIndex()) await loadGame(s.id);
   localStorage.setItem(MIGRATED_KEY, String(ANALYSIS_VERSION));
 }, 1500);

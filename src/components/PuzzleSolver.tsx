@@ -17,13 +17,19 @@ function applyUci(fen: string, u: string): { fen: string; from: string; to: stri
  * `strict` (Puzzle Rush): the first wrong move ends the puzzle.
  */
 export function PuzzleSolver({
-  puzzle, onResult, strict = false, showRating = true, footer,
+  puzzle, onResult, strict = false, showRating = true, footer, blind = false, locked = false, skipIntro = false,
 }: {
   puzzle: Puzzle;
   onResult?: (ok: boolean) => void;
   strict?: boolean;
   showRating?: boolean;
   footer?: (state: PuzzleState, reveal: () => void) => React.ReactNode;
+  /** pieces hidden (blindfold); the moves are listed as text */
+  blind?: boolean;
+  /** no moves yet (the page asks something first) */
+  locked?: boolean;
+  /** start right after the opponent's first move */
+  skipIntro?: boolean;
 }) {
   const fens = useMemo(() => {
     const out = [puzzle.fen];
@@ -39,7 +45,7 @@ export function PuzzleSolver({
     return out;
   }, [puzzle]);
   const solver = puzzle.fen.split(' ')[1] === 'w' ? 'b' : 'w';
-  const [k, setK] = useState(0); // number of puzzle moves applied
+  const [k, setK] = useState(skipIntro ? 1 : 0); // number of puzzle moves applied
   const [state, setState] = useState<PuzzleState>('playing');
   const [failed, setFailed] = useState(false);
   const [hint, setHint] = useState(0);
@@ -59,6 +65,7 @@ export function PuzzleSolver({
 
   // play the opponent's first move
   useEffect(() => {
+    if (skipIntro) return;
     later(() => {
       playSan(applyUci(fens[0], puzzle.moves[0]).san);
       setK(1);
@@ -66,9 +73,10 @@ export function PuzzleSolver({
   }, []);
 
   const n = puzzle.moves.length;
+  const sans = useMemo(() => puzzle.moves.map((u, i) => applyUci(fens[i], u).san), [puzzle, fens]);
   const fen = flash?.fen ?? (alt && k >= n ? alt.fen : fens[k]);
   const lastUci = k > 0 ? puzzle.moves[k - 1] : null;
-  const myTurn = state === 'playing' && k >= 1 && k < n && k % 2 === 1 && !flash;
+  const myTurn = state === 'playing' && !locked && k >= 1 && k < n && k % 2 === 1 && !flash;
 
   const onMove = (m: BoardMove) => {
     const exp = puzzle.moves[k];
@@ -128,6 +136,8 @@ export function PuzzleSolver({
   else if (state === 'failed') status = <span className="error-text">{strict ? 'Väärin.' : 'Ratkaisu näytetty.'}</span>;
   else if (flash) status = <span className="error-text">Ei aivan – yritä uudelleen.</span>;
   else if (k === 0) status = <span className="muted">Vastustaja siirtää…</span>;
+  else if (locked && !blind) status = <span className="muted">Vastaa ensin kysymykseen.</span>;
+  else if (locked) status = <span className="muted">Muista asema.</span>;
   else if (myTurn) status = <span>Sinun vuorosi: löydä paras siirto {solver === 'w' ? 'valkeilla' : 'mustilla'}.</span>;
   else status = <span className="muted">…</span>;
 
@@ -141,7 +151,13 @@ export function PuzzleSolver({
         lastMove={last}
         highlights={hl}
         arrows={hint >= 2 && myTurn ? uciArrow(puzzle.moves[k]) : []}
+        blind={blind && state === 'playing'}
       />
+      {blind && k > 1 && (
+        <p className="blind-line small">
+          {sans.slice(1, k).map((x, i) => <span key={i} className={i % 2 ? 'opp' : 'me'}>{x}</span>)}
+        </p>
+      )}
       <div className="puzzle-bar">
         <span className={`pdot ${solver}`} />
         <div className="grow">{status}</div>

@@ -6,10 +6,11 @@ import { Icon } from '../components/Icon';
 import { Back, Card, Go, HubItem, PageHead, Spinner } from '../components/ui';
 import { LESSONS, lessonById } from '../data/tacticLessons';
 import {
-  ALL_THEMES, MAIN_THEMES, THEME_GROUPS, dailyPuzzle, loadPuzzles, pickPuzzle, puzzleStats, recordResult, rushSequence, themeFi, themeStats, todayKey,
+  ALL_THEMES, MAIN_THEMES, THEME_GROUPS, dailyPuzzle, loadPuzzles, pickPuzzle, puzzleStats, recordResult, rushSequence, targetRating, themeFi, themeRatings, themeStats, todayKey,
   type Puzzle,
 } from '../lib/puzzles';
 import { navigate } from '../lib/router';
+import { Calc, QuietTask, findQuiet, type Quiet } from './Calc';
 import { logActivity } from '../lib/activity';
 import { createLocalStore } from '../lib/storage';
 
@@ -32,14 +33,14 @@ export function Tactics({ sub, arg, query }: { sub?: string; arg?: string; query
   if (sub === 'uhka') return <Threat />;
   if (sub === 'suosikit') return <Favs />;
   if (sub === 'oppitunti' && arg) return <Lesson id={arg} />;
+  if (sub === 'laskenta') return <Calc mode={arg} />;
   return <Hub />;
 }
 
 function Hub() {
   const st = puzzleStats.use();
   const lp = lessonProgress.use();
-  const stats = useMemo(() => themeStats(), [st]);
-  const weak = stats.filter((t) => t.n >= 4).sort((a, b) => a.ok / a.n - b.ok / b.n).slice(0, 3);
+  const ratings = useMemo(() => themeRatings(3, st), [st]);
   return (
     <div className="page">
       <PageHead title="Taktiikka." grey="Näe isku ennen muita." art="knight" />
@@ -61,22 +62,13 @@ function Hub() {
           onClick={() => navigate('taktiikka/rush')}
         />
         <HubItem title="Mattisprintti" sub={`Matti yhdellä, 60 sekuntia${sprintBest.get() ? ` · ennätys ${sprintBest.get()}` : ''}`} onClick={() => navigate('taktiikka/matti')} />
+        <HubItem title="Laskenta" sub="Sokkotehtävät, laske loppuun, ehdokassiirrot" onClick={() => navigate('taktiikka/laskenta')} />
         <HubItem title="Näe uhka" sub="Mitä vastustaja uhkaa? Estä möhläykset" onClick={() => navigate('taktiikka/uhka')} />
         <HubItem title="Tallennetut tehtävät" sub={`${favPuzzles.get().length} tallennettu`} onClick={() => navigate('taktiikka/suosikit')} />
         <HubItem title="Tehtäväarkki" sub="12 tehtävää tulostettavaksi" onClick={() => navigate('tehtavaarkki')} />
       </div>
 
-      {weak.length > 0 && (
-        <Card title="Heikoimmat teemasi">
-          <div className="chips">
-            {weak.map((t) => (
-              <button key={t.theme} className="chip" onClick={() => navigate(`taktiikka/tehtavat?teema=${t.theme}`)}>
-                {themeFi(t.theme)} · {Math.round((t.ok / t.n) * 100)} %
-              </button>
-            ))}
-          </div>
-        </Card>
-      )}
+      {ratings.length > 0 && <ThemeRatings list={ratings} overall={st.rating} />}
 
       <Card title="Harjoittele teemaa" actions={<button className="btn small" onClick={() => navigate('taktiikka/teemat')}>Kaikki teemat</button>}>
         <div className="chips">
@@ -107,11 +99,42 @@ function Hub() {
   );
 }
 
+/** Your rating in each theme against your overall puzzle rating, weakest first. */
+function ThemeRatings({ list, overall }: { list: { theme: string; r: number; n: number }[]; overall: number }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? list : list.slice(0, 6);
+  const span = Math.max(300, ...list.map((t) => Math.abs(t.r - overall) + 50));
+  const x = (r: number) => `${(50 + ((r - overall) / span) * 50).toFixed(1)}%`;
+  const weakest = list[0];
+  return (
+    <Card title="Teemavahvuudet">
+      <div className="tr-list">
+        {shown.map((t) => (
+          <button key={t.theme} className="tr-row" onClick={() => navigate(`taktiikka/tehtavat?teema=${t.theme}`)}>
+            <span className="tr-name">{themeFi(t.theme)}</span>
+            <span className="tr-bar" aria-hidden>
+              <span className="tr-mid" />
+              <span className={`tr-fill ${t.r < overall ? 'down' : 'up'}`} style={t.r < overall ? { left: x(t.r), right: '50%' } : { left: '50%', right: `calc(100% - ${x(t.r)})` }} />
+            </span>
+            <span className="tr-num">{t.r}<small> · {t.n}</small></span>
+          </button>
+        ))}
+      </div>
+      <p className="muted small tr-foot">Keskiviiva = tehtävävahvuutesi {overall}. Luku · ratkaistut tehtävät.</p>
+      <div className="row wrap">
+        <button className="btn primary" onClick={() => navigate(`taktiikka/tehtavat?teema=${weakest.theme}`)}>Harjoittele heikointa: {themeFi(weakest.theme)}</button>
+        {list.length > 6 && <button className="btn" onClick={() => setAll(!all)}>{all ? 'Näytä vähemmän' : `Näytä kaikki ${list.length}`}</button>}
+      </div>
+    </Card>
+  );
+}
+
 /** Theme puzzles: every pattern in its own group, with puzzle counts and the user's own score. */
 function Themes() {
   const list = usePuzzles();
   const st = puzzleStats.use();
   const stats = useMemo(() => new Map(themeStats().map((t) => [t.theme, t])), [st]);
+  const tr = useMemo(() => new Map(themeRatings(1, st).map((t) => [t.theme, t.r])), [st]);
   const count = useMemo(() => {
     const m = new Map<string, number>();
     for (const p of list ?? []) for (const t of p.themes) m.set(t, (m.get(t) ?? 0) + 1);
@@ -133,6 +156,7 @@ function Themes() {
                   <span className="muted small">
                     {list ? `${count.get(t) ?? 0} tehtävää` : '…'}
                     {s ? ` · ${Math.round((s.ok / s.n) * 100)} % oikein` : ''}
+                    {tr.has(t) ? ` · ${tr.get(t)}` : ''}
                   </span>
                 </button>
               );
@@ -151,32 +175,56 @@ function Trainer({ theme }: { theme?: string }) {
   const [n, setN] = useState(0);
   const [delta, setDelta] = useState<number | null>(null);
   const before = useRef(st.rating);
+  // every fifth task in mixed puzzles has no tactic at all (found by the engine in the background)
+  const [quiet, setQuiet] = useState<Quiet | null>(null);
+  const quietNext = useRef<Quiet | null>(null);
+  const looking = useRef(false);
+  const quietTurn = !theme && n % 5 === 4;
 
   useEffect(() => {
-    if (list) setP(pickPuzzle(list, puzzleStats.get().rating, theme));
-  }, [list, theme, n]);
+    if (!list) return;
+    if (quietTurn && quietNext.current) {
+      setQuiet(quietNext.current);
+      quietNext.current = null;
+      return;
+    }
+    setQuiet(null);
+    setP(pickPuzzle(list, targetRating(theme), theme));
+    if (!theme && n % 5 === 2 && !quietNext.current && !looking.current) {
+      looking.current = true;
+      findQuiet(list, puzzleStats.get().rating).then((q) => {
+        quietNext.current = q;
+        looking.current = false;
+      });
+    }
+  }, [list, theme, n]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!list) return <Spinner text="Ladataan tehtäviä…" />;
   if (!p) return <Card title="Ei tehtäviä tälle teemalle">{null}</Card>;
+  const tr = theme ? st.themes?.[theme] : undefined;
   return (
     <div className="analysis-layout">
       <div className="board-col">
-        <PuzzleSolver
-          key={p.id + n}
-          puzzle={p}
-          onResult={(ok) => {
-            before.current = puzzleStats.get().rating;
-            recordResult(p, ok);
-            setDelta(puzzleStats.get().rating - before.current);
-          }}
-          footer={(state) =>
-            state !== 'playing' && (
-              <button className="btn primary big" onClick={() => { setDelta(null); setN(n + 1); }}>
-                Seuraava tehtävä
-              </button>
-            )
-          }
-        />
+        {quiet ? (
+          <QuietTask key={quiet.fen} q={quiet} onNext={() => { setDelta(null); setN(n + 1); }} />
+        ) : (
+          <PuzzleSolver
+            key={p.id + n}
+            puzzle={p}
+            onResult={(ok) => {
+              before.current = puzzleStats.get().rating;
+              recordResult(p, ok);
+              setDelta(puzzleStats.get().rating - before.current);
+            }}
+            footer={(state) =>
+              state !== 'playing' && (
+                <button className="btn primary big" onClick={() => { setDelta(null); setN(n + 1); }}>
+                  Seuraava tehtävä
+                </button>
+              )
+            }
+          />
+        )}
       </div>
       <div className="side-col">
         {theme ? <Back to="taktiikka/teemat">Teemapulmat</Back> : <Back to="taktiikka">Taktiikka</Back>}
@@ -185,9 +233,12 @@ function Trainer({ theme }: { theme?: string }) {
             {st.rating}
             {delta !== null && <span className={delta >= 0 ? 'ok-text' : 'error-text'}> {delta >= 0 ? '+' : ''}{delta}</span>}
           </div>
-          <p className="muted small">Tehtävävahvuus · putki {st.streak} · paras {st.best}</p>
-          <FavButton id={p.id} />
-          {delta !== null && (
+          <p className="muted small">
+            Tehtävävahvuus · putki {st.streak} · paras {st.best}
+            {tr && <><br />{themeFi(theme!)}: {tr.r} ({tr.n} tehtävää)</>}
+          </p>
+          {!quiet && <FavButton id={p.id} />}
+          {delta !== null && !quiet && (
             <p className="small">
               Teemat: {p.themes.filter((t) => ALL_THEMES.includes(t)).map(themeFi).join(', ') || '–'}
             </p>

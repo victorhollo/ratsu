@@ -108,6 +108,8 @@ export interface PuzzleStats {
   rushBest: number;
   recent: { id: string; ok: boolean; r: number; ts: number; themes: string[] }[];
   dailyDone?: string; // yyyy-mm-dd
+  /** puzzle rating per theme */
+  themes?: Record<string, { r: number; n: number }>;
 }
 
 export const puzzleStats = createLocalStore<PuzzleStats>('ratsu.puzzles', {
@@ -120,11 +122,34 @@ export function eloUpdate(user: number, puzzle: number, ok: boolean, games: numb
   return Math.round(user + k * ((ok ? 1 : 0) - exp));
 }
 
+/** Themes that get their own rating (phase tags say nothing about a pattern). */
+const RATED = new Set(ALL_THEMES.filter((t) => t !== 'opening' && t !== 'middlegame'));
+
+/** Theme ratings rebuilt from the recent history, for stats saved before theme ratings existed. */
+function backfillThemes(s: PuzzleStats): Record<string, { r: number; n: number }> {
+  const out: Record<string, { r: number; n: number }> = {};
+  for (const x of [...s.recent].reverse())
+    for (const t of x.themes) {
+      if (!RATED.has(t)) continue;
+      const v = out[t] ?? { r: x.r, n: 0 };
+      // the puzzle was picked near your rating at the time
+      out[t] = { r: Math.max(400, eloUpdate(v.r, x.r, x.ok, v.n)), n: v.n + 1 };
+    }
+  return out;
+}
+
 export function recordResult(p: Puzzle, ok: boolean) {
   puzzleStats.set((s) => {
     const rating = Math.max(400, eloUpdate(s.rating, p.rating, ok, s.games));
+    const themes = { ...(s.themes ?? backfillThemes(s)) };
+    for (const t of p.themes) {
+      if (!RATED.has(t)) continue;
+      const v = themes[t] ?? { r: s.rating, n: 0 };
+      themes[t] = { r: Math.max(400, eloUpdate(v.r, p.rating, ok, v.n)), n: v.n + 1 };
+    }
     return {
       ...s,
+      themes,
       rating,
       games: s.games + 1,
       streak: ok ? s.streak + 1 : 0,
@@ -134,6 +159,33 @@ export function recordResult(p: Puzzle, ok: boolean) {
   });
   // a missed puzzle comes back tomorrow in the review queue
   if (!ok) addCard('p:' + p.id, Date.now() + DAY);
+}
+
+export interface ThemeRating {
+  theme: string;
+  r: number;
+  n: number;
+}
+
+/** Your rating in each theme you have met at least `min` times, weakest first. */
+export function themeRatings(min = 3, s = puzzleStats.get()): ThemeRating[] {
+  const t = s.themes ?? backfillThemes(s);
+  return Object.entries(t)
+    .filter(([, v]) => v.n >= min)
+    .map(([theme, v]) => ({ theme, ...v }))
+    .sort((a, b) => a.r - b.r);
+}
+
+/**
+ * Difficulty to aim for: a bit under your rating, so that about 3 of 4 puzzles go right,
+ * nudged by how the last 20 went (the best place to learn is 70–80 % success).
+ */
+export function targetRating(theme?: string, s = puzzleStats.get()): number {
+  const tr = theme ? (s.themes ?? backfillThemes(s))[theme] : undefined;
+  const base = tr && tr.n >= 5 ? tr.r : s.rating;
+  const last = s.recent.filter((r) => !theme || r.themes.includes(theme)).slice(0, 20);
+  const rate = last.length >= 5 ? last.filter((r) => r.ok).length / last.length : 0.75;
+  return Math.round(base - 120 + Math.max(-230, Math.min(270, (rate - 0.75) * 900)));
 }
 
 /** Picks a puzzle near `rating`, optionally of a given theme, avoiding recently seen ones. */
