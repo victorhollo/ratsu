@@ -1,4 +1,4 @@
-import { runPlan } from '../pages/Coach';
+import { runPlan } from '../lib/runPlan';
 import { SKILL_INFO, weakest, type Skill, type SkillProfile } from '../lib/skills';
 import { Icon } from './Icon';
 import { Card } from './ui';

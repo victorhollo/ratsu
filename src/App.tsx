@@ -1,35 +1,38 @@
-import { useEffect, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { JobBanner, Analyze } from './pages/Analyze';
-import { Coach } from './pages/Coach';
-import { FreeBoard } from './pages/FreeBoard';
 import { Home } from './pages/Home';
-import { Openings } from './pages/Openings';
-import { Play } from './pages/Play';
-import { Review } from './pages/Review';
-import { Settings } from './pages/Settings';
-import { Tactics } from './pages/Tactics';
 import { navigate, useRoute } from './lib/router';
 import { Icon } from './components/Icon';
 import { Go, PageHead } from './components/ui';
 import { ClsDefs } from './components/ClsIcon';
-import { Practice } from './pages/Practice';
-import { Endgames } from './pages/Endgames';
-import { Coords } from './pages/Coords';
-import { Repertoire } from './pages/Repertoire';
+import { Spinner } from './components/ui';
 import { SideGoal, SideRecent } from './components/SideExtras';
 import { Shortcuts } from './components/Shortcuts';
-import { Strategy } from './pages/Strategy';
-import { Campaign } from './pages/Campaign';
-import { Vision } from './pages/Vision';
-import { Guess } from './pages/Guess';
-import { Quiz } from './pages/Quiz';
-import { Stats } from './pages/Stats';
-import { Tree } from './pages/Tree';
-import { Achievements } from './pages/Achievements';
-import { PrintSheet } from './pages/PrintSheet';
-import { Kertaus } from './pages/Kertaus';
-import { Gambits } from './pages/Gambits';
-import { RepBuilder } from './pages/RepBuilder';
+
+// Pages load on first visit, so the start is quick on a phone.
+const Coach = lazy(() => import('./pages/Coach').then((m) => ({ default: m.Coach })));
+const FreeBoard = lazy(() => import('./pages/FreeBoard').then((m) => ({ default: m.FreeBoard })));
+const Openings = lazy(() => import('./pages/Openings').then((m) => ({ default: m.Openings })));
+const Play = lazy(() => import('./pages/Play').then((m) => ({ default: m.Play })));
+const Review = lazy(() => import('./pages/Review').then((m) => ({ default: m.Review })));
+const Settings = lazy(() => import('./pages/Settings').then((m) => ({ default: m.Settings })));
+const Tactics = lazy(() => import('./pages/Tactics').then((m) => ({ default: m.Tactics })));
+const Practice = lazy(() => import('./pages/Practice').then((m) => ({ default: m.Practice })));
+const Endgames = lazy(() => import('./pages/Endgames').then((m) => ({ default: m.Endgames })));
+const Coords = lazy(() => import('./pages/Coords').then((m) => ({ default: m.Coords })));
+const Repertoire = lazy(() => import('./pages/Repertoire').then((m) => ({ default: m.Repertoire })));
+const Strategy = lazy(() => import('./pages/Strategy').then((m) => ({ default: m.Strategy })));
+const Campaign = lazy(() => import('./pages/Campaign').then((m) => ({ default: m.Campaign })));
+const Vision = lazy(() => import('./pages/Vision').then((m) => ({ default: m.Vision })));
+const Guess = lazy(() => import('./pages/Guess').then((m) => ({ default: m.Guess })));
+const Quiz = lazy(() => import('./pages/Quiz').then((m) => ({ default: m.Quiz })));
+const Stats = lazy(() => import('./pages/Stats').then((m) => ({ default: m.Stats })));
+const Tree = lazy(() => import('./pages/Tree').then((m) => ({ default: m.Tree })));
+const Achievements = lazy(() => import('./pages/Achievements').then((m) => ({ default: m.Achievements })));
+const PrintSheet = lazy(() => import('./pages/PrintSheet').then((m) => ({ default: m.PrintSheet })));
+const Kertaus = lazy(() => import('./pages/Kertaus').then((m) => ({ default: m.Kertaus })));
+const Gambits = lazy(() => import('./pages/Gambits').then((m) => ({ default: m.Gambits })));
+const RepBuilder = lazy(() => import('./pages/RepBuilder').then((m) => ({ default: m.RepBuilder })));
 
 const NAV: { to: string; label: string; match: string[]; subs?: { to: string; label: string; match: string }[] }[] = [
   { to: '', label: 'Tänään', match: [''] },
@@ -192,7 +195,7 @@ export function App() {
       </header>
       <main className="main">
         {p0 !== 'peli' && p0 !== 'analyysi' && p0 !== 'lauta' && <JobBanner />}
-        {page}
+        <Suspense fallback={<Spinner />}>{page}</Suspense>
       </main>
       <nav className="bottomnav">
         <div>

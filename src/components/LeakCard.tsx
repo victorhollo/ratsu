@@ -3,7 +3,7 @@ import { recentGames } from '../lib/daily';
 import { leaks, TYPE_INFO } from '../lib/mistakeTypes';
 import { themeFi } from '../lib/puzzles';
 import type { StoredGame } from '../lib/storage';
-import { runPlan } from '../pages/Coach';
+import { runPlan } from '../lib/runPlan';
 import { Card } from './ui';
 
 /** The three mistake types that cost the most winning chances in recent games, each with its practice. */

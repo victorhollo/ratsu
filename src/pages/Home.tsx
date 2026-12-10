@@ -11,7 +11,7 @@ import { useDaily, useSkills } from '../lib/useDaily';
 import { useNewGames } from '../lib/newGames';
 import { runBatch, useBatch } from '../lib/jobs';
 import { GameList } from './Analyze';
-import { runPlan } from './Coach';
+import { runPlan } from '../lib/runPlan';
 import { WeekCard } from '../components/WeekCard';
 import { hasReport, weekReport } from '../lib/weekly';
 import { activity } from '../lib/activity';

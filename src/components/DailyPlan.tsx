@@ -3,7 +3,7 @@ import { navigate } from '../lib/router';
 import { toggleManual, useDaily, type DailyState } from '../lib/useDaily';
 import type { SkillProfile } from '../lib/skills';
 import type { ProfileData } from '../lib/useProfile';
-import { runPlan } from '../pages/Coach';
+import { runPlan } from '../lib/runPlan';
 import { Icon } from './Icon';
 import { Card, Spinner } from './ui';
 
