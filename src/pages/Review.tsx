@@ -19,11 +19,11 @@ import { gameContext } from '../lib/ai';
 import { checkAnswer } from '../lib/aiGuard';
 import { engineAnswer } from '../lib/askEngine';
 import { factMoves } from '../lib/facts';
-import { evalOnce } from '../lib/live';
+import { evalOnce, findThreat } from '../lib/live';
 import { linkMoves, moveView } from '../lib/moveLinks';
 import { formatLine, uciLineToSan } from '../lib/chessutil';
 import { courseForOpening } from '../lib/coach';
-import { n1, loadGame, type StoredGame } from '../lib/storage';
+import { moveNotes, n1, loadGame, type StoredGame } from '../lib/storage';
 import { copyText, download, fileSafe, reviewCard, shareOrDownload } from '../lib/share';
 import { logActivity, activity, dayStart } from '../lib/activity';
 import { navigate } from '../lib/router';
@@ -114,6 +114,11 @@ function ReviewView({ g, startPly, back }: { g: StoredGame; startPly?: number; b
   const n = a.plies.length;
   const start = startPly && startPly > 0 && startPly <= n ? startPly : 0;
   const [ply, setPly] = useState(start);
+  // "Mitä vastustaja uhkasi?": the opponent's threat before an own mistake
+  const [threatView, setThreatView] = useState<{ ply: number; fen: string; from: string; to: string; san: string } | 'none' | 'wait' | null>(null);
+  const plyNow = useRef(ply);
+  plyNow.current = ply;
+  useEffect(() => setThreatView(null), [ply]);
   const [vari, setVari] = useState<Vari | null>(null);
   const [flip, setFlip] = useState(me === 'b');
   // until the user touches the switch, the engine is on only in own lines
@@ -336,6 +341,13 @@ function ReviewView({ g, startPly, back }: { g: StoredGame; startPly?: number; b
     setPly(k);
   };
 
+  const showThreat = async (x: PlyAnalysis) => {
+    setThreatView('wait');
+    const t = await findThreat(x.fenBefore, x.color, 8);
+    if (plyNow.current !== x.ply) return;
+    setThreatView(t ? { ply: x.ply, fen: x.fenBefore, from: t.uci.slice(0, 2), to: t.uci.slice(2, 4), san: t.san } : 'none');
+  };
+
   const nextMistake = () => {
     const k = a.plies.find((x) => x.ply > ply && ERR.has(x.cls) && (!me || x.color === me));
     if (k) goMove(k.ply);
@@ -346,7 +358,10 @@ function ReviewView({ g, startPly, back }: { g: StoredGame; startPly?: number; b
   let lastMove: [string, string] | null = null;
   let arrows = [] as ReturnType<typeof uciArrow>;
   let badge = null as { square: string; cls: Cls } | null;
-  if (refView) {
+  const tv = threatView && typeof threatView === 'object' && threatView.ply === ply ? threatView : null;
+  if (tv && !vari && !lf) {
+    arrows = [{ from: tv.from, to: tv.to, color: ARROW_RGBA.red }];
+  } else if (refView) {
     lastMove = [refView.from, refView.to];
     arrows = [{ from: refView.from, to: refView.to, color: ARROW_RGBA[refView.color] }];
     if (chatView?.cls) badge = { square: chatView.to, cls: chatView.cls };
@@ -369,7 +384,7 @@ function ReviewView({ g, startPly, back }: { g: StoredGame; startPly?: number; b
 
   useStepSound(lf?.fen ?? fen, lf ? ls.n + 1 : vari ? vari.base + vari.idx : ply, lf ? lf.san : vari ? (vari.idx ? vari.moves[vari.idx - 1]?.san : a.plies[vari.base - 1]?.san) : p?.san);
 
-  const boardFen = refView?.fen ?? lf?.fen ?? fen;
+  const boardFen = (tv && !vari && !lf ? tv.fen : null) ?? refView?.fen ?? lf?.fen ?? fen;
   const top = flip ? 'w' : 'b';
   const player = (c: 'w' | 'b') => (
     <div className="pstrip">
@@ -535,10 +550,19 @@ function ReviewView({ g, startPly, back }: { g: StoredGame; startPly?: number; b
                       <Icon name="bulb" /> Paras jatko
                     </button>
                   ) : null}
+                  {ERR.has(p.cls) && (!me || p.color === me) && (
+                    <button className="btn" disabled={threatView === 'wait'} onClick={() => showThreat(p)}>
+                      Vastustajan uhka
+                    </button>
+                  )}
                   <button className="btn" onClick={nextMistake}>
                     Seuraava virhe <Icon name="chev" />
                   </button>
                 </div>
+                {threatView === 'wait' && <p className="muted small">Lasketaan…</p>}
+                {threatView === 'none' && <p className="small">Ei suoraa uhkaa ennen siirtoasi.</p>}
+                {tv && <p className="small">Ennen siirtoasi vastustaja uhkasi <b>{tv.san}</b> (punainen nuoli).</p>}
+                {ERR.has(p.cls) && me && p.color === me && <MoveNote k={`${g.summary.id}:${p.ply}`} />}
               </Card>
             ) : (
               <Card className="move-card">
@@ -951,5 +975,25 @@ function VariLine({ baseFen, moves, plies, idx, onSelect }: { baseFen: string; m
         );
       })}
     </div>
+  );
+}
+
+/** "Mitä ajattelit?" – a short note on an own mistake, shown again in Kertaus. */
+function MoveNote({ k }: { k: string }) {
+  const notes = moveNotes.use();
+  const [v, setV] = useState(notes[k] ?? '');
+  useEffect(() => setV(moveNotes.get()[k] ?? ''), [k]);
+  const save = () =>
+    moveNotes.set((o) => {
+      const n = { ...o };
+      if (v.trim()) n[k] = v.trim();
+      else delete n[k];
+      return n;
+    });
+  return (
+    <label className="move-note">
+      <span className="small muted">Mitä ajattelit?</span>
+      <textarea rows={2} value={v} maxLength={300} onChange={(e) => setV(e.target.value)} onBlur={save} placeholder="Esim. en nähnyt lähetin hyökkäystä" />
+    </label>
   );
 }

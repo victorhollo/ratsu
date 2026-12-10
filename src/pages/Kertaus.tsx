@@ -11,7 +11,7 @@ import { winPct } from '../lib/analysis';
 import type { MistakeDrill } from '../lib/coach';
 import { evalOnce } from '../lib/live';
 import { navigate } from '../lib/router';
-import { shortDate } from '../lib/storage';
+import { moveNotes, shortDate } from '../lib/storage';
 import { useProfile } from '../lib/useProfile';
 import { loadPuzzles, themeFi, ALL_THEMES, type Puzzle } from '../lib/puzzles';
 import { playMoveSound, playSan } from '../lib/sound';
@@ -245,6 +245,7 @@ function MistakeCard({ d, head, res, setRes, onAnswer, onNext }: CardProps & { d
     setRes({ ok, text, move: m });
   }
 
+  const note = moveNotes.use()[`${d.gameId}:${d.ply}`];
   const fen = res?.move ? res.move.fenAfter : d.fen;
   return (
     <div className="analysis-layout">
@@ -274,6 +275,7 @@ function MistakeCard({ d, head, res, setRes, onAnswer, onNext }: CardProps & { d
               {!checking && (
                 <>
                   <DrillWhy d={d} />
+                  {note && <p className="small">Muistiinpanosi: <i>{note}</i></p>}
                   {d.bestLine && <p className="small muted">Paras jatko: {d.bestLine}</p>}
                   <div className="row wrap">
                     {!res.ok && <button className="btn" onClick={() => setRes(null)}>Yritä uudelleen</button>}

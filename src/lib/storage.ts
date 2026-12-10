@@ -352,3 +352,6 @@ export async function applySnapshot(s: Snap, mine: Snap) {
   const idx = Object.values(s.games).map((g) => (g as unknown as StoredGame).summary).sort((a, b) => b.analyzedAt - a.analyzedAt);
   await set('index', idx, store);
 }
+
+/** "Mitä ajattelit?" notes on own mistakes, by `${gameId}:${ply}`. */
+export const moveNotes = createLocalStore<Record<string, string>>('ratsu.notes', {});

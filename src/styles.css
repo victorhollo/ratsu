@@ -537,6 +537,8 @@ section > .sec-h { margin-bottom: 16px; }
 .km .t small { display: block; color: var(--muted); font-weight: 400; }
 .km .chev { color: var(--muted); }
 .move-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+.move-note { display: flex; flex-direction: column; gap: 4px; margin-top: 14px; }
+.move-note textarea { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: inherit; resize: vertical; }
 .move-actions .btn { flex: 1; min-width: 8.5rem; }
 @media (max-width: 400px) { .move-actions .btn { padding-inline: 8px; white-space: nowrap; } }
 .side-head { display: flex; align-items: center; gap: 8px; }
@@ -1248,3 +1250,9 @@ kbd { display: inline-block; min-width: 24px; padding: 2px 6px; border-radius: 6
 .blind-line { display: flex; flex-wrap: wrap; gap: 6px 10px; margin: 10px 0 0; }
 .blind-line .me { font-weight: 600; }
 .blind-line .opp { color: var(--muted); }
+.psearch { margin-top: 32px; max-width: 560px; }
+.psearch input { width: 100%; }
+.psearch + .hub-card { margin-top: 16px; }
+.area-note { margin: -8px 0 8px; color: var(--muted); }
+.area.dark .area-note { color: inherit; opacity: 0.7; }
+@media (min-width: 1100px) { .psearch + .areas { margin-top: 136px; } }

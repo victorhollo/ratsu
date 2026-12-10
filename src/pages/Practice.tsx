@@ -1,10 +1,14 @@
-import { Art, HubItem, PageHead } from '../components/ui';
+import { useEffect, useRef, useState } from 'react';
+import { Art, HubItem, PageHead, type ArtName } from '../components/ui';
 import { puzzleStats } from '../lib/puzzles';
 import { navigate } from '../lib/router';
 import { useProfile } from '../lib/useProfile';
 import { useReviewQueue } from '../lib/review';
 import { minutesFor } from '../lib/srs';
 import { goalStore } from '../lib/goal';
+import { courseProgress, isLearned } from '../lib/courses';
+import { COURSES } from '../data/openingCourses';
+import { GAMBITS } from '../data/gambits';
 import { ENDGAMES } from '../data/endgames';
 import { endgameProgress } from './Endgames';
 import { coordBest } from './Coords';
@@ -12,81 +16,182 @@ import { sprintBest, threatStats } from './Tactics';
 import { visionBest } from './Vision';
 import { quizBest } from './Quiz';
 
-/** "Harjoittele" hub: every training mode in one place. */
+interface Item {
+  title: string;
+  sub: string;
+  to: string;
+}
+interface Area {
+  title: string;
+  art: ArtName;
+  dark?: boolean;
+  /** progress line */
+  note: string;
+  /** index of the recommended item */
+  rec: number;
+  items: Item[];
+}
+
+const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+/** "Harjoittele" hub: every training mode in five areas, with a search. */
 export function Practice() {
   const stats = puzzleStats.use();
   const data = useProfile();
   const queue = useReviewQueue(data);
   const goal = goalStore.use();
   const eg = endgameProgress.use();
-  const done = ENDGAMES.filter((e) => eg[e.id]?.done).length;
+  const cp = courseProgress.use();
   const coords = coordBest.use();
   const sprint = sprintBest.use();
   const threat = threatStats.use();
   const vision = visionBest.use();
   const quiz = quizBest.use();
+  const [q, setQ] = useState('');
+  const box = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        box.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, []);
+
+  const done = ENDGAMES.filter((e) => eg[e.id]?.done).length;
+  const nextEg = ENDGAMES.find((e) => !eg[e.id]?.done);
+  const lines = COURSES.reduce((n, c) => n + c.lines.filter((l) => isLearned(c, l, cp)).length, 0);
+  const threatPct = threat.n ? Math.round((threat.ok / threat.n) * 100) : null;
+
+  const areas: Area[] = [
+    {
+      title: 'Kertaus',
+      art: 'king',
+      note: queue?.length ? `${queue.length} korttia odottaa` : 'Ei kerrattavaa juuri nyt',
+      rec: queue?.length ? 0 : 1,
+      items: [
+        { title: 'Kertaus', sub: queue?.length ? `${queue.length} korttia · n. ${minutesFor(queue)} min` : 'Omat virheet, avausrivit, tehtävät ja loppupelit', to: 'kertaus' },
+        { title: 'Supervalmentaja', sub: 'Heikkoudet, vahvuudet ja oma harjoitusohjelma', to: 'valmentaja' },
+        { title: 'Tavoitevalmentaja', sub: goal ? `Tavoite ${goal.target} · ${goal.weeks} viikkoa` : 'Aseta Elo-tavoite ja saa oma suunnitelma', to: 'valmentaja/tavoite' },
+      ],
+    },
+    {
+      title: 'Avaukset ja gambiitit',
+      art: 'pawn',
+      dark: true,
+      note: lines ? `${lines} riviä opittu` : 'Ei vielä opittuja rivejä',
+      rec: lines ? 2 : 0,
+      items: [
+        { title: 'Avauskurssit', sub: 'Opettele ja harjoittele linjoja', to: 'avaukset' },
+        { title: 'Gambiitit', sub: `Pelaa, kumoa ja sparraa ${GAMBITS.length} gambiittia`, to: 'gambiitit' },
+        { title: 'Oma repertuaari', sub: 'Avauksesi ja niiden tulokset omista peleistä', to: 'repertuaari' },
+        { title: 'Avausvisa', sub: quiz ? `Ennätys ${quiz}/10` : 'Tunnista avaus asemasta', to: 'avausvisa' },
+      ],
+    },
+    {
+      title: 'Taktiikka ja laskenta',
+      art: 'knight',
+      note: `Taktiikkaluku ${stats.rating}`,
+      rec: threatPct !== null && threatPct < 70 ? 6 : 0,
+      items: [
+        { title: 'Tehtävät', sub: `Taktiikkaluku ${stats.rating}`, to: 'taktiikka/tehtavat' },
+        { title: 'Päivän tehtävä', sub: 'Yksi uusi tehtävä joka päivä', to: 'taktiikka/paiva' },
+        { title: 'Tehtäväryntäys', sub: stats.rushBest ? `Ennätys ${stats.rushBest}` : '5 minuuttia, 3 virhettä', to: 'taktiikka/rush' },
+        { title: 'Teemapulmat', sub: 'Matit, iskut ja loppupelit teemoittain', to: 'taktiikka/teemat' },
+        { title: 'Laskenta', sub: 'Sokkotehtävät, laske loppuun, ehdokassiirrot', to: 'taktiikka/laskenta' },
+        { title: 'Mattisprintti', sub: sprint ? `Ennätys ${sprint} mattia minuutissa` : 'Matti yhdellä, 60 sekuntia', to: 'taktiikka/matti' },
+        { title: 'Näe uhka', sub: threatPct !== null ? `${threatPct} % oikein` : 'Mitä siirtosi salli? Estä möhläykset', to: 'taktiikka/uhka' },
+        { title: 'Taktiikan oppitunnit', sub: 'Haarukat, kiinnitykset, matit ja muut teemat', to: 'taktiikka' },
+      ],
+    },
+    {
+      title: 'Pelaa ja haasteet',
+      art: 'pawns',
+      dark: true,
+      note: 'Pelaa, arvaa ja treenaa näkökykyä',
+      rec: 0,
+      items: [
+        { title: 'Pelaa konetta vastaan', sub: 'Pelityylit, klooni, kello ja harjoitusapu', to: 'pelaa' },
+        { title: 'Arvaa siirto', sub: 'Pelaa omat pelisi uudelleen ja voita kone', to: 'arvaa' },
+        { title: 'Näkökyky', sub: vision.vari || vision.ratsu || vision.materiaali ? `Väri ${vision.vari} · ratsu ${vision.ratsu} · materiaali ${vision.materiaali}` : 'Ruutujen värit, ratsun hypyt ja materiaali', to: 'nakokyky' },
+        { title: 'Koordinaatit', sub: coords.w || coords.b ? `Ennätys ${Math.max(coords.w, coords.b)}` : 'Opi ruutujen nimet 30 sekunnissa', to: 'koordinaatit' },
+        { title: 'Tehtäväarkki', sub: '12 tehtävää tulostettavaksi', to: 'tehtavaarkki' },
+        { title: 'Saavutukset', sub: 'Merkit kaikesta, mitä olet tehnyt', to: 'saavutukset' },
+      ],
+    },
+    {
+      title: 'Loppupelit ja strategia',
+      art: 'queen',
+      note: `${done}/${ENDGAMES.length} loppupeliä hallussa`,
+      rec: 0,
+      items: [
+        { title: 'Loppupelit', sub: nextEg ? `Seuraavaksi: ${nextEg.name}` : `Kaikki ${ENDGAMES.length} hallussa`, to: nextEg ? `pelaa?loppupeli=${nextEg.id}` : 'loppupelit' },
+        { title: 'Kaikki loppupelit', sub: 'Viisi lukua ja omat voitetut asemasi', to: 'loppupelit' },
+        { title: 'Analyysilauta', sub: 'Tutki mitä tahansa asemaa moottorilla', to: 'lauta' },
+      ],
+    },
+  ];
+
+  const hits = q.trim() ? search(q, areas.flatMap((a) => a.items)) : null;
+
   return (
     <div className="page home">
       <PageHead title="Harjoittele." grey="Valitse, mitä kehität." />
-      <div className="areas">
-        <section className="area">
-          <h2>Valmentaja</h2>
-          <Art name="king" />
-          <div className="hub">
-            <HubItem title="Supervalmentaja" sub="Heikkoudet, vahvuudet ja oma harjoitusohjelma" onClick={() => navigate('valmentaja')} />
-            <HubItem
-              title="Tavoitevalmentaja"
-              sub={goal ? `Tavoite ${goal.target} · ${goal.weeks} viikkoa` : 'Aseta Elo-tavoite ja saa oma suunnitelma'}
-              onClick={() => navigate('valmentaja/tavoite')}
-            />
-            <HubItem
-              title="Kertaus"
-              sub={queue?.length ? `${queue.length} korttia · n. ${minutesFor(queue)} min` : 'Omat virheet, avausrivit ja tehtävät'}
-              onClick={() => navigate('kertaus')}
-            />
-          </div>
-        </section>
-
-        <section className="area dark">
-          <h2>Taktiikka</h2>
-          <Art name="knight" />
-          <div className="hub">
-            <HubItem title="Tehtävät" sub={`Taktiikkaluku ${stats.rating}`} onClick={() => navigate('taktiikka/tehtavat')} />
-            <HubItem title="Päivän tehtävä" sub="Yksi uusi tehtävä joka päivä" onClick={() => navigate('taktiikka/paiva')} />
-            <HubItem title="Tehtäväryntäys" sub={stats.rushBest ? `Ennätys ${stats.rushBest}` : '5 minuuttia, 3 virhettä'} onClick={() => navigate('taktiikka/rush')} />
-            <HubItem title="Teemapulmat" sub="Matit, iskut ja loppupelit teemoittain" onClick={() => navigate('taktiikka/teemat')} />
-            <HubItem title="Mattisprintti" sub={sprint ? `Ennätys ${sprint} mattia minuutissa` : 'Matti yhdellä, 60 sekuntia'} onClick={() => navigate('taktiikka/matti')} />
-            <HubItem title="Näe uhka" sub={threat.n ? `${Math.round((threat.ok / threat.n) * 100)} % oikein` : 'Mitä siirtosi salli? Estä möhläykset'} onClick={() => navigate('taktiikka/uhka')} />
-            <HubItem title="Taktiikan oppitunnit" sub="Haarukat, kiinnitykset, matit ja muut teemat" onClick={() => navigate('taktiikka')} />
-          </div>
-        </section>
-
-        <section className="area">
-          <h2>Avaukset ja pelaaminen</h2>
-          <Art name="pawn" />
-          <div className="hub">
-            <HubItem title="Avauskurssit" sub="Opettele ja harjoittele linjoja" onClick={() => navigate('avaukset')} />
-            <HubItem title="Gambiitit" sub="Pelaa, kumoa ja sparraa 16 gambiittia" onClick={() => navigate('gambiitit')} />
-            <HubItem title="Oma repertuaari" sub="Avauksesi ja niiden tulokset omista peleistä" onClick={() => navigate('repertuaari')} />
-            <HubItem title="Loppupelit" sub={`Voita voitetut asemat · ${done}/${ENDGAMES.length} hallussa`} onClick={() => navigate('loppupelit')} />
-            <HubItem title="Pelaa konetta vastaan" sub="Tasot 400–3500, vihjeet ja peruutus" onClick={() => navigate('pelaa')} />
-            <HubItem title="Analyysilauta" sub="Tutki mitä tahansa asemaa moottorilla" onClick={() => navigate('lauta')} />
-          </div>
-        </section>
-
-        <section className="area dark">
-          <h2>Näkökyky ja visat</h2>
-          <Art name="pawns" />
-          <div className="hub">
-            <HubItem title="Arvaa siirto" sub="Pelaa omat pelisi uudelleen ja voita kone" onClick={() => navigate('arvaa')} />
-            <HubItem title="Näkökyky" sub={vision.vari || vision.ratsu || vision.materiaali ? `Väri ${vision.vari} · ratsu ${vision.ratsu} · materiaali ${vision.materiaali}` : 'Ruutujen värit, ratsun hypyt ja materiaali'} onClick={() => navigate('nakokyky')} />
-            <HubItem title="Koordinaatit" sub={coords.w || coords.b ? `Ennätys ${Math.max(coords.w, coords.b)}` : 'Opi ruutujen nimet 30 sekunnissa'} onClick={() => navigate('koordinaatit')} />
-            <HubItem title="Avausvisa" sub={quiz ? `Ennätys ${quiz}/10` : 'Tunnista avaus asemasta'} onClick={() => navigate('avausvisa')} />
-            <HubItem title="Tehtäväarkki" sub="12 tehtävää tulostettavaksi" onClick={() => navigate('tehtavaarkki')} />
-            <HubItem title="Saavutukset" sub="Merkit kaikesta, mitä olet tehnyt" onClick={() => navigate('saavutukset')} />
-          </div>
-        </section>
+      <div className="psearch">
+        <input
+          ref={box}
+          autoFocus={location.hash.includes('haku=1')}
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && hits?.[0] && navigate(hits[0].to)}
+          placeholder="Hae kurssia, gambiittia tai harjoitusta (Ctrl+K)"
+          aria-label="Hae"
+        />
       </div>
+      {hits ? (
+        <div className="hub-card">
+          {hits.length ? hits.slice(0, 12).map((h) => <HubItem key={h.to + h.title} title={h.title} sub={h.sub} onClick={() => navigate(h.to)} />) : <p className="muted">Ei osumia.</p>}
+        </div>
+      ) : (
+        <div className="areas">
+          {areas.map((a) => (
+            <section key={a.title} className={`area ${a.dark ? 'dark' : ''}`}>
+              <h2>{a.title}</h2>
+              <Art name={a.art} />
+              <p className="area-note small">{a.note}</p>
+              <div className="hub">
+                {a.items.map((it, i) => (
+                  <HubItem key={it.to + it.title} title={it.title} sub={i === a.rec ? `Suositus · ${it.sub}` : it.sub} onClick={() => navigate(it.to)} />
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
     </div>
   );
+}
+
+/** Practice modes, opening courses, gambits and endgames whose name matches. */
+function search(q: string, items: Item[]): Item[] {
+  const w = norm(q).split(/\s+/).filter(Boolean);
+  const all: Item[] = [
+    ...items,
+    ...COURSES.map((c) => ({ title: c.name, sub: 'Avauskurssi', to: `avaukset/${c.id}` })),
+    ...GAMBITS.map((g) => ({ title: g.name, sub: `Gambiitti · ${g.idea}`, to: 'gambiitit' })),
+    ...ENDGAMES.map((e) => ({ title: e.name, sub: `Loppupeli · ${e.chapter}`, to: `pelaa?loppupeli=${e.id}` })),
+  ];
+  return all
+    .map((it) => {
+      const t = norm(it.title);
+      const s = norm(it.sub);
+      if (!w.every((x) => t.includes(x) || s.includes(x))) return null;
+      return { it, score: w.every((x) => t.includes(x)) ? (t.startsWith(w[0]) ? 0 : 1) : 2 };
+    })
+    .filter((x): x is { it: Item; score: number } => !!x)
+    .sort((a, b) => a.score - b.score)
+    .map((x) => x.it);
 }

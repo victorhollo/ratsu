@@ -1,6 +1,8 @@
 // Latest-wins scheduler on top of the shared live engine: rapid position
 // changes never pile up a queue of searches.
 import { liveEngine, type EngineResult } from './engine';
+import { Chess } from 'chess.js';
+import { winPct } from './analysis';
 
 interface Req {
   fen: string;
@@ -70,4 +72,33 @@ export function evalOnce(fen: string, depth = 14, multipv = 1): Promise<EngineRe
       (r) => resolve(r && r.bestmove ? r : null),
     );
   });
+}
+
+/** What the opponent would play if `me` passed in `fen` (null move), when it gains at least `minGain` win %. */
+export async function findThreat(fen: string, me: 'w' | 'b', minGain = 12): Promise<{ uci: string; san: string } | null> {
+  const parts = fen.split(' ');
+  parts[1] = parts[1] === 'w' ? 'b' : 'w';
+  parts[3] = '-';
+  const nullFen = parts.join(' ');
+  let c: Chess;
+  try {
+    c = new Chess(nullFen);
+  } catch {
+    return null;
+  }
+  if (c.isGameOver()) return null;
+  const now = await evalOnce(fen, 10);
+  if (!now) return null;
+  const pass = await evalOnce(nullFen, 10);
+  if (!pass?.bestmove) return null;
+  const opp = me === 'w' ? 'b' : 'w';
+  const gain = winPct(pass.lines[0].score, opp) - (100 - winPct(now.lines[0].score, me));
+  if (gain < minGain) return null;
+  const u = pass.bestmove;
+  try {
+    const mv = c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || undefined });
+    return { uci: u, san: mv.san };
+  } catch {
+    return null;
+  }
 }

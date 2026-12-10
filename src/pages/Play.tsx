@@ -10,7 +10,7 @@ import { gambitBookMove } from '../lib/gambitBook';
 import { ENDGAMES, endgameById, type Endgame } from '../data/endgames';
 import { endgameProgress } from './Endgames';
 import { Engine } from '../lib/engine';
-import { evalOnce } from '../lib/live';
+import { evalOnce, findThreat } from '../lib/live';
 import { probeTb, tbFor, tbText, type Tb } from '../lib/tablebase';
 import { addCard, DAY, grade, srsStore } from '../lib/srs';
 import { runAnalysis } from '../lib/jobs';
@@ -524,28 +524,7 @@ function Game({ initial, eg, review, back, onNew }: { initial: GameState; eg?: E
   useEffect(() => {
     if (!help.threat || !userTurn || drill) return;
     let live = true;
-    (async () => {
-      const parts = fen.split(' ');
-      parts[1] = parts[1] === 'w' ? 'b' : 'w';
-      parts[3] = '-';
-      const nullFen = parts.join(' ');
-      try {
-        new Chess(nullFen);
-      } catch {
-        return;
-      }
-      const now = await evalOnce(fen, 10);
-      if (!live || !now) return;
-      const pass = await evalOnce(nullFen, 10);
-      if (!live || !pass?.bestmove) return;
-      const opp = g.user === 'w' ? 'b' : 'w';
-      const gain = winPct(pass.lines[0].score, opp) - (100 - winPct(now.lines[0].score, g.user));
-      if (gain < 12) return;
-      const c = new Chess(nullFen);
-      const u = pass.bestmove;
-      const mv = c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || undefined });
-      setThreat({ fen, uci: u, san: mv.san });
-    })();
+    findThreat(fen, g.user).then((t) => live && t && setThreat({ fen, ...t }));
     return () => {
       live = false;
     };

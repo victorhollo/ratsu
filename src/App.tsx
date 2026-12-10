@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { JobBanner, Analyze } from './pages/Analyze';
 import { Coach } from './pages/Coach';
 import { FreeBoard } from './pages/FreeBoard';
@@ -54,6 +54,18 @@ const NAV: { to: string; label: string; match: string[]; subs?: { to: string; la
 export function App() {
   const { path, query } = useRoute();
   const [p0 = '', p1, p2] = path;
+  // Ctrl+K: search on the practice page
+  useEffect(() => {
+    if (p0 === 'harjoittele') return;
+    const k = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        navigate('harjoittele?haku=1');
+      }
+    };
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [p0]);
 
   let page: ReactNode;
   switch (p0) {
