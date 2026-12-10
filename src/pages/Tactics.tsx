@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import { PuzzleSolver } from '../components/PuzzleSolver';
+import { Woodpecker } from './Woodpecker';
+import { woodpeckerStore } from '../lib/woodpecker';
 import { Board, uciArrow, type BoardMove } from '../components/Board';
 import { Icon } from '../components/Icon';
 import { Back, Card, Go, HubItem, PageHead, Spinner } from '../components/ui';
@@ -34,12 +36,14 @@ export function Tactics({ sub, arg, query }: { sub?: string; arg?: string; query
   if (sub === 'suosikit') return <Favs />;
   if (sub === 'oppitunti' && arg) return <Lesson id={arg} />;
   if (sub === 'laskenta') return <Calc mode={arg} />;
+  if (sub === 'woodpecker') return <Woodpecker />;
   return <Hub />;
 }
 
 function Hub() {
   const st = puzzleStats.use();
   const lp = lessonProgress.use();
+  const wp = woodpeckerStore.use();
   const ratings = useMemo(() => themeRatings(3, st), [st]);
   return (
     <div className="page">
@@ -62,6 +66,7 @@ function Hub() {
           onClick={() => navigate('taktiikka/rush')}
         />
         <HubItem title="Mattisprintti" sub={`Matti yhdellä, 60 sekuntia${sprintBest.get() ? ` · ennätys ${sprintBest.get()}` : ''}`} onClick={() => navigate('taktiikka/matti')} />
+        <HubItem title="Woodpecker" sub={wp ? `${wp.cycles.length}. kierros · ${wp.cycles[wp.cycles.length - 1].idx}/${wp.ids.length}` : 'Sama 100 tehtävän sarja yhä nopeammin'} onClick={() => navigate('taktiikka/woodpecker')} />
         <HubItem title="Laskenta" sub="Sokkotehtävät, laske loppuun, ehdokassiirrot" onClick={() => navigate('taktiikka/laskenta')} />
         <HubItem title="Näe uhka" sub="Mitä vastustaja uhkaa? Estä möhläykset" onClick={() => navigate('taktiikka/uhka')} />
         <HubItem title="Tallennetut tehtävät" sub={`${favPuzzles.get().length} tallennettu`} onClick={() => navigate('taktiikka/suosikit')} />

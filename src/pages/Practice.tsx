@@ -15,6 +15,7 @@ import { coordBest } from './Coords';
 import { sprintBest, threatStats } from './Tactics';
 import { visionBest } from './Vision';
 import { quizBest } from './Quiz';
+import { woodpeckerStore } from '../lib/woodpecker';
 
 interface Item {
   title: string;
@@ -47,6 +48,7 @@ export function Practice() {
   const threat = threatStats.use();
   const vision = visionBest.use();
   const quiz = quizBest.use();
+  const wp = woodpeckerStore.use();
   const [q, setQ] = useState('');
   const box = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -94,12 +96,13 @@ export function Practice() {
       title: 'Taktiikka ja laskenta',
       art: 'knight',
       note: `Taktiikkaluku ${stats.rating}`,
-      rec: threatPct !== null && threatPct < 70 ? 6 : 0,
+      rec: threatPct !== null && threatPct < 70 ? 7 : wp && !wp.cycles[wp.cycles.length - 1].end ? 4 : 0,
       items: [
         { title: 'Tehtävät', sub: `Taktiikkaluku ${stats.rating}`, to: 'taktiikka/tehtavat' },
         { title: 'Päivän tehtävä', sub: 'Yksi uusi tehtävä joka päivä', to: 'taktiikka/paiva' },
         { title: 'Tehtäväryntäys', sub: stats.rushBest ? `Ennätys ${stats.rushBest}` : '5 minuuttia, 3 virhettä', to: 'taktiikka/rush' },
         { title: 'Teemapulmat', sub: 'Matit, iskut ja loppupelit teemoittain', to: 'taktiikka/teemat' },
+        { title: 'Woodpecker', sub: wp ? `${wp.cycles.length}. kierros · ${wp.cycles[wp.cycles.length - 1].idx}/${wp.ids.length}` : 'Sama 100 tehtävän sarja yhä nopeammin', to: 'taktiikka/woodpecker' },
         { title: 'Laskenta', sub: 'Sokkotehtävät, laske loppuun, ehdokassiirrot', to: 'taktiikka/laskenta' },
         { title: 'Mattisprintti', sub: sprint ? `Ennätys ${sprint} mattia minuutissa` : 'Matti yhdellä, 60 sekuntia', to: 'taktiikka/matti' },
         { title: 'Näe uhka', sub: threatPct !== null ? `${threatPct} % oikein` : 'Mitä siirtosi salli? Estä möhläykset', to: 'taktiikka/uhka' },
