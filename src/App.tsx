@@ -27,6 +27,7 @@ import { Achievements } from './pages/Achievements';
 import { PrintSheet } from './pages/PrintSheet';
 import { Kertaus } from './pages/Kertaus';
 import { Gambits } from './pages/Gambits';
+import { RepBuilder } from './pages/RepBuilder';
 
 const NAV: { to: string; label: string; match: string[]; subs?: { to: string; label: string; match: string }[] }[] = [
   { to: '', label: 'Tänään', match: [''] },
@@ -90,7 +91,7 @@ export function App() {
       page = <Coords />;
       break;
     case 'repertuaari':
-      page = <Repertoire />;
+      page = p1 === 'rakenna' ? <RepBuilder key={query.toString()} query={query} /> : <Repertoire />;
       break;
     case 'nakokyky':
       page = <Vision />;

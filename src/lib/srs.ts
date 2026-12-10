@@ -3,7 +3,7 @@
 import { readJson } from './storage';
 import { createLocalStore } from './storage';
 
-export type CardType = 'mistake' | 'line' | 'puzzle';
+export type CardType = 'mistake' | 'line' | 'puzzle' | 'rep';
 export type Grade = 'again' | 'hard' | 'good' | 'easy';
 
 export interface CardState {
@@ -19,7 +19,7 @@ export interface CardState {
   added: number;
 }
 
-/** Keys: `m:<gameId>:<ply>`, `l:<courseId>:<lineId>`, `p:<puzzleId>`. */
+/** Keys: `m:<gameId>:<ply>`, `l:<courseId>:<lineId>`, `p:<puzzleId>`, `r:<side>:<position>` (own repertoire move). */
 export const srsStore = createLocalStore<Record<string, CardState>>('ratsu.srs', {});
 
 export const DAY = 864e5;
@@ -27,9 +27,9 @@ const AGAIN_MS = 10 * 60e3;
 export const DAILY_CAP = 30;
 /** New mistake cards a day: a long batch import must not bury the reviews. */
 export const NEW_PER_DAY = 10;
-const SECONDS: Record<CardType, number> = { mistake: 30, puzzle: 45, line: 40 };
+const SECONDS: Record<CardType, number> = { mistake: 30, puzzle: 45, line: 40, rep: 15 };
 
-export const typeOfKey = (k: string): CardType => (k[0] === 'm' ? 'mistake' : k[0] === 'l' ? 'line' : 'puzzle');
+export const typeOfKey = (k: string): CardType => (k[0] === 'm' ? 'mistake' : k[0] === 'l' ? 'line' : k[0] === 'r' ? 'rep' : 'puzzle');
 
 /** The next state of a card after an answer. */
 export function schedule(c: CardState | undefined, t: CardType, g: Grade, now = Date.now()): CardState {
@@ -101,10 +101,10 @@ export function buildQueue({ mistakes, valid, state = srsStore.get(), now = Date
   const newToday = Object.values(state).filter((c) => c.t === 'mistake' && c.added >= today && c.reps > 0).length;
   const fresh = mistakes.filter((k) => !state[k]).slice(0, Math.max(0, NEW_PER_DAY - newToday));
   // round-robin over the types so the session switches between kinds of thinking
-  const by: Record<CardType, string[]> = { mistake: [], line: [], puzzle: [] };
+  const by: Record<CardType, string[]> = { mistake: [], line: [], puzzle: [], rep: [] };
   for (const k of [...due, ...fresh]) by[typeOfKey(k)].push(k);
   const out: string[] = [];
-  const order: CardType[] = ['mistake', 'line', 'puzzle'];
+  const order: CardType[] = ['mistake', 'line', 'puzzle', 'rep'];
   while (out.length < room && order.some((t) => by[t].length)) {
     for (const t of order) {
       const k = by[t].shift();

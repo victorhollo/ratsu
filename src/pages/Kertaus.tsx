@@ -18,6 +18,7 @@ import { DAY, grade, gradeOf, removeCards, srsStore, typeOfKey } from '../lib/sr
 import { useReviewQueue } from '../lib/review';
 import { courseById, sideOf, type Course, type CourseLine } from '../data/openingCourses';
 import { stepsOf } from '../lib/courses';
+import { repCard } from '../lib/repertoire';
 
 const PIECE_FI: Record<string, string> = { k: 'Kuningas', q: 'Kuningatar', r: 'Torni', b: 'Lähetti', n: 'Ratsu', p: 'Sotilas' };
 const PIECE_GEN: Record<string, string> = { q: 'kuningattaren', r: 'tornin', b: 'lähetin', n: 'ratsun', p: 'sotilaan' };
@@ -77,7 +78,7 @@ interface Session {
 let session: Session | null = null;
 type DrillRes = null | { ok: boolean; text: string; move?: BoardMove };
 
-const TYPE_FI = { mistake: 'Oma virhe', line: 'Avausrivi', puzzle: 'Tehtävä' } as const;
+const TYPE_FI = { mistake: 'Oma virhe', line: 'Avausrivi', puzzle: 'Tehtävä', rep: 'Repertuaari' } as const;
 
 export function Kertaus() {
   const data = useProfile();
@@ -105,7 +106,8 @@ function Run({ drills, queue, puzzles }: { drills: MistakeDrill[]; queue: string
     const l = c?.lines.find((x) => x.id === lid);
     return c && l ? { c, l } : undefined;
   }, [key]);
-  const gone = !!key && !drill && !puzzle && !line;
+  const rc = useMemo(() => (key?.[0] === 'r' ? repCard(key) : undefined), [key]);
+  const gone = !!key && !drill && !puzzle && !line && !rc;
   // a card whose game, line or puzzle no longer exists leaves the queue
   useEffect(() => {
     if (!gone) return;
@@ -135,6 +137,7 @@ function Run({ drills, queue, puzzles }: { drills: MistakeDrill[]; queue: string
   );
   if (drill)
     return <MistakeCard key={key} d={drill} head={head} res={s.res} setRes={(res) => setS((x) => ({ ...x, res }))} onAnswer={answered} onNext={next} />;
+  if (rc) return <RepCard key={key} k={key} r={rc} head={head} onAnswer={answered} onNext={next} />;
   if (puzzle) return <PuzzleCard key={key} p={puzzle} head={head} onAnswer={answered} onNext={next} />;
   return <LineCard key={key} c={line!.c} l={line!.l} head={head} onAnswer={answered} onNext={next} />;
 }
@@ -363,6 +366,69 @@ function LineCard({ c, l, head, onAnswer, onNext }: CardProps & { c: Course; l: 
             </>
           )}
           {over === null && <p className="muted small">Siirto {Math.min(ply + 1, steps.length)}/{steps.length}</p>}
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- own repertoire move
+
+function RepCard({ k, r, head, onAnswer, onNext }: CardProps & { k: string; r: NonNullable<ReturnType<typeof repCard>> }) {
+  const shown = useRef(Date.now());
+  const [misses, setMisses] = useState(0);
+  const [flash, setFlash] = useState<BoardMove | null>(null);
+  const [done, setDone] = useState(false);
+  const last = useMemo(() => {
+    const c = new Chess();
+    let m = null;
+    for (const s of r.move.path) m = c.move(s);
+    return m ? ([m.from, m.to] as [string, string]) : null;
+  }, [r]);
+  const after = useMemo(() => new Chess(r.fen).move(r.move.san).after, [r]);
+  const n = Math.floor(r.move.path.length / 2) + 1;
+  const label = `${n}${r.side === 'w' ? '.' : '...'}${r.move.san}`;
+  const onMove = (m: BoardMove) => {
+    if (m.uci === r.move.uci || m.san === r.move.san) {
+      playSan(m.san);
+      grade(k, misses ? 'again' : gradeOf(true, false, Date.now() - shown.current));
+      setDone(true);
+      onAnswer(!misses);
+      return;
+    }
+    playMoveSound('error');
+    setMisses(misses + 1);
+    setFlash(m);
+    setTimeout(() => setFlash(null), 550);
+  };
+  return (
+    <div className="analysis-layout">
+      <div className="board-col">
+        <Board
+          fen={done ? after : flash?.fenAfter ?? r.fen}
+          orientation={r.side === 'w' ? 'white' : 'black'}
+          interactive={!done && !flash ? r.side : false}
+          onMove={onMove}
+          lastMove={flash ? [flash.from, flash.to] : last}
+          highlights={flash ? { [flash.to]: { backgroundColor: 'rgba(214,58,46,0.6)' } } : undefined}
+          arrows={misses && !done ? uciArrow(r.move.uci, ARROW_RGBA.green) : []}
+        />
+      </div>
+      <div className="side-col">
+        {head}
+        <Card title="Oma repertuaari">
+          <p className="muted small">{r.move.path.length ? r.move.path.map((s, i) => (i % 2 ? s : `${i / 2 + 1}.${s}`)).join(' ') : 'Alkuasema'}</p>
+          {!done ? (
+            <p>{misses ? <span className="error-text">Ei tämä – nuoli näyttää oman siirtosi.</span> : 'Mikä on oma siirtosi tässä?'}</p>
+          ) : (
+            <>
+              <p className={misses ? 'error-text' : 'ok-text'}>{misses ? `Siirtosi on ${label}. Tulee pian uudelleen.` : `Oikein: ${label}.`}</p>
+              <div className="row wrap">
+                <button className="btn primary" onClick={onNext}>Seuraava</button>
+                <button className="btn ghost small" onClick={() => { onNext(); navigate(`repertuaari/rakenna?vari=${r.side}&polku=${encodeURIComponent(r.move.path.join(' '))}`); }}>Avaa rakentajassa</button>
+              </div>
+            </>
+          )}
         </Card>
       </div>
     </div>

@@ -27,6 +27,8 @@ import { n1, loadGame, type StoredGame } from '../lib/storage';
 import { copyText, download, fileSafe, reviewCard, shareOrDownload } from '../lib/share';
 import { logActivity, activity, dayStart } from '../lib/activity';
 import { navigate } from '../lib/router';
+import { leftRepertoire, posKey, repDueNow, START } from '../lib/repertoire';
+import { COURSES } from '../data/openingCourses';
 import type { Score } from '../lib/engine';
 
 /** Engine eval for a chat question; gives up after 15 s. */
@@ -611,6 +613,35 @@ function ReviewView({ g, startPly, back }: { g: StoredGame; startPly?: number; b
   );
 }
 
+/** Where this game left your repertoire, with a way to fix it. */
+function RepLeave({ a, me, onMoment }: { a: GameAnalysis; me: 'w' | 'b'; onMoment: (k: number) => void }) {
+  const [ok, setOk] = useState(false);
+  const lv = useMemo(() => (posKey(a.startFen) === posKey(START) ? leftRepertoire(a.plies, me) : null), [a, me]);
+  if (!lv) return null;
+  const no = (s: string) => moveNo(lv.ply, me) + ' ' + s;
+  const path = a.plies.slice(0, lv.ply - 1).map((x) => x.san).join(' ');
+  const course = lv.expected && lv.expected.from !== 'own' ? COURSES.find((c) => c.name === lv.expected!.from) : undefined;
+  return (
+    <Card title="Repertuaari">
+      <p className="small" style={{ margin: '0 0 10px' }}>
+        {lv.kind === 'left'
+          ? <>Poistuit repertuaaristasi: <b>{no(lv.played)}</b> (sinun: {no(lv.expected!.san)})</>
+          : <>Repertuaarisi loppui siirrossa <b>{no(lv.played)}</b>.</>}
+      </p>
+      <div className="row">
+        <button className="btn small" onClick={() => onMoment(lv.ply)}>Näytä siirto</button>
+        {lv.kind === 'ended' && (
+          <button className="btn small" onClick={() => navigate(`repertuaari/rakenna?vari=${me}&polku=${encodeURIComponent(path)}`)}>Lisää vastaus</button>
+        )}
+        {lv.kind === 'left' && lv.expected!.from === 'own' && (
+          <button className="btn small" disabled={ok} onClick={() => { repDueNow(me, lv.fen); setOk(true); }}>{ok ? 'Lisätty' : 'Lisää kertaukseen'}</button>
+        )}
+        {course && <button className="btn small" onClick={() => navigate(`avaukset/${course.id}`)}>Kertaa kurssi</button>}
+      </div>
+    </Card>
+  );
+}
+
 const Summary = memo(function Summary({
   a, me, pgn, refAcc, ply, onGraph, onMoment,
 }: {
@@ -703,6 +734,8 @@ const Summary = memo(function Summary({
           <button className="btn small" onClick={() => navigate('kertaus')}>Kertaa nyt</button>
         </div>
       )}
+
+      {me && <RepLeave a={a} me={me} onMoment={onMoment} />}
 
       {moments.length > 0 && (
         <Card title="Avainhetket">

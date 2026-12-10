@@ -165,7 +165,7 @@ async function loadIndex(): Promise<GameSummary[]> {
   }
   return index;
 }
-void loadIndex();
+if (typeof indexedDB !== 'undefined') void loadIndex();
 
 // After a scoring change, bring every stored game (and the list's accuracy numbers) up to date in the background.
 const MIGRATED_KEY = 'ratsu.analysisVersion';

@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Card, PageHead } from '../components/ui';
 import { courseById } from '../data/openingCourses';
 import { courseForOpening } from '../lib/coach';
 import { navigate } from '../lib/router';
-import { n1, shortDate, useGameIndex, type GameSummary } from '../lib/storage';
+import { loadAllGames, n1, shortDate, useGameIndex, type GameSummary, type StoredGame } from '../lib/storage';
+import { importPgn, repGaps, repStore, repToPgn } from '../lib/repertoire';
 
 interface Row {
   name: string;
@@ -44,6 +45,13 @@ export function Repertoire() {
   const [open, setOpen] = useState<string | null>(null);
   const mine = useMemo(() => idx.filter((g) => g.userColor), [idx]);
   const list = useMemo(() => rows(mine.filter((g) => g.userColor === side)), [mine, side]);
+  const [games, setGames] = useState<StoredGame[]>([]);
+  useEffect(() => {
+    loadAllGames(300).then(setGames);
+  }, [idx.length]);
+  const rep = repStore.use();
+  const gaps = useMemo(() => repGaps(games, side, rep).slice(0, 5), [games, side, rep]);
+  const own = Object.keys(rep[side]).length;
   return (
     <div className="page">
       <PageHead title="Repertuaari." grey="Mitä oikeasti pelaat." sub="Avauksesi omista analysoiduista peleistäsi." art="pawns" />
@@ -52,9 +60,28 @@ export function Repertoire() {
           <button className={side === 'w' ? 'on' : ''} onClick={() => setSide('w')}>Valkeilla</button>
           <button className={side === 'b' ? 'on' : ''} onClick={() => setSide('b')}>Mustilla</button>
         </div>
+        <button className="btn primary" onClick={() => navigate(`repertuaari/rakenna?vari=${side}`)}>Rakenna repertuaari</button>
         <button className="btn" onClick={() => navigate('avauspuu')}>Avauspuu</button>
         <button className="btn ghost" onClick={() => navigate('tilastot')}>Tilastot</button>
       </div>
+      {gaps.length > 0 && (
+        <Card title="Aukot" actions={<span className="muted small">omista peleistä</span>}>
+          <div className="gap-list">
+            {gaps.map((g) => {
+              const n = g.path.length;
+              const mv = `${Math.ceil(n / 2)}${n % 2 ? '.' : '...'}${g.san}`;
+              return (
+                <div key={g.fen} className="gap-row">
+                  <p className="small">
+                    Vastustajat pelaavat <strong>{mv}</strong> sinua vastaan {g.pct} % ajasta ({g.n} {g.n === 1 ? 'peli' : 'peliä'}), eikä sinulla ole siihen valmista vastausta.
+                  </p>
+                  <button className="btn small" onClick={() => navigate(`repertuaari/rakenna?vari=${side}&polku=${encodeURIComponent(g.path.join(' '))}`)}>Lisää vastaus</button>
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      )}
       {!list.length ? (
         <Card title="Ei vielä pelejä">
           <p className="small">Analysoi pelejäsi, niin näet täällä avauksesi ja niiden tulokset.</p>
@@ -105,6 +132,37 @@ export function Repertoire() {
           </div>
         </Card>
       )}
+      <PgnCard side={side} own={own} />
     </div>
+  );
+}
+
+/** Repertoire in and out as PGN (Lichess studies, ChessBase). */
+function PgnCard({ side, own }: { side: 'w' | 'b'; own: number }) {
+  const [text, setText] = useState('');
+  const [msg, setMsg] = useState('');
+  const save = () => {
+    const blob = new Blob([repToPgn(side)], { type: 'application/x-chess-pgn' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `ratsu-repertuaari-${side === 'w' ? 'valkea' : 'musta'}.pgn`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  const load = () => {
+    const n = importPgn(text, side);
+    setMsg(n ? `Lisättiin ${n} siirtoa.` : 'Uusia siirtoja ei löytynyt.');
+    if (n) setText('');
+  };
+  return (
+    <Card title="PGN" actions={<span className="muted small">{own} omaa siirtoa {side === 'w' ? 'valkeilla' : 'mustilla'}</span>}>
+      <p className="small muted">Tuo repertuaari Lichess-studiosta tai ChessBasesta. Muunnelmat mukaan lukien. Siirtosi {side === 'w' ? 'valkeilla' : 'mustilla'} lisätään, olemassa olevia ei muuteta.</p>
+      <textarea className="pgn-in" rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder="1. e4 e5 2. Nf3 (2. Bc4) Nc6 …" />
+      <div className="row wrap">
+        <button className="btn" onClick={load} disabled={!text.trim()}>Tuo PGN</button>
+        <button className="btn ghost" onClick={save} disabled={!own}>Vie PGN</button>
+        {msg && <span className="small ok-text">{msg}</span>}
+      </div>
+    </Card>
   );
 }
