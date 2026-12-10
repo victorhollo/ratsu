@@ -15,7 +15,13 @@ Dev-palvelin testeille: `VITE_GOOGLE_CLIENT_ID=test npx vite --port 5199` (sammu
 | 7 Teemaluokitukset + laskenta | valmis 2026-12-10 |
 | 8 Ihmismäiset botit + harjoituspeli | valmis 2026-12-11 |
 | 9 Loppupelikurssi + tablebase | valmis 2026-12-11 |
-| 10 Vaihe 6: tarkkuus, avainhetket, Harjoittele-ryhmittely, etusivu | seuraavaksi |
+| 10 Vaihe 6: tarkkuus, avainhetket, Harjoittele-ryhmittely, etusivu | valmis 2026-12-11 |
+| 11 4.2 strategia, 3.5 woodpecker, 5.3 kampanja, 5.4 motivaatio | seuraavaksi |
+
+## Kierros 10
+- Tarkkuus (kalibroitu chess.comiin), arvion Avainhetket-kortti ja etusivu (Kertaa nyt → suunnitelma → uudet pelit) olivat jo valmiita aiemmista kierroksista.
+- Harjoittele (Practice.tsx): viisi aluetta (Kertaus, Avaukset ja gambiitit, Taktiikka ja laskenta, Pelaa ja haasteet, Loppupelit ja strategia), edistymisrivi ja "Suositus ·" yhdessä kohteessa per alue. Haku (Ctrl+K kaikkialla → `harjoittele?haku=1`, Enter avaa ensimmäisen): tilat, kurssit, gambiitit, loppupelit.
+- Arvio, omat virheet: "Vastustajan uhka" (lib/live `findThreat`, null-siirto, punainen nuoli asemassa ennen siirtoa; sama funktio Pelaa-sivun harjoitusavussa) ja "Mitä ajattelit?" -muistiinpano (`ratsu.notes`, `${gameId}:${ply}`, synkronoituu), näkyy kertauksen virhekortissa.
 
 ## Kierros 9
 - src/data/endgames.ts: 20 asemaa viidessä luvussa (Perusmatit, Sotilasloppupelit, Tornit, Kevyet upseerit, Kuningatar). Asemat tarkistettu Lichessin tablebasesta (paitsi läpimurto, 8 nappulaa).
