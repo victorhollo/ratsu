@@ -2,6 +2,7 @@ import { clear, createStore, del, entries, get, set, setMany } from 'idb-keyval'
 import { useSyncExternalStore } from 'react';
 import { ANALYSIS_VERSION, reclassify, type GameAnalysis } from './analysis';
 import type { Color } from './chessutil';
+import { syncable, type GameRec, type Snap } from './syncMerge';
 
 // ---------------------------------------------------------------- settings (localStorage)
 
@@ -63,6 +64,24 @@ export function readJson<T>(key: string, fallback: T): T {
 }
 export function writeJson(key: string, v: unknown) {
   localStorage.setItem(key, JSON.stringify(v));
+  if (syncable(key)) stamp(key);
+}
+
+// ---------------------------------------------------------------- sync bookkeeping
+
+const STAMPS = 'ratsu.stamps';
+let stamps: Record<string, number> = readJson(STAMPS, {});
+const changeSubs = new Set<() => void>();
+/** Remember when a key changed, so syncing keeps the newest copy of each. */
+function stamp(key: string) {
+  stamps = { ...stamps, [key]: Date.now() };
+  localStorage.setItem(STAMPS, JSON.stringify(stamps));
+  changeSubs.forEach((f) => f());
+}
+/** Called after any change that should reach the other devices. */
+export function onDataChange(f: () => void) {
+  changeSubs.add(f);
+  return () => changeSubs.delete(f);
 }
 
 export const getSettings = () => settings;
@@ -183,6 +202,7 @@ export async function saveGame(g: StoredGame) {
   idxSnapshot = index;
   await set('index', index, store);
   idxSubs.forEach((f) => f());
+  changeSubs.forEach((f) => f());
 }
 
 // a re-grade in progress is shared, so the background migration and a page loading the same game do the work once
@@ -220,6 +240,8 @@ async function loadGameNow(id: string): Promise<StoredGame | undefined> {
 export async function deleteGame(id: string) {
   const idx = await loadIndex();
   await del('game:' + id, store);
+  writeJson('ratsu.deletedGames', { ...readJson<Record<string, number>>('ratsu.deletedGames', {}), [id]: Date.now() });
+  changeSubs.forEach((f) => f());
   index = idx.filter((x) => x.id !== id);
   idxSnapshot = index;
   await set('index', index, store);
@@ -292,4 +314,41 @@ export async function importBackup(b: unknown) {
   writeJson(SKEY, { ...st, ...keys });
   await clear(store);
   await setMany(o.games, store);
+}
+
+// ---------------------------------------------------------------- sync snapshot
+
+/** Everything that travels between devices (no AI keys). */
+export async function takeSnapshot(): Promise<Snap> {
+  const local: Record<string, string> = {};
+  for (const k of Object.keys(localStorage)) {
+    if (!syncable(k)) continue;
+    let v = localStorage.getItem(k) ?? '';
+    if (k === SKEY) {
+      const o = JSON.parse(v);
+      for (const x of SECRET) delete o[x];
+      v = JSON.stringify(o);
+    }
+    local[k] = v;
+  }
+  const games: Record<string, GameRec> = {};
+  for (const [k, v] of await entries(store)) if (String(k).startsWith('game:')) games[String(k).slice(5)] = v as GameRec;
+  return { app: 'ratsu', v: 2, at: new Date().toISOString(), local, stamps: { ...stamps }, games, deleted: readJson('ratsu.deletedGames', {}) };
+}
+
+/** Puts a merged snapshot in place on this device. The AI keys already here are kept. Reload afterwards. */
+export async function applySnapshot(s: Snap, mine: Snap) {
+  const keys = Object.fromEntries(SECRET.map((x) => [x, (settings as unknown as Record<string, unknown>)[x]]));
+  for (const k of Object.keys(localStorage)) if (syncable(k) && !(k in s.local)) localStorage.removeItem(k);
+  for (const [k, v] of Object.entries(s.local)) localStorage.setItem(k, v);
+  writeJson(SKEY, { ...readJson<Record<string, unknown>>(SKEY, {}), ...keys });
+  stamps = { ...s.stamps, [SKEY]: s.stamps[SKEY] ?? 0 };
+  localStorage.setItem(STAMPS, JSON.stringify(stamps));
+  localStorage.setItem('ratsu.deletedGames', JSON.stringify(s.deleted));
+  const put: [IDBValidKey, unknown][] = [];
+  for (const [id, g] of Object.entries(s.games)) if (mine.games[id] !== g) put.push(['game:' + id, g]);
+  for (const id of Object.keys(mine.games)) if (!s.games[id]) await del('game:' + id, store);
+  if (put.length) await setMany(put, store);
+  const idx = Object.values(s.games).map((g) => (g as unknown as StoredGame).summary).sort((a, b) => b.analyzedAt - a.analyzedAt);
+  await set('index', idx, store);
 }

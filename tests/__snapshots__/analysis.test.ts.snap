@@ -1,0 +1,17 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`classification > class counts stay the same (update the snapshot only on purpose) 1`] = `
+{
+  "best": 199,
+  "blunder": 29,
+  "book": 28,
+  "brilliant": 2,
+  "excellent": 115,
+  "forced": 3,
+  "good": 89,
+  "great": 21,
+  "inaccuracy": 56,
+  "miss": 31,
+  "mistake": 26,
+}
+`;

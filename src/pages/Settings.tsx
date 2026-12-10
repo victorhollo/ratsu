@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { BOARD_THEMES, PIECE_SETS, pieceUrl } from '../components/Board';
 import { Card, PageHead } from '../components/ui';
 import { AI_MODELS, GEMINI_MODELS, GROQ_MODELS, aiKey, askAI, cleanKey, type AiProvider } from '../lib/ai';
+import { GOOGLE_CLIENT_ID, signOut, syncNow, syncState } from '../lib/sync';
 import { clearAllGames, exportBackup, getSettings, importBackup, saveSettings, useSettings } from '../lib/storage';
 import { download } from '../lib/share';
 import { DEPTHS } from './Analyze';
@@ -236,6 +237,8 @@ export function Settings() {
         </div>
       </Card>
 
+      {GOOGLE_CLIENT_ID && <SyncCard />}
+
       <Card title="Tiedot">
         <p className="muted small">Kaikki tiedot (pelit, analyysit, edistyminen) säilyvät vain tässä selaimessa. Varmuuskopiolla siirrät ne toiselle laitteelle. AI-avaimet eivät tule mukaan.</p>
         <div className="row wrap">
@@ -254,5 +257,29 @@ export function Settings() {
         <button className="btn" onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }))}>Näytä pikanäppäimet</button>
       </Card>
     </div>
+  );
+}
+
+function SyncCard() {
+  const st = syncState.use();
+  const run = async () => {
+    if (await syncNow(true)) location.reload();
+  };
+  const when = st.last ? new Date(st.last).toLocaleString('fi-FI', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+  return (
+    <Card title="Synkronointi">
+      <p className="muted small">
+        {st.on
+          ? `Tiedot kulkevat Google Driven kautta kaikille laitteillesi, joilla olet kirjautunut. ${when ? `Viimeksi ${when}.` : ''}`
+          : 'Kirjaudu samalla Google-tilillä Macilla ja puhelimella, niin pelit ja edistyminen ovat molemmissa. AI-avaimet eivät siirry.'}
+      </p>
+      <div className="row wrap">
+        <button className="btn" onClick={run} disabled={st.busy}>
+          {st.busy ? 'Synkronoidaan…' : st.on ? 'Synkronoi nyt' : 'Kirjaudu Googlella'}
+        </button>
+        {st.on && <button className="btn ghost" onClick={signOut}>Kirjaudu ulos</button>}
+      </div>
+      {st.error && <p className="small danger">{st.error}</p>}
+    </Card>
   );
 }
