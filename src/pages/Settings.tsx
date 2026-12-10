@@ -75,6 +75,16 @@ export function Settings() {
     <div className="page narrow">
       <PageHead title="Asetukset." grey="Ratsu sinun tapaasi." />
 
+      <Card title="Ulkoasu">
+        <div className="seg" role="radiogroup" aria-label="Teema">
+          {([['auto', 'Järjestelmä'], ['light', 'Vaalea'], ['dark', 'Tumma']] as const).map(([v, l]) => (
+            <button key={v} role="radio" aria-checked={s.theme === v} className={s.theme === v ? "on" : ""} onClick={() => saveSettings({ theme: v })}>
+              {l}
+            </button>
+          ))}
+        </div>
+      </Card>
+
       <Card title="Lauta ja nappulat">
         <div className="pick-label">Laudan väri</div>
         <div className="pick-row">

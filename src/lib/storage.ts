@@ -22,6 +22,8 @@ export interface Settings {
   pieceSet: string;
   boardTheme: string;
   coords: boolean;
+  /** auto = follow the system */
+  theme: 'auto' | 'light' | 'dark';
 }
 
 const SKEY = 'ratsu.settings';
@@ -41,6 +43,7 @@ const DEFAULTS: Settings = {
   pieceSet: 'maestro',
   boardTheme: 'kivi',
   coords: true,
+  theme: 'auto',
 };
 
 let settings: Settings = { ...DEFAULTS, ...readJson<Partial<Settings>>(SKEY, {}) };
@@ -53,6 +56,17 @@ if (!localStorage.getItem('ratsu.look')) {
   writeJson('ratsu.look', 2);
 }
 const subs = new Set<() => void>();
+
+// ---------------------------------------------------------------- light / dark
+const darkMq = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
+function applyTheme() {
+  if (typeof document === 'undefined') return;
+  const dark = settings.theme === 'dark' || (settings.theme !== 'light' && !!darkMq?.matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#121110' : '#eeebe7');
+}
+applyTheme();
+darkMq?.addEventListener?.('change', applyTheme);
 
 export function readJson<T>(key: string, fallback: T): T {
   try {
@@ -88,6 +102,7 @@ export const getSettings = () => settings;
 export function saveSettings(patch: Partial<Settings>) {
   settings = { ...settings, ...patch };
   writeJson(SKEY, settings);
+  if ('theme' in patch) applyTheme();
   subs.forEach((f) => f());
 }
 export function useSettings(): Settings {

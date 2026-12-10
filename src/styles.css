@@ -55,6 +55,35 @@
 }
 @media (min-width: 801px) { :root { --radius: 28px; --pad: 24px; --gap: 16px; } }
 
+/* dark mode: the same parts at night */
+:root[data-theme='dark'] {
+  --bg: #121110;
+  --card: #1e1c1b;
+  --card2: #282624;
+  --card3: #35322f;
+  --line: rgba(255, 255, 255, 0.1);
+  --line2: rgba(255, 255, 255, 0.18);
+  --text: #f2efeb;
+  --text2: #d0c9c2;
+  --muted: #a39c95;
+  --btn: rgba(255, 255, 255, 0.09);
+  --btn-h: rgba(255, 255, 255, 0.15);
+  --solid: #f2efeb;
+  --on-solid: #171615;
+  --accent: #f0602f;
+  --accent-text: #ff8d63;
+  --good: #7ccb6c;
+  --bad: #ff8478;
+  --warn: #f0b55a;
+  --f-good: #6cbb5c;
+  --f-bad: #ff6f62;
+  --f-warn: #e8a33d;
+  --t-good: rgba(124, 203, 108, 0.18);
+  --t-bad: rgba(255, 132, 120, 0.18);
+  --t-warn: rgba(240, 181, 90, 0.18);
+  color-scheme: dark;
+}
+
 /* a black card: same parts, turned-over colours */
 .dark {
   --card: #171615;
@@ -83,6 +112,8 @@
   color: var(--text);
   color-scheme: dark;
 }
+/* at night the black card is a step lighter than the others */
+:root[data-theme='dark'] .dark { --card: #2c2926; --card2: #36332f; --card3: #423e3a; }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
