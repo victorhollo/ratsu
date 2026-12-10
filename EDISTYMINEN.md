@@ -13,7 +13,14 @@ Dev-palvelin testeille: `VITE_GOOGLE_CLIENT_ID=test npx vite --port 5199` (sammu
 | 5 Gambiitit + sparraus | valmis 2026-12-10 |
 | 6 Repertuaarin rakentaja + missä poistuit | valmis 2026-12-10 |
 | 7 Teemaluokitukset + laskenta | valmis 2026-12-10 |
-| 8 Ihmismäiset botit + harjoituspeli | seuraavaksi |
+| 8 Ihmismäiset botit + harjoituspeli | valmis 2026-12-11 |
+| 9 Loppupelikurssi + tablebase | seuraavaksi |
+
+## Kierros 8
+- src/lib/humanBot.ts: moottori antaa 6 ehdokasta, botti valitsee Elon mukaan painotetulla arvonnalla (`temperature`), heikot jättävät nappuloita suojatta (`hangChance`, `hangingMoves`), avausvaiheessa suosii avaustietokannan asemia. Matti otetaan aina (≥1000). "Stockfish täysillä" ja loppupelidrillit pelaavat yhä täydellä moottorilla.
+- Pelityylit: Gambiitti-Gabriel (valitsee gambiitin ja pelaa sen kirjasta), Muuri, Hyökkääjä, Loppupeliammattilainen (`styleBonus`). Klooni (`buildClone`): omat avaukset peleistäsi, Elo-mediaani, suojatta jättämisen tiheys.
+- Harjoitusapu (`ratsu.practice`): varoitus ennen virhettä (≥20 win%-pistettä, syy + vastaus nuolena, Valitse toinen / Pelaa silti), vastustajan uhka (null-siirto, punainen nuoli), Vihje näyttää ensin nappulan, sitten siirron. Kello 3+2 / 10+0 / 15+10, oletuksena pois; ensimmäinen siirto ei kuluta aikaa.
+- Pelin jälkeen Analysoi peli → virheet menevät virhepankkiin kuten ennenkin. Testit tests/humanBot.test.ts.
 
 ## Kierros 7
 - puzzles.ts: `themes` (rating per teema, vanhoista tuloksista täytetään), `themeRatings`, `targetRating` (n. 75 % onnistuminen, viim. 20 säätää).
