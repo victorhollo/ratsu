@@ -12,7 +12,15 @@ Dev-palvelin testeille: `VITE_GOOGLE_CLIENT_ID=test npx vite --port 5199` (sammu
 | 4 AI-faktapaketti, vartija, Kysy moottorilta, testisarja | valmis 2026-12-10 |
 | 5 Gambiitit + sparraus | valmis 2026-12-10 |
 | 6 Repertuaarin rakentaja + missä poistuit | valmis 2026-12-10 |
-| 7 Teemaluokitukset + laskenta | seuraavaksi |
+| 7 Teemaluokitukset + laskenta | valmis 2026-12-10 |
+| 8 Ihmismäiset botit + harjoituspeli | seuraavaksi |
+
+## Kierros 7
+- puzzles.ts: `themes` (rating per teema, vanhoista tuloksista täytetään), `themeRatings`, `targetRating` (n. 75 % onnistuminen, viim. 20 säätää).
+- Taktiikka: Teemavahvuudet-kortti (palkit keskiviivasta, Harjoittele heikointa), teematiileissä luku, Laskenta-hub.
+- Calc.tsx `taktiikka/laskenta/(sokko|loppuun|ehdokkaat)`: sokko (5 s, syvyys 1–4, PuzzleSolver `blind`), laske loppuun (src/lib/calc.ts endOutcome + SEE, vain selkeästi päättyvät), ehdokassiirrot (shakit/lyönnit/korotukset). Puolustus = teema defensiveMove.
+- Sekatehtävät: joka 5. tehtävä on "ei taktiikkaa" (findQuiet: asema ennen pulmapelin virhettä, moottori tarkistaa tasaisuuden), QuietTask, ei vaikuta lukuun.
+- Testit tests/calc.test.ts.
 
 ## Kierros 6
 - src/lib/repertoire.ts: `ratsu.rep` (posKey → oma siirto), opitut kurssilinjat lasketaan mukaan. leftRepertoire, repGaps, seenReplies, PGN tuonti/vienti (muunnelmat), kertauskortit `r:<väri>:<posKey>`.
