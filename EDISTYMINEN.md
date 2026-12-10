@@ -11,7 +11,14 @@ Dev-palvelin testeille: `VITE_GOOGLE_CLIENT_ID=test npx vite --port 5199` (sammu
 | 3 Virhetyypit + auto-suunnitelma + viikkoraportti | valmis 2026-12-10 |
 | 4 AI-faktapaketti, vartija, Kysy moottorilta, testisarja | valmis 2026-12-10 |
 | 5 Gambiitit + sparraus | valmis 2026-12-10 |
-| 6 Repertuaarin rakentaja + missä poistuit | seuraavaksi |
+| 6 Repertuaarin rakentaja + missä poistuit | valmis 2026-12-10 |
+| 7 Teemaluokitukset + laskenta | seuraavaksi |
+
+## Kierros 6
+- src/lib/repertoire.ts: `ratsu.rep` (posKey → oma siirto), opitut kurssilinjat lasketaan mukaan. leftRepertoire, repGaps, seenReplies, PGN tuonti/vienti (muunnelmat), kertauskortit `r:<väri>:<posKey>`.
+- Sivu `repertuaari/rakenna?vari=&polku=` (RepBuilder.tsx): oma siirto / moottorin 3 ehdotusta / vastustajan vastaukset (Valmis/Aukko) + Harjoittele-drilli.
+- Repertuaari-sivu: Rakenna-nappi, Aukot-kortti (top 5), PGN-kortti. Pelin arvio: Repertuaari-kortti (poistuit / loppui, Näytä siirto, Lisää kertaukseen / Lisää vastaus / Kertaa kurssi).
+- Kertaus: RepCard. Testi tests/repertoire.test.ts. storage.ts ei lataa indeksiä ilman indexedDB:tä (testit).
 
 ## Kierros 5
 - src/data/gambits.ts: 16 gambiittia (8 valkea, 8 musta), jokaisella Opettele- ja Kumoa-kurssi (`group: 'gambit'`, pois Avaukset-ryhmistä). Kuninkaan ja wieniläisen pelikurssi = vanhat kurssit (laajennettu: exf4, ansa, Fischer, moderni, Cunningham). Linjat tarkistettu Stockfishilla (/tmp/sf); epäkorrektit gambiitit sanotaan teksteissä.
