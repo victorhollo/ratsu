@@ -47,7 +47,7 @@ export function Gambits() {
 
   return (
     <div className="page">
-      <Back to="avaukset">Avaukset</Back>
+      <Back to="harjoittele">Harjoittele</Back>
       <PageHead title="Gambiitit." grey="Uhraa tai kumoa." sub="Opettele gambiitti, opettele sen kumoaminen ja sparraa bottia vastaan." art="pawns" />
       {(['w', 'b'] as const).map((side) => (
         <section key={side}>

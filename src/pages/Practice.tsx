@@ -66,6 +66,7 @@ export function Practice() {
           <Art name="pawn" />
           <div className="hub">
             <HubItem title="Avauskurssit" sub="Opettele ja harjoittele linjoja" onClick={() => navigate('avaukset')} />
+            <HubItem title="Gambiitit" sub="Pelaa, kumoa ja sparraa 16 gambiittia" onClick={() => navigate('gambiitit')} />
             <HubItem title="Oma repertuaari" sub="Avauksesi ja niiden tulokset omista peleistä" onClick={() => navigate('repertuaari')} />
             <HubItem title="Loppupelit" sub={`Voita voitetut asemat · ${done}/${ENDGAMES.length} hallussa`} onClick={() => navigate('loppupelit')} />
             <HubItem title="Pelaa konetta vastaan" sub="Tasot 400–3500, vihjeet ja peruutus" onClick={() => navigate('pelaa')} />

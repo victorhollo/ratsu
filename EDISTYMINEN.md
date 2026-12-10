@@ -10,7 +10,15 @@ Dev-palvelin testeille: `VITE_GOOGLE_CLIENT_ID=test npx vite --port 5199` (sammu
 | 2 Kertaus + virhepankki | valmis 2026-12-10 |
 | 3 Virhetyypit + auto-suunnitelma + viikkoraportti | valmis 2026-12-10 |
 | 4 AI-faktapaketti, vartija, Kysy moottorilta, testisarja | valmis 2026-12-10 |
-| 5 Gambiitit + sparraus | seuraavaksi |
+| 5 Gambiitit + sparraus | valmis 2026-12-10 |
+| 6 Repertuaarin rakentaja + missä poistuit | seuraavaksi |
+
+## Kierros 5
+- src/data/gambits.ts: 16 gambiittia (8 valkea, 8 musta), jokaisella Opettele- ja Kumoa-kurssi (`group: 'gambit'`, pois Avaukset-ryhmistä). Kuninkaan ja wieniläisen pelikurssi = vanhat kurssit (laajennettu: exf4, ansa, Fischer, moderni, Cunningham). Linjat tarkistettu Stockfishilla (/tmp/sf); epäkorrektit gambiitit sanotaan teksteissä.
+- Sivu `gambiitit` (Gambits.tsx, linkit Harjoittele + Avaukset): Opettele / Kumoa / Sparraa + omien pelien tilasto (pelannut/vastaan, V–T–H, voitto-% siirron 15 jälkeen).
+- Sparri: `pelaa?gambiitti=id`, botti pelaa kurssilinjoja painotettuna (src/lib/gambitBook.ts), sitten moottori. GameState.gambit.
+- CourseTrainer: kompensaatiomittari gambiittikursseilla (materiaali, kehitys, linnoitus), takaisin-nuoli → gambiitit.
+- Kertaus: kortit tulevat automaattisesti (backfillLineCards). Testi tests/gambits.test.ts.
 
 ## Kierros 4
 - src/lib/facts.ts: asema sanoina (nappulat ruutuineen, materiaali, eristetyt/kaksois-/vapaasotilaat, siirtovuoro) FENin sijaan; moottorilinjat numeroituna; `factMoves(a)` = pelin ja kaikkien tallennettujen moottorilinjojen siirrot numeroineen; `leakFacts` profiilikontekstiin. SYSTEM_BASE: "Käytä VAIN annettuja faktoja…".
