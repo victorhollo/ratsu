@@ -21,6 +21,12 @@ Dev-palvelin testeille: `VITE_GOOGLE_CLIENT_ID=test npx vite --port 5199` (sammu
 
 **Koko suunnitelma tehty.** Google-synkronointi päällä (asiakastunnus .env.productionissa).
 
+## Säännöt (2026-12-11, 4927d7c)
+- data/principles.ts: 21 sääntöä 6 ryhmässä. lib/principles.ts `brokenRule` päättelee rikotun säännön analyysissä (ANALYSIS_VERSION 9 → vanhat pelit luokitellaan uudelleen). Ei sääntöä, jos asema ei selvästi näytä sitä.
+- lib/ruleStats.ts: viim. 10 peliä vs 10 aiempaa, pääongelma, "myös N aiemmassa pelissä".
+- UI: siirtokortin "Rikottu sääntö" (components/RuleNote.tsx), Katsaus-välilehden "Rikotut säännöt", sivu `saannot` ja `saannot/<id>` (omat esimerkit), `kertaus?saanto=<id>`, etusivun "Pääongelmasi nyt", Harjoittele → Säännöt.
+- Testit: tests/principles.test.ts.
+
 ## Kierros 12
 - Nopeus: sivut ladataan tarvittaessa (React.lazy, App.tsx), runPlan siirretty lib/runPlan.ts:ään → pääbundle 368 → 160 kt gzip. Service worker (public/sw.js + vite.config `precache`) tallentaa asennuksessa kaikki buildin tiedostot; päivitys lataa vain muuttuneet (sisältöhash). Testattu lentokonetilassa: etusivu, tehtävät ja moottori toimivat.
 - Tumma tila: Asetukset → Ulkoasu (Järjestelmä/Vaalea/Tumma), `html[data-theme]`, theme-color päivittyy.
