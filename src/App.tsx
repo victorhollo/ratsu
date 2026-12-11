@@ -33,6 +33,7 @@ const Achievements = lazy(() => import('./pages/Achievements').then((m) => ({ de
 const PrintSheet = lazy(() => import('./pages/PrintSheet').then((m) => ({ default: m.PrintSheet })));
 const Kertaus = lazy(() => import('./pages/Kertaus').then((m) => ({ default: m.Kertaus })));
 const Gambits = lazy(() => import('./pages/Gambits').then((m) => ({ default: m.Gambits })));
+const Rules = lazy(() => import('./pages/Rules').then((m) => ({ default: m.Rules })));
 const RepBuilder = lazy(() => import('./pages/RepBuilder').then((m) => ({ default: m.RepBuilder })));
 
 const NAV: { to: string; label: string; match: string[]; subs?: { to: string; label: string; match: string }[] }[] = [
@@ -138,8 +139,11 @@ export function App() {
     case 'tehtavaarkki':
       page = <PrintSheet />;
       break;
+    case 'saannot':
+      page = <Rules key={p1 ?? ''} id={p1} />;
+      break;
     case 'kertaus':
-      page = <Kertaus />;
+      page = <Kertaus key={query.get('saanto') ?? ''} rule={query.get('saanto') ?? undefined} />;
       break;
     case 'harjoittele':
       page = <Practice />;

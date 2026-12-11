@@ -1312,3 +1312,15 @@ kbd { display: inline-block; min-width: 24px; padding: 2px 6px; border-radius: 6
 .records dd { margin: 0; font-size: 1.25rem; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 @media (max-width: 520px) { .challenge-bar { width: 56px; } }
 .ach-top { max-width: 720px; margin-bottom: 16px; }
+
+/* rules: the broken rule under a move, the rule page and the home card */
+.rule-note { margin-top: 12px; padding: 12px 16px; border-radius: 16px; border: 1px solid var(--line); display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.rule-note p { margin: 0; }
+.rule-label { font-size: var(--s); color: var(--muted); }
+.rule-repeat { color: var(--bad); }
+.rule-ask { margin: 12px 0 16px; }
+.rule-ex { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; margin-top: 12px; }
+.rule-ex-i { display: flex; flex-direction: column; gap: 6px; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; color: inherit; }
+.rule-ex-i .muted { line-height: 1.35; }
+.problem { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.problem p { margin: 4px 0 0; }

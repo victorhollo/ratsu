@@ -1,4 +1,4 @@
-import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ARROW_RGBA, explain, explainText, gameMove, resolveRef, type ArrowColor, type Explained } from '../lib/explain';
 import { Chess } from 'chess.js';
 import { Board, uciArrow, type BoardMove } from '../components/Board';
@@ -10,6 +10,8 @@ import { EngineLines, useLiveEval } from '../components/EngineLines';
 import { CoachChat } from '../components/CoachChat';
 import { LessonCard, useLesson } from '../components/Lesson';
 import { Insights } from '../components/Insights';
+import { RuleDebrief, RuleNote } from '../components/RuleNote';
+import { useProfile } from '../lib/useProfile';
 import { Icon } from '../components/Icon';
 import { Back, Card, ClsIcon, Go, NavButtons, Spinner, Steady, useArrowKeys, useStill } from '../components/ui';
 import { useStepSound } from '../lib/sound';
@@ -111,6 +113,7 @@ export function Review({ id, startPly, back }: { id: string; startPly?: number; 
 function ReviewView({ g, startPly, back }: { g: StoredGame; startPly?: number; back?: string }) {
   const a: GameAnalysis = g.analysis;
   const me = g.summary.userColor;
+  const games = useProfile()?.games;
   const n = a.plies.length;
   const start = startPly && startPly > 0 && startPly <= n ? startPly : 0;
   const [ply, setPly] = useState(start);
@@ -268,6 +271,7 @@ function ReviewView({ g, startPly, back }: { g: StoredGame; startPly?: number; b
     },
     [go, setTab],
   );
+  const debrief = useMemo(() => me && <RuleDebrief a={a} me={me} g={g} games={games} onMoment={goMove} />, [a, me, g, games, goMove]);
   const prev = () => {
     if (lf) return setRefPin(null), ls.step(-1);
     stopSeq();
@@ -469,7 +473,8 @@ function ReviewView({ g, startPly, back }: { g: StoredGame; startPly?: number; b
         </div>
 
         <div className="tabpane" hidden={tab !== 'summary'}>
-          <Summary a={a} me={me} pgn={g.pgn} refAcc={g.summary.refAcc} ply={tab === 'summary' ? sidePly : -1} onGraph={go} onMoment={goMove} />
+          <Summary a={a} me={me} pgn={g.pgn} refAcc={g.summary.refAcc} ply={tab === 'summary' ? sidePly : -1} onGraph={go} onMoment={goMove}
+            debrief={debrief} />
         </div>
 
         {seen.moves && (
@@ -538,6 +543,7 @@ function ReviewView({ g, startPly, back }: { g: StoredGame; startPly?: number; b
                 </div>
                 {p.opening && <div className="muted small">{p.opening}</div>}
                 <div className="bubble">{why}</div>
+                {(!me || p.color === me) && <RuleNote p={p} g={g} games={games} />}
                 <TopMoves fen={p.fenBefore} lines={topLines} played={p.uci} onPlay={playAlt} />
                 <div className="move-actions">
                   {ERR.has(p.cls) && (!me || p.color === me) && (
@@ -667,8 +673,9 @@ function RepLeave({ a, me, onMoment }: { a: GameAnalysis; me: 'w' | 'b'; onMomen
 }
 
 const Summary = memo(function Summary({
-  a, me, pgn, refAcc, ply, onGraph, onMoment,
+  a, me, pgn, refAcc, ply, onGraph, onMoment, debrief,
 }: {
+  debrief?: ReactNode;
   a: GameAnalysis;
   me?: 'w' | 'b';
   pgn: string;
@@ -758,6 +765,8 @@ const Summary = memo(function Summary({
           <button className="btn small" onClick={() => navigate('kertaus')}>Kertaa nyt</button>
         </div>
       )}
+
+      {debrief}
 
       {me && <RepLeave a={a} me={me} onMoment={onMoment} />}
 

@@ -5,6 +5,7 @@ import {
   uciLineToSan, type Color, type PieceType,
 } from './chessutil';
 import { fiOpeningName, loadOpenings, lookupOpening } from './openings';
+import { brokenRule, type BrokenRule } from './principles';
 
 export type Cls =
   | 'brilliant' | 'great' | 'best' | 'excellent' | 'good' | 'book'
@@ -62,6 +63,8 @@ export interface PlyAnalysis {
   phase: Phase;
   clock?: number;
   opening?: string;
+  /** the general rule this mistake broke (src/data/principles.ts) */
+  rule?: BrokenRule;
 }
 
 export interface GameMeta {
@@ -320,7 +323,7 @@ export async function analyzeGame(
 }
 
 /** Bump when move classification changes: stored games are re-classified from their saved evals. */
-export const ANALYSIS_VERSION = 8;
+export const ANALYSIS_VERSION = 9;
 
 /** Two engine scores (same side's view) that are practically equal: within 10 cp, or both a mate for the same side. */
 function sameStrength(a: Score, b: Score): boolean {
@@ -425,11 +428,19 @@ export function buildAnalysis(g: ParsedGame, positions: PositionEval[], depth: n
       m, me, cls, before, after, wpBefore, wpAfter, bestSan, tags, openingName: book?.name,
     });
 
+    const rule = cls === 'inaccuracy' || cls === 'mistake' || cls === 'blunder' || cls === 'miss'
+      ? brokenRule({
+          me, san: m.san, uci: m.uci, from: m.from, to: m.to, captured: m.captured, fenBefore: m.before, fenAfter: m.after,
+          cls, loss, phase, tags, bestUci: best?.pv[0], bestSan, bestLine: best?.pv, reply: after.lines[0]?.pv,
+          history: g.moves.slice(0, i).map((x) => ({ from: x.from, to: x.to, color: x.color })),
+        })
+      : undefined;
+
     plies.push({
       ply: i + 1 + off, san: m.san, uci: m.uci, color: me, fenBefore: m.before, fenAfter: m.after,
       wpBefore, wpAfter, loss, accuracy, cls, tags, text,
       bestSan, bestUci: best?.pv[0], bestLine: bestLineSan.length ? formatLine(m.before, bestLineSan) : undefined,
-      phase, clock, opening: book ? fiOpeningName(book.name) : undefined,
+      phase, clock, opening: book ? fiOpeningName(book.name) : undefined, rule,
     });
   });
 

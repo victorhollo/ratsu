@@ -23,6 +23,7 @@ import { useReviewQueue } from '../lib/review';
 import { courseById, sideOf, type Course, type CourseLine } from '../data/openingCourses';
 import { stepsOf } from '../lib/courses';
 import { repCard } from '../lib/repertoire';
+import { ruleById } from '../data/principles';
 
 const PIECE_FI: Record<string, string> = { k: 'Kuningas', q: 'Kuningatar', r: 'Torni', b: 'Lähetti', n: 'Ratsu', p: 'Sotilas' };
 const PIECE_GEN: Record<string, string> = { q: 'kuningattaren', r: 'tornin', b: 'lähetin', n: 'ratsun', p: 'sotilaan' };
@@ -66,6 +67,11 @@ function DrillWhy({ d }: { d: MistakeDrill }) {
         <span className="bw-note">voitto&shy;mahdollisuus</span>
       </div>
       <p className="small">{text}</p>
+      {p.rule && ruleById(p.rule.id) && (
+        <p className="small">
+          Rikottu sääntö: <b>{ruleById(p.rule.id)!.rule}</b> {p.rule.text}
+        </p>
+      )}
     </div>
   );
 }
@@ -84,7 +90,7 @@ type DrillRes = null | { ok: boolean; text: string; move?: BoardMove };
 
 const TYPE_FI = { mistake: 'Oma virhe', line: 'Avausrivi', puzzle: 'Tehtävä', rep: 'Repertuaari', endgame: 'Loppupeli' } as const;
 
-export function Kertaus() {
+export function Kertaus({ rule }: { rule?: string }) {
   const data = useProfile();
   const queue = useReviewQueue(data);
   const [puzzles, setPuzzles] = useState<Puzzle[] | null>(null);
@@ -92,14 +98,19 @@ export function Kertaus() {
     loadPuzzles().then(setPuzzles);
   }, []);
   if (!data || !queue || !puzzles) return <Spinner text="Ladataan kertausta…" />;
+  if (rule) {
+    const keys = data.drills.filter((d) => d.move.p.rule?.id === rule).map((d) => 'm:' + d.key);
+    return <Run drills={data.drills} queue={keys} puzzles={puzzles} rule={rule} />;
+  }
   return <Run drills={data.drills} queue={queue} puzzles={puzzles} />;
 }
 
-function Run({ drills, queue, puzzles }: { drills: MistakeDrill[]; queue: string[]; puzzles: Puzzle[] }) {
-  const [s, setS] = useState<Session>(() => (session && Date.now() - session.t < 2 * 36e5 ? session : { keys: queue, i: 0, ok: 0, res: null, t: Date.now() }));
+function Run({ drills, queue, puzzles, rule }: { drills: MistakeDrill[]; queue: string[]; puzzles: Puzzle[]; rule?: string }) {
+  // a rule's own practice is a fresh queue and leaves the normal session alone
+  const [s, setS] = useState<Session>(() => (!rule && session && Date.now() - session.t < 2 * 36e5 ? session : { keys: queue, i: 0, ok: 0, res: null, t: Date.now() }));
   useEffect(() => {
-    session = s.i < s.keys.length ? { ...s, t: Date.now() } : null;
-  }, [s]);
+    if (!rule) session = s.i < s.keys.length ? { ...s, t: Date.now() } : null;
+  }, [s, rule]);
   const key = s.keys[s.i];
   const drill = useMemo(() => drills.find((d) => 'm:' + d.key === key), [drills, key]);
   const puzzle = useMemo(() => (key?.[0] === 'p' ? puzzles.find((p) => 'p:' + p.id === key) : undefined), [puzzles, key]);
@@ -120,7 +131,7 @@ function Run({ drills, queue, puzzles }: { drills: MistakeDrill[]; queue: string
     setS((x) => ({ ...x, i: x.i + 1, res: null }));
   }, [gone, key]);
 
-  if (!key) return <Done s={s} />;
+  if (!key) return <Done s={s} rule={rule} />;
   if (gone) return null;
   const answered = (ok: boolean) => {
     logActivity('card', key);
@@ -129,14 +140,14 @@ function Run({ drills, queue, puzzles }: { drills: MistakeDrill[]; queue: string
   // also written straight to `session`: "Avaa kurssilla" leaves the page in the same click
   const next = () => {
     const n = { ...s, i: s.i + 1, res: null, t: Date.now() };
-    session = n.i < n.keys.length ? n : null;
+    if (!rule) session = n.i < n.keys.length ? n : null;
     setS(n);
   };
   const head = (
     <>
-      <Back to="">Etusivu</Back>
+      {rule ? <Back to={`saannot/${rule}`}>{ruleById(rule)?.rule ?? 'Säännöt'}</Back> : <Back to="">Etusivu</Back>}
       <p className="muted small">
-        Kertaus · {s.i + 1}/{s.keys.length} · {TYPE_FI[typeOfKey(key)]}
+        {rule ? 'Omat virheet' : 'Kertaus'} · {s.i + 1}/{s.keys.length} · {rule ? ruleById(rule)?.rule : TYPE_FI[typeOfKey(key)]}
       </p>
     </>
   );
@@ -148,7 +159,7 @@ function Run({ drills, queue, puzzles }: { drills: MistakeDrill[]; queue: string
   return <LineCard key={key} c={line!.c} l={line!.l} head={head} onAnswer={answered} onNext={next} />;
 }
 
-function Done({ s }: { s: Session }) {
+function Done({ s, rule }: { s: Session; rule?: string }) {
   const all = srsStore.use();
   const tomorrow = Object.values(all).filter((c) => c.due <= Date.now() + DAY).length;
   const streak = reviewStreak(reviewDays.use());
@@ -166,7 +177,7 @@ function Done({ s }: { s: Session }) {
           {tomorrow ? `Huomenna kerrattavana noin ${tomorrow} ${tomorrow === 1 ? 'kortti' : 'korttia'}.` : 'Uusia kortteja tulee, kun analysoit pelejä, opit avausrivejä tai ratkaiset tehtäviä.'}
         </p>
         {streak > 0 && <p className="small">Kertausputki: {streak} {streak === 1 ? 'päivä' : 'päivää'}.</p>}
-        <Go onClick={() => navigate('')}>Etusivulle</Go>
+        {rule ? <Go onClick={() => navigate(`saannot/${rule}`)}>Takaisin sääntöön</Go> : <Go onClick={() => navigate('')}>Etusivulle</Go>}
       </Card>
     </div>
   );

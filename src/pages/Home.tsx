@@ -15,6 +15,8 @@ import { runPlan } from '../lib/runPlan';
 import { WeekCard } from '../components/WeekCard';
 import { hasReport, weekReport } from '../lib/weekly';
 import { activity } from '../lib/activity';
+import { mainProblem, rateLine } from '../lib/ruleStats';
+import { ruleById } from '../data/principles';
 import stage from '../assets/art/stage.webp';
 
 const PUZZLE_GOAL = 10;
@@ -167,6 +169,28 @@ function Recent({ h }: { h: HomeData }) {
   );
 }
 
+/** The rule you broke most costly in your last games: how often, the trend, and the question to ask. */
+function Problem({ h }: { h: HomeData }) {
+  const m = useMemo(() => mainProblem(h.all), [h.all]);
+  const r = m && ruleById(m.id);
+  if (!m || !r) return null;
+  return (
+    <Card title="Pääongelmasi nyt" actions={<button className="btn small" onClick={() => navigate('saannot')}>Kaikki säännöt</button>}>
+      <div className="problem">
+        <div>
+          <strong>{r.rule}</strong>
+          <p className="small muted">{rateLine(m)}</p>
+          <p className="small">Kysy ennen siirtoa: {r.ask}</p>
+        </div>
+        <div className="row wrap">
+          <button className="btn" onClick={() => navigate(`saannot/${r.id}`)}>Katso omat esimerkit</button>
+          <button className="btn primary" onClick={() => navigate(`kertaus?saanto=${r.id}`)}>Harjoittele</button>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
 /** No games yet: one thing to do, the starter plan and the practice modes. */
 function Empty({ h }: { h: HomeData }) {
   return (
@@ -214,6 +238,7 @@ function Full({ h }: { h: HomeData }) {
         </div>
       </div>
       <Tiles h={h} />
+      <Problem h={h} />
       <Recent h={h} />
     </>
   );

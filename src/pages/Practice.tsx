@@ -80,6 +80,7 @@ export function Practice() {
       rec: queue?.length ? 0 : 1,
       items: [
         { title: 'Kertaus', sub: queue?.length ? `${queue.length} korttia · n. ${minutesFor(queue)} min` : 'Omat virheet, avausrivit, tehtävät ja loppupelit', to: 'kertaus' },
+        { title: 'Säännöt', sub: 'Mitä sääntöä rikot useimmin', to: 'saannot' },
         { title: 'Supervalmentaja', sub: 'Heikkoudet, vahvuudet ja oma harjoitusohjelma', to: 'valmentaja' },
         { title: 'Tavoitevalmentaja', sub: goal ? `Tavoite ${goal.target} · ${goal.weeks} viikkoa` : 'Aseta Elo-tavoite ja saa oma suunnitelma', to: 'valmentaja/tavoite' },
       ],
