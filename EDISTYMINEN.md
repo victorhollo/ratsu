@@ -19,7 +19,7 @@ Dev-palvelin testeille: `VITE_GOOGLE_CLIENT_ID=test npx vite --port 5199` (sammu
 | 11 4.2 strategia, 3.5 woodpecker, 5.3 kampanja, 5.4 motivaatio | valmis 2026-12-11 |
 | 12 0.4 nopeus, 0.5 tumma tila, loput P3:t | valmis 2026-12-11 |
 
-**Koko suunnitelma tehty.** Avoinna vain: Google OAuth -asiakastunnus (.env.production, ks. kierros 1).
+**Koko suunnitelma tehty.** Google-synkronointi päällä (asiakastunnus .env.productionissa).
 
 ## Kierros 12
 - Nopeus: sivut ladataan tarvittaessa (React.lazy, App.tsx), runPlan siirretty lib/runPlan.ts:ään → pääbundle 368 → 160 kt gzip. Service worker (public/sw.js + vite.config `precache`) tallentaa asennuksessa kaikki buildin tiedostot; päivitys lataa vain muuttuneet (sisältöhash). Testattu lentokonetilassa: etusivu, tehtävät ja moottori toimivat.
