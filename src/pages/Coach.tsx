@@ -152,7 +152,7 @@ function ProfileView({ p, due, data }: { p: Profile; due: number; data: ProfileD
 
       <LeakCard games={data.games} />
 
-      <div className="stat-row">
+      <div className="stat-tiles">
         <div className="stat"><strong>{p.games}</strong><div className="muted small">analysoitua peliä</div></div>
         <div className="stat"><strong>{n1(p.avgAcc)}</strong><div className="muted small">keskitarkkuus</div></div>
         <div className="stat"><strong>{st.rating}</strong><div className="muted small">tehtävävahvuus</div></div>
