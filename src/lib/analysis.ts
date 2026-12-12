@@ -6,6 +6,7 @@ import {
 } from './chessutil';
 import { fiOpeningName, loadOpenings, lookupOpening } from './openings';
 import { brokenRule, type BrokenRule } from './principles';
+import { whenVisible } from './visible';
 
 export type Cls =
   | 'brilliant' | 'great' | 'best' | 'excellent' | 'good' | 'book'
@@ -266,6 +267,7 @@ export async function evaluatePositions(
   };
   const worker = async (e: (typeof engines)[number], j: number) => {
     for (let i = take(j); i !== null; i = take(j)) {
+      await whenVisible(); // background tab: no work until shown again
       if (signal?.aborted) return;
       const t = terminalEval(fens[i]);
       if (t) out[i] = t;

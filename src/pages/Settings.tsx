@@ -6,6 +6,20 @@ import { GOOGLE_CLIENT_ID, signOut, syncNow, syncState } from '../lib/sync';
 import { clearAllGames, exportBackup, getSettings, importBackup, saveSettings, useSettings } from '../lib/storage';
 import { download } from '../lib/share';
 import { DEPTHS } from './Analyze';
+import type { Settings } from '../lib/storage';
+
+const POWERS: { v: Settings['power']; label: string }[] = [
+  { v: 'auto', label: 'Auto' },
+  { v: 'saasto', label: 'Säästö' },
+  { v: 'normaali', label: 'Normaali' },
+  { v: 'taysi', label: 'Täysi' },
+];
+const POWER_NOTE: Record<Settings['power'], string> = {
+  auto: 'Puhelimella Säästö, koneella Normaali.',
+  saasto: 'Säästää akkua: yksi jatko, enintään 4 s per asema.',
+  normaali: 'Kolme jatkoa, enintään 10 s per asema.',
+  taysi: 'Syvin analyysi. Kuluttaa eniten akkua.',
+};
 import { clearErrors, errorReport, errors } from '../lib/errorLog';
 
 function ErrorLogCard() {
@@ -172,6 +186,17 @@ export function Settings() {
             ))}
           </div>
         </div>
+        <div className="depth-row">
+          <span>Moottorin teho</span>
+          <div className="seg" role="radiogroup" aria-label="Moottorin teho">
+            {POWERS.map((p) => (
+              <button key={p.v} role="radio" aria-checked={s.power === p.v} className={s.power === p.v ? 'on' : ''} onClick={() => saveSettings({ power: p.v })}>
+                {p.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <p className="muted small">{POWER_NOTE[s.power]}</p>
         <label className="row">
           <input type="checkbox" checked={s.sound} onChange={(e) => saveSettings({ sound: e.target.checked })} /> Siirtoäänet
         </label>

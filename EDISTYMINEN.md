@@ -118,19 +118,24 @@ Työkalut: `npm run build` → `npm run ui-check` (kaikki sivut 3 koossa, vaalea
 | Kierros | Tila |
 |---|---|
 | 1 Mittari, kuvatesti, CSS-törmäykset | valmis 2026-12-12 |
+| 2 Akku: tehotila, tauko taustalla, moottorien vapautus | valmis 2026-12-12 |
 
 ## Mittaukset (npm run perf, puhelinkoko, CPU ×4, välimuisti pois)
 
-| Mittaus | Lähtötaso 2026-12-12 |
-|---|---|
+| Mittaus | Lähtötaso 2026-12-12 | Kierros 2 |
+|---|---|---|
 | Etusivu: ladattu kt / JS kt / latausaika ms / pääsäikeen työ ms | 829 / 164 / 880 / 866 |
 | Peli | 418 / 311 / 1018 / 756 |
 | Tehtävät | 539 / 209 / 1264 / 531 |
 | Harjoittele | 512 / 228 / 1048 / 806 |
 | Valmentaja | 413 / 305 / 1030 / 770 |
-| CPU-s / 15 s pelisivulla: selaus · moottori päällä · moottori päällä + piilossa | 0,5 · 3,5 · 4,7 |
+| CPU-s / 15 s pelisivulla: selaus · moottori päällä · moottori päällä + piilossa | 0,5 · 3,5 · 4,7 | 0,5 · 0,5 · – (normaali); Täysi: 0,5 · 3,6 · 0,5 |
 
 ## Kierros 1
 - 6.2 `scripts/ui-check.mjs`: 17 sivua. Vakavat (kaatuu julkaisun): sivuvirheet, sivuttaisvieritys. Varoitukset: leikattu teksti, alle 44 px kohteet (vain puhelinleveys), viimeinen nappi navin alla. Lähtötilanne: 0 vakavaa. Havainto: alanavigaatio EI peitä sisältöä (aiempi havainto oli koko sivun kuvan harha) → 2.1 on vain tarkistus.
 - 1.9 `scripts/perf.mjs`. Havainto: moottori laskee piilotetussakin välilehdessä (4,7 CPU-s) → 1.1. Moottori on pelisivulla oletuksena pois, joten 1.3 on jo osin kunnossa.
 - 6.1 `scripts/css-dupes.mjs` löysi `.gap-row`-törmäyksen (Tavoite-sivu sai Repertuaarin rivityylin) → Goal.tsx `.goal-gap`.
+
+## Kierros 2
+- `lib/visible.ts` (isHidden/onVisibility/whenVisible). Live-moottori pysähtyy piilossa ja jatkaa näkyviin tullessa; sivumoottori (variation) ja pelianalyysi odottavat näkyvyyttä. Jaettu moottori ja sivumoottori sammutetaan 30 s käyttämättömänä.
+- `lib/power.ts` + Asetukset › Moottorin teho (Auto/Säästö/Normaali/Täysi). Auto: puhelin Säästö (syvyys 16, 1 linja, 4 s, 1 säie), kone Normaali (20, 3 linjaa, 10 s). Täysi = vanha käytös. Laitekohtainen, ei vientiin/synkkaan.

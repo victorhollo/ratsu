@@ -1,6 +1,8 @@
 // Latest-wins scheduler on top of the shared live engine: rapid position
 // changes never pile up a queue of searches.
-import { liveEngine, type EngineResult } from './engine';
+import { liveEngine, releaseLive, type EngineResult } from './engine';
+import { powerProfile } from './power';
+import { isHidden, onVisibility } from './visible';
 import { Chess } from 'chess.js';
 import { winPct } from './analysis';
 
@@ -11,49 +13,77 @@ interface Req {
   cb: (r: EngineResult, final: boolean) => void;
   /** Called instead of the final cb when a newer request replaced this one. */
   drop?: (partial: EngineResult | null) => void;
+  /** live view: the power mode caps depth, lines and time; one-shot checks keep what they ask */
+  cap: boolean;
 }
-
-/** A live search gives up after this: a phone would otherwise grind on (and heat up) for minutes. */
-const LIVE_MS = 20_000;
 
 let running = false;
 let wanted: Req | null = null;
+/** The search that was stopped because the page was hidden; it restarts when the page is shown. */
+let paused: Req | null = null;
+let current: Req | null = null;
 
-export function requestLive(fen: string, depth: number, multipv: number, cb: Req['cb'], drop?: Req['drop']) {
+export function requestLive(fen: string, depth: number, multipv: number, cb: Req['cb'], drop?: Req['drop'], cap = true) {
   wanted?.drop?.(null);
-  wanted = { fen, depth, multipv, cb, drop };
+  paused = null;
+  wanted = { fen, depth, multipv, cb, drop, cap };
   if (running) liveEngine().stop();
-  else void loop();
+  else if (!isHidden()) void loop();
 }
 
 export function cancelLive() {
   wanted?.drop?.(null);
   wanted = null;
+  paused = null;
   if (running) liveEngine().stop();
 }
+
+// hidden: stop the search and keep it; shown: carry on
+onVisibility(() => {
+  if (isHidden()) {
+    if (running && current && !wanted) {
+      paused = current;
+      liveEngine().stop();
+    }
+  } else if (!running && (wanted || paused)) {
+    wanted ??= paused;
+    paused = null;
+    void loop();
+  }
+});
 
 async function loop() {
   running = true;
   const eng = liveEngine();
-  while (wanted) {
+  while (wanted && !isHidden()) {
     const w = wanted;
     wanted = null;
+    current = w;
+    // the power mode caps how hard a live search works (a phone would otherwise grind on and heat up)
+    const pw = powerProfile();
     try {
       const r = await eng.analyze(w.fen, {
-        depth: w.depth,
-        movetime: LIVE_MS,
-        multipv: w.multipv,
+        depth: w.cap ? Math.min(w.depth, pw.depth) : w.depth,
+        movetime: w.cap ? pw.ms : 20_000,
+        multipv: w.cap ? Math.min(w.multipv, pw.multipv) : w.multipv,
         onInfo: (x) => {
-          if (!wanted) w.cb(x, false);
+          if (!wanted && paused !== w) w.cb(x, false);
         },
       });
+      if (paused === w) continue; // stopped by hiding; restarts when shown
       if (!wanted) w.cb(r, true);
       else w.drop?.(r);
     } catch {
       w.drop?.(null); // the engine crashed twice; the next request starts a fresh one
     }
   }
+  current = null;
   running = false;
+  if (wanted && isHidden()) {
+    paused = wanted;
+    wanted = null;
+  }
+  releaseLive();
 }
 
 /**
@@ -70,6 +100,7 @@ export function evalOnce(fen: string, depth = 14, multipv = 1): Promise<EngineRe
         if (final) resolve(r.lines.length ? r : null);
       },
       (r) => resolve(r && r.bestmove ? r : null),
+      false,
     );
   });
 }

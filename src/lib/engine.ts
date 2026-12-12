@@ -1,5 +1,6 @@
 // Stockfish (WASM, lite single-threaded) wrapper running in a Web Worker.
 // Scores are always normalised to WHITE's point of view.
+import { powerProfile } from './power';
 
 export type Score = { cp: number; mate?: undefined } | { mate: number; cp?: undefined };
 
@@ -60,7 +61,7 @@ export class Engine {
     };
     this.ready = (async () => {
       await this.cmdWait('uci', (l) => l === 'uciok', BOOT_MS);
-      this.send('setoption name Hash value 32');
+      this.send(`setoption name Hash value ${powerProfile().hash}`);
       await this.cmdWait('isready', (l) => l === 'readyok', BOOT_MS);
     })();
     this.ready.catch(() => undefined);
@@ -266,9 +267,7 @@ let poolTimer = 0;
 export function enginePool(): Engine[] {
   clearTimeout(poolTimer);
   if (!pool) {
-    const cores = navigator.hardwareConcurrency || 2;
-    const n = Math.max(1, Math.min(cores >= 10 ? 6 : 4, cores - 1));
-    pool = Array.from({ length: n }, () => new Engine());
+    pool = Array.from({ length: powerProfile().pool }, () => new Engine());
   }
   return pool;
 }
@@ -282,8 +281,18 @@ export function releasePool(ms = 15_000) {
 }
 
 let shared: Engine | null = null;
+let sharedTimer = 0;
 /** A single engine used for live analysis / play / checking puzzle answers. */
 export function liveEngine(): Engine {
+  clearTimeout(sharedTimer);
   if (!shared) shared = new Engine();
   return shared;
+}
+/** Free the live engine once it has been idle for a while; the next request boots a new one (~0.3 s). */
+export function releaseLive(ms = 30_000) {
+  clearTimeout(sharedTimer);
+  sharedTimer = window.setTimeout(() => {
+    shared?.terminate();
+    shared = null;
+  }, ms);
 }

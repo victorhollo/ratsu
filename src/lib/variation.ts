@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Chess } from 'chess.js';
 import { Engine, type EngineResult } from './engine';
+import { isHidden, onVisibility, whenVisible } from './visible';
 import { buildAnalysis, terminalEval, toStored, type GameAnalysis, type ParsedGame, type PlyAnalysis, type PositionEval } from './analysis';
 
 /** Lines kept per position: the three best moves are shown. */
@@ -82,10 +83,21 @@ function pick(w: NonNullable<typeof wanted>, peek = false): string | null {
   return null;
 }
 
+let idle = 0;
+// hidden: stop the side engine at once (the loop waits until the page is shown again)
+onVisibility(() => {
+  if (isHidden() && busy) {
+    cut = true;
+    engine?.stop();
+  }
+});
+
 async function loop() {
   running = true;
+  clearTimeout(idle);
   let fails = 0;
   for (;;) {
+    await whenVisible();
     const w = wanted;
     const fen = w && pick(w);
     if (!w || !fen) break;
@@ -113,6 +125,12 @@ async function loop() {
     }
   }
   running = false;
+  // free the engine's memory once nothing has been asked for a while
+  idle = window.setTimeout(() => {
+    if (running) return;
+    engine?.terminate();
+    engine = null;
+  }, 30_000);
 }
 
 /**

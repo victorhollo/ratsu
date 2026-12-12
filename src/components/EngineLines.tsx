@@ -4,6 +4,7 @@ import { formatScore } from '../lib/analysis';
 import { formatLine, uciLineToSan } from '../lib/chessutil';
 import type { EngineResult } from '../lib/engine';
 import { cancelLive, requestLive } from '../lib/live';
+import { powerProfile } from '../lib/power';
 
 /** Live Stockfish evaluation of `fen` (null = off). Latest position always wins. */
 export function useLiveEval(fen: string | null, depth = 22, multipv = 3): EngineResult | null {
@@ -34,6 +35,10 @@ export function EngineLines({
   /** Keep room for this many lines, so that nothing below moves while the next position is being searched. */
   rows?: number;
 }) {
+  // the power mode caps live searches; show what this one will actually reach
+  const pw = powerProfile();
+  if (depthTarget) depthTarget = Math.min(depthTarget, pw.depth);
+  if (rows) rows = Math.min(rows, pw.multipv);
   let over: string | null = null;
   try {
     const c = new Chess(fen);

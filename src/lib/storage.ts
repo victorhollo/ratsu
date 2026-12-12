@@ -24,6 +24,8 @@ export interface Settings {
   coords: boolean;
   /** auto = follow the system */
   theme: 'auto' | 'light' | 'dark';
+  /** engine power; auto = battery saver on phones */
+  power: 'auto' | 'saasto' | 'normaali' | 'taysi';
 }
 
 const SKEY = 'ratsu.settings';
@@ -44,6 +46,7 @@ const DEFAULTS: Settings = {
   boardTheme: 'kivi',
   coords: true,
   theme: 'auto',
+  power: 'auto',
 };
 
 let settings: Settings = { ...DEFAULTS, ...readJson<Partial<Settings>>(SKEY, {}) };
@@ -300,7 +303,8 @@ export const n1 = (x: number, d = 1) => x.toFixed(d).replace('.', ',');
 
 // ---------------------------------------------------------------- backup
 
-const SECRET = ['apiKey', 'groqKey', 'geminiKey'];
+/** Never leave this device: AI keys, and the engine power (a phone and a computer want different ones). */
+const SECRET = ['apiKey', 'groqKey', 'geminiKey', 'power'];
 /** Everything Ratsu keeps (games, progress, settings), without AI keys, as one JSON object. */
 export async function exportBackup() {
   const local: Record<string, string> = {};

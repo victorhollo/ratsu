@@ -1,5 +1,5 @@
 // Speed and battery meter. Run before and after a change, copy the table to EDISTYMINEN.md.
-// Usage: npm run build && node scripts/perf.mjs [--seed=path.json]
+// Usage: npm run build && node scripts/perf.mjs [--seed=path.json] [--power=saasto|normaali|taysi]
 // 1) Page load on a phone-sized screen with 4× slower CPU: downloaded kB (JS), load time, main-thread work.
 // 2) CPU seconds used by the whole browser in 15 s on a game page: while visible after browsing 6 moves,
 //    with the engine on, and with the engine on while the tab is hidden. Hidden should be ~0.
@@ -34,6 +34,7 @@ const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch
 const setup = await ctx.newPage();
 await setup.goto(url + '#/asetukset');
 await seedGames(setup, seed);
+if (args.power) await setup.evaluate((power) => localStorage.setItem('ratsu.settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('ratsu.settings') || '{}'), power })), args.power);
 await setup.close();
 
 const rows = [];
