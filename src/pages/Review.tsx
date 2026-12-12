@@ -616,9 +616,21 @@ function ReviewView({ g, startPly, back }: { g: StoredGame; startPly?: number; b
           <Card title={T('Kysy pelistä')}>
             <CoachChat
               context={(i) => {
-                const at = lf && ls.p ? ls.p.ply : vari ? 0 : ply;
-                asked.current[i] = at;
-                return gameContext(a, me, at || undefined);
+                // what the board shows: a lesson move, a side line, a move from an answer, or the game
+                const ref = chatRef && !lf && !vari ? /^([GV])(\d+)(?::(.+))?$/.exec(refNow!.split('/')[2]) : null;
+                const at = lf && ls.p ? ls.p.ply : vari ? vari.base : ref ? Number(ref[2]) : ply;
+                asked.current[i] = vari ? 0 : at; // engine checks only know the game's moves
+                const label = (n: number) => `${moveNo(n, a.plies[n - 1].color)}${a.plies[n - 1].san}`;
+                const sans = (fen: string, ucis: string[]) => {
+                  const c = new Chess(fen);
+                  try { return ucis.map((u) => c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }).san).join(' '); } catch { return ucis.join(' '); }
+                };
+                const board = !lf && vari && vari.idx > 0
+                  ? { line: (at ? `siirron ${label(at)} jälkeen kokeiltu ` : 'alkuasemasta kokeiltu ') + vari.moves.slice(0, vari.idx).map((m) => m.san).join(' '), fen: vari.moves[vari.idx - 1].fenAfter }
+                  : ref?.[1] === 'V' && refView && a.plies[at - 1]
+                    ? { line: `siirron ${label(at)} sijaan ${sans(a.plies[at - 1].fenBefore, ref[3].split(','))}`, fen: refView.fen }
+                    : undefined;
+                return gameContext(a, me, at || undefined, board);
               }}
               link={linkAnswer}
               guard={{

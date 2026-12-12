@@ -101,7 +101,8 @@ Periaatteet:
 - Jokainen siirto on merkitty: SINÄ = pelaajan oma siirto, VASTUSTAJA = vastustajan siirto. Älä koskaan sano vastustajan siirtoa pelaajan tekemäksi.
 - Mainitsemasi siirrot näkyvät pelaajalle laudalla. Kirjoita pelin siirto aina numeron kanssa ilman välilyöntiä (valkean 17.d4, mustan 17...Nf6) ja parempi vaihtoehto heti sen perään samalla numerolla (17.Rf3). Kun puhut useasta hetkestä, tee jokaisesta oma ranskalainen viiva.`;
 
-export function gameContext(a: GameAnalysis, me: Color | undefined, focusPly?: number): string {
+/** `board` describes what the board shows when it is not the game position after `focusPly` (a side line or a move from an answer). */
+export function gameContext(a: GameAnalysis, me: Color | undefined, focusPly?: number, board?: { line: string; fen: string }): string {
   const L: string[] = [];
   const m = a.meta;
   L.push(`PELI: ${m.white}${m.whiteElo ? ` (${m.whiteElo})` : ''} – ${m.black}${m.blackElo ? ` (${m.blackElo})` : ''}, tulos ${m.result}${m.date ? `, ${m.date}` : ''}${m.timeControl ? `, aikakontrolli ${m.timeControl}` : ''}${m.termination ? `, ${m.termination}` : ''}`);
@@ -137,6 +138,10 @@ export function gameContext(a: GameAnalysis, me: Color | undefined, focusPly?: n
       engineLines(a, p.ply).forEach((l, i) => L.push(`Moottorin linja ${i + 1}: ${l}`));
       L.push('Asema siirron jälkeen:', ...positionFacts(p.fenAfter).map((x) => '  ' + x));
     }
+  } else if (!board) L.push('', 'PELAAJA KATSOO NYT ALKUASEMAA (yhtään siirtoa ei ole valittu).');
+  if (board) {
+    L.push('', `LAUDALLA NÄKYY NYT SIVUMUUNNELMA, EI PELIN SIIRTO: ${board.line}`);
+    L.push('Laudan asema:', ...positionFacts(board.fen).map((x) => '  ' + x));
   }
   return L.join('\n');
 }
