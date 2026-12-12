@@ -35,5 +35,5 @@ export function Material({ fen, color, showEven }: { fen: string; color: 'w' | '
 
 export function materialText(fen: string): string {
   const { lead } = balance(fen);
-  return `Materiaali: ${lead ? `${lead > 0 ? 'valkea' : 'musta'} +${Math.abs(lead)}` : 'tasan'}`;
+  return lead ? T`Materiaali: ${lead > 0 ? T('valkea') : T('musta')} +${Math.abs(lead)}` : T('Materiaali: tasan');
 }

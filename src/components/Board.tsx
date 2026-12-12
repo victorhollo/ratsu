@@ -6,6 +6,7 @@ import { playSan } from '../lib/sound';
 import { useSettings } from '../lib/storage';
 import { BoardArrows, type ArrowSpec } from './BoardArrows';
 import { ClsIcon } from './ClsIcon';
+import { T } from '../lib/i18n';
 
 export interface BoardMove {
   from: string;
@@ -42,14 +43,14 @@ export const PIECE_SETS = [
   { id: 'maestro', label: 'Maestro' },
   { id: 'staunty', label: 'Staunty' },
   { id: 'california', label: 'California' },
-  { id: 'cburnett', label: 'Klassinen' },
+  { id: 'cburnett', label: T('Klassinen') },
 ];
 export const BOARD_THEMES: Record<string, { label: string; light: string; dark: string }> = {
-  kivi: { label: 'Kivi', light: '#ede7df', dark: '#a99c90' },
-  sini: { label: 'Sininen', light: '#dfe4ea', dark: '#8597ab' },
-  vihrea: { label: 'Vihreä', light: '#eeeed2', dark: '#769656' },
-  puu: { label: 'Puu', light: '#f0d9b5', dark: '#b58863' },
-  grafiitti: { label: 'Grafiitti', light: '#c9ccd1', dark: '#6b7079' },
+  kivi: { label: T('Kivi'), light: '#ede7df', dark: '#a99c90' },
+  sini: { label: T('Sininen'), light: '#dfe4ea', dark: '#8597ab' },
+  vihrea: { label: T('Vihreä'), light: '#eeeed2', dark: '#769656' },
+  puu: { label: T('Puu'), light: '#f0d9b5', dark: '#b58863' },
+  grafiitti: { label: T('Grafiitti'), light: '#c9ccd1', dark: '#6b7079' },
 };
 
 export const pieceUrl = (set: string, p: string) => `${import.meta.env.BASE_URL}pieces/${set}/${p}.svg`;
@@ -170,7 +171,7 @@ const BoardMemo = memo(BoardImpl, (a, b) =>
 );
 
 /** Skips re-rendering the (expensive) board when the parent re-renders with equal props, e.g. on every live-engine update. */
-const PIECE_FI: Record<string, string> = { k: 'kuningas', q: 'kuningatar', r: 'torni', b: 'lähetti', n: 'ratsu', p: 'sotilas' };
+const PIECE_FI: Record<string, string> = { k: T('kuningas'), q: T('kuningatar'), r: T('torni'), b: T('lähetti'), n: T('ratsu'), p: T('sotilas') };
 /** "Valkea ratsu f3": what a screen reader says after a move (the piece now standing on the target square). */
 function sayMove(fen: string, sq: string) {
   const rows = fen.split(' ')[0].split('/');
@@ -178,7 +179,7 @@ function sayMove(fen: string, sq: string) {
   let col = 0;
   for (const ch of row) {
     if (/\d/.test(ch)) col += Number(ch);
-    else if (col++ === sq.charCodeAt(0) - 97) return `${ch === ch.toUpperCase() ? 'Valkea' : 'Musta'} ${PIECE_FI[ch.toLowerCase()]} ${sq}`;
+    else if (col++ === sq.charCodeAt(0) - 97) return `${ch === ch.toUpperCase() ? T('Valkea') : T('Musta')} ${PIECE_FI[ch.toLowerCase()]} ${sq}`;
   }
   return sq;
 }
@@ -190,7 +191,7 @@ function nameSquares(el: HTMLDivElement | null) {
     el.querySelectorAll<HTMLElement>('[aria-roledescription=draggable]').forEach((b) => {
       const sq = b.closest('[id*="-square-"]')?.id.split('-square-')[1];
       const img = b.querySelector('[data-piece]')?.getAttribute('data-piece') ?? '';
-      if (sq) b.setAttribute('aria-label', img ? `${img[0] === 'w' ? 'Valkea' : 'Musta'} ${PIECE_FI[img[1].toLowerCase()] ?? ''} ${sq}` : sq);
+      if (sq) b.setAttribute('aria-label', img ? `${img[0] === 'w' ? T('Valkea') : T('Musta')} ${PIECE_FI[img[1].toLowerCase()] ?? ''} ${sq}` : sq);
     });
   run();
   const mo = new MutationObserver(run);

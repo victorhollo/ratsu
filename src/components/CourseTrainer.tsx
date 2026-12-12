@@ -298,35 +298,35 @@ export function CourseTrainer({ course, lineId }: { course: Course; lineId?: str
   let tone = '';
   if (ana) {
     const l = live?.lines[0];
-    head = l ? `Arvio ${formatScore(l.score)}` : 'Analyysi';
-    body = l ? `Paras jatko: ${formatLine(anaFen!, uciLineToSan(anaFen!, l.pv, 5))}` : 'Siirrä vapaasti molempien nappuloita.';
+    head = l ? T`Arvio ${formatScore(l.score)}` : T('Analyysi');
+    body = l ? T`Paras jatko: ${formatLine(anaFen!, uciLineToSan(anaFen!, l.pv, 5))}` : T('Siirrä vapaasti molempien nappuloita.');
     if (l && ana.i === 1 && ana.why && ana.moves[0].uci === ana.why) {
       // the answer to "why not this move?"
       const cp = (l.score.mate ? Math.sign(l.score.mate) * 10000 : (l.score.cp ?? 0)) * (side === 'w' ? 1 : -1);
       const fine = cp > -70;
-      head = `${ana.moves[0].san} on ${fine ? 'pelattava' : cp > -200 ? 'heikko' : 'virhe'} (${formatScore(l.score)})`;
-      body = fine ? `Se ei ole huono siirto, mutta tässä harjoitellaan ${steps[ply].san}.` : `Vastustaja jatkaa ${formatLine(anaFen!, uciLineToSan(anaFen!, l.pv, 5))}`;
+      head = T`${ana.moves[0].san} on ${fine ? T('pelattava') : cp > -200 ? T('heikko') : T('virhe')} (${formatScore(l.score)})`;
+      body = fine ? T`Se ei ole huono siirto, mutta tässä harjoitellaan ${steps[ply].san}.` : T`Vastustaja jatkaa ${formatLine(anaFen!, uciLineToSan(anaFen!, l.pv, 5))}`;
     }
   } else if (run.over) {
     tone = 'bad';
-    head = run.streak ? `Putki katkesi: ${plural(run.streak, 'linja', 'linjaa')}` : 'Putki katkesi';
-    body = `Oikea siirto oli ${steps[ply].san}. ${why ?? ''}`;
+    head = run.streak ? T`Putki katkesi: ${plural(run.streak, T('linja'), T('linjaa'))}` : T('Putki katkesi');
+    body = T`Oikea siirto oli ${steps[ply].san}. ${why ?? ''}`;
   } else if (finished) {
     tone = run.misses ? '' : 'good';
-    head = mode === 'learn' ? 'Linja opittu!' : run.misses ? `Valmis, ${plural(run.misses, 'virhe tai vihje', 'virhettä tai vihjettä')}` : 'Virheettä ulkoa!';
-    body = mode === 'review' && !left && run.done.length ? `Kierros valmis. Virheettä ${[...run.done, !run.misses].filter(Boolean).length}/${run.done.length + 1}.` : summaryOf(parsed);
+    head = mode === 'learn' ? T('Linja opittu!') : run.misses ? T`Valmis, ${plural(run.misses, T('virhe tai vihje'), T('virhettä tai vihjettä'))}` : T('Virheettä ulkoa!');
+    body = mode === 'review' && !left && run.done.length ? T`Kierros valmis. Virheettä ${[...run.done, !run.misses].filter(Boolean).length}/${run.done.length + 1}.` : summaryOf(parsed);
   } else if (run.goal !== null && run.goal > ply + 1 && ply < run.goal) {
-    head = 'Alku on tuttu';
-    body = 'Siirrytään uuteen kohtaan.';
+    head = T('Alku on tuttu');
+    body = T('Siirrytään uuteen kohtaan.');
   } else if (q < 0) {
-    head = mode === 'learn' ? line.name : 'Pelaat mustilla';
-    body = 'Vastustaja aloittaa.';
+    head = mode === 'learn' ? line.name : T('Pelaat mustilla');
+    body = T('Vastustaja aloittaa.');
   } else if (miss) {
     tone = 'bad';
-    head = miss.other ? `${miss.san} kuuluu toiseen linjaan` : `${miss.san} ei ole kurssin siirto`;
-    body = mode === 'learn' || miss.tries > 1 ? `Tässä pelataan ${steps[ply].san}. ${why ?? ''}` : 'Kokeile uudelleen.';
+    head = miss.other ? T`${miss.san} kuuluu toiseen linjaan` : T`${miss.san} ei ole kurssin siirto`;
+    body = mode === 'learn' || miss.tries > 1 ? T`Tässä pelataan ${steps[ply].san}. ${why ?? ''}` : T('Kokeile uudelleen.');
   } else if (mode === 'learn') {
-    head = `Pelaa ${steps[q].san}`;
+    head = T`Pelaa ${steps[q].san}`;
     body = (
       <>
         {said && <span className="muted">{said} </span>}
@@ -336,8 +336,8 @@ export function CourseTrainer({ course, lineId }: { course: Course; lineId?: str
   } else {
     // two own moves are possible here: say which line is meant
     const fork = course.lines.some((o) => o !== line && sideOf(course, o) === side && shared(o, line) === q && stepsOf(o).length > q);
-    head = hinted > 1 ? `Pelaa ${steps[q].san}` : 'Mitä pelaat?';
-    body = hinted ? why : fork ? `Linja: ${line.name}.` : q > 0 ? `Vastustaja pelasi ${steps[q - 1].san}.` : 'Valkea aloittaa.';
+    head = hinted > 1 ? T`Pelaa ${steps[q].san}` : T('Mitä pelaat?');
+    body = hinted ? why : fork ? `Linja: ${line.name}.` : q > 0 ? T`Vastustaja pelasi ${steps[q - 1].san}.` : T('Valkea aloittaa.');
   }
 
   // ------------------------------------------------ board
@@ -417,7 +417,7 @@ export function CourseTrainer({ course, lineId }: { course: Course; lineId?: str
           <Go wide onClick={next}>{T('Uusi putki')}</Go>
         ) : finished && mode !== 'streak' ? (
           <Go wide onClick={next}>
-            {mode === 'review' && left ? T('Seuraava linja') : upcoming ? `${mode === 'learn' ? 'Seuraava' : 'Opettele'}: ${upcoming.name}` : mode === 'learn' ? T('Kertaa kaikki ulkoa') : T('Uusi kierros')}
+            {mode === 'review' && left ? T('Seuraava linja') : upcoming ? (mode === 'learn' ? T`Seuraava: ${upcoming.name}` : T`Opettele: ${upcoming.name}`) : mode === 'learn' ? T('Kertaa kaikki ulkoa') : T('Uusi kierros')}
           </Go>
         ) : mode === 'streak' ? (
           <p className="muted small tr-note">{best ? T`Paras putki ${best}. ` : ''}{T('Yksi virhe katkaisee putken.')}</p>
@@ -509,7 +509,7 @@ function Compensation({ fen, side }: { fen: string; side: Color }) {
   const b = parseFen(fen);
   const o: Color = side === 'w' ? 'b' : 'w';
   const mat = material(b, side) - material(b, o);
-  const yn = (x: boolean) => (x ? 'kyllä' : 'ei');
+  const yn = (x: boolean) => (x ? T('kyllä') : T('ei'));
   return (
     <div className="comp" aria-label={T('Kompensaatio')}>
       <span className="muted">{T('Sinä–vastustaja')}</span>

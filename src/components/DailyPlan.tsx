@@ -8,7 +8,7 @@ import { Icon } from './Icon';
 import { Card, Spinner } from './ui';
 import { T } from '../lib/i18n';
 
-const DAYS = ['ma', 'ti', 'ke', 'to', 'pe', 'la', 'su'];
+const DAYS = [T('ma'), T('ti'), T('ke'), T('to'), T('pe'), T('la'), T('su')];
 /** actions the app cannot see being done: ticked by hand */
 const MANUAL = new Set(['lesson']);
 

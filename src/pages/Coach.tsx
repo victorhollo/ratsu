@@ -42,10 +42,10 @@ export function Coach({ sub }: { sub?: string }) {
           <CoachChat
             context={() => profileContext(p, data.games)}
             suggestions={[
-              'Mikä on suurin kehityskohteeni?',
-              'Tee minulle viikon harjoitusohjelma.',
-              'Mitä avauksia minun kannattaisi pelata?',
-              'Miten pääsen 200 pistettä ylöspäin?',
+              T('Mikä on suurin kehityskohteeni?'),
+              T('Tee minulle viikon harjoitusohjelma.'),
+              T('Mitä avauksia minun kannattaisi pelata?'),
+              T('Miten pääsen 200 pistettä ylöspäin?'),
             ]}
           />
         </Card>
@@ -78,7 +78,7 @@ export function BatchImport() {
         .sort((a, b) => b.end - a.end)
         .filter((g) => !done.has(gameId(g.pgn)))
         .slice(0, count);
-      if (!todo.length) setErr('Kaikki viimeisimmät pelit on jo analysoitu.');
+      if (!todo.length) setErr(T('Kaikki viimeisimmät pelit on jo analysoitu.'));
       else void runBatch(todo, 12);
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));

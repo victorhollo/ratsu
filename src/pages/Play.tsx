@@ -44,32 +44,32 @@ interface Bot {
 
 /** Bot groups by strength: name, lowest Elo, below this Elo. */
 const BOT_GROUPS: [string, number, number][] = [
-  ['Aloittelija', 0, 901],
-  ['Kehittyvä', 901, 1501],
-  ['Kokenut', 1501, 2101],
-  ['Mestari', 2101, 9999],
+  [T('Aloittelija'), 0, 901],
+  [T('Kehittyvä'), 901, 1501],
+  [T('Kokenut'), 1501, 2101],
+  [T('Mestari'), 2101, 9999],
 ];
 
 export const BOTS: Bot[] = [
-  { id: 'untuva', name: 'Untuva', elo: 400, desc: 'Vasta opettelee nappuloiden liikkeitä.', random: 0.25 },
-  { id: 'nuppu', name: 'Nuppu', elo: 700, desc: 'Tuntee säännöt, jättää usein nappuloita suojatta.' },
-  { id: 'harri', name: 'Harri Harrastaja', elo: 1000, desc: 'Kerhoon vasta tullut harrastaja.' },
-  { id: 'kerho', name: 'Kerhon Kalle', elo: 1300, desc: 'Vakaa kerhopelaaja.' },
-  { id: 'kokenut', name: 'Kokenut Kaisa', elo: 1600, desc: 'Rankaisee virheistä.' },
-  { id: 'vahva', name: 'Vahva Ville', elo: 1900, desc: 'Turnauspelaaja.' },
-  { id: 'mestari', name: 'Mestari', elo: 2200, desc: 'Kansallinen mestari.' },
-  { id: 'gm', name: 'Suurmestari', elo: 2600, desc: 'Lähes virheetön.' },
-  { id: 'max', name: 'Stockfish täysillä', elo: 3500, desc: 'Ei armoa.', engine: true, movetime: 1500, depth: 22 },
+  { id: 'untuva', name: T('Untuva'), elo: 400, desc: T('Vasta opettelee nappuloiden liikkeitä.'), random: 0.25 },
+  { id: 'nuppu', name: T('Nuppu'), elo: 700, desc: T('Tuntee säännöt, jättää usein nappuloita suojatta.') },
+  { id: 'harri', name: T('Harri Harrastaja'), elo: 1000, desc: T('Kerhoon vasta tullut harrastaja.') },
+  { id: 'kerho', name: T('Kerhon Kalle'), elo: 1300, desc: T('Vakaa kerhopelaaja.') },
+  { id: 'kokenut', name: T('Kokenut Kaisa'), elo: 1600, desc: T('Rankaisee virheistä.') },
+  { id: 'vahva', name: T('Vahva Ville'), elo: 1900, desc: T('Turnauspelaaja.') },
+  { id: 'mestari', name: T('Mestari'), elo: 2200, desc: T('Kansallinen mestari.') },
+  { id: 'gm', name: T('Suurmestari'), elo: 2600, desc: T('Lähes virheetön.') },
+  { id: 'max', name: T('Stockfish täysillä'), elo: 3500, desc: T('Ei armoa.'), engine: true, movetime: 1500, depth: 22 },
 ];
 
 export const PERSONAS: Bot[] = [
-  { id: 'gabriel', name: 'Gambiitti-Gabriel', elo: 1200, style: 'gambit', desc: 'Uhraa sotilaan heti avauksessa.' },
-  { id: 'muuri', name: 'Muuri', elo: 1400, style: 'wall', desc: 'Linnoittautuu ja vaihtaa nappuloita.' },
-  { id: 'hyokkaaja', name: 'Hyökkääjä', elo: 1500, style: 'attack', desc: 'Käy kuninkaasi kimppuun, uhraa tarvittaessa.' },
-  { id: 'ammattilainen', name: 'Loppupeliammattilainen', elo: 1700, style: 'endgame', desc: 'Vaihtaa kaiken pois ja voittaa loppupelin.' },
+  { id: 'gabriel', name: T('Gambiitti-Gabriel'), elo: 1200, style: 'gambit', desc: T('Uhraa sotilaan heti avauksessa.') },
+  { id: 'muuri', name: T('Muuri'), elo: 1400, style: 'wall', desc: T('Linnoittautuu ja vaihtaa nappuloita.') },
+  { id: 'hyokkaaja', name: T('Hyökkääjä'), elo: 1500, style: 'attack', desc: T('Käy kuninkaasi kimppuun, uhraa tarvittaessa.') },
+  { id: 'ammattilainen', name: T('Loppupeliammattilainen'), elo: 1700, style: 'endgame', desc: T('Vaihtaa kaiken pois ja voittaa loppupelin.') },
 ];
 
-const CLOCKS = { off: 'Ei kelloa', '3+2': '3+2', '10+0': '10+0', '15+10': '15+10' } as const;
+const CLOCKS = { off: T('Ei kelloa'), '3+2': '3+2', '10+0': '10+0', '15+10': '15+10' } as const;
 type ClockId = keyof typeof CLOCKS;
 /** Practice help, read live during the game. */
 const practice = createLocalStore('ratsu.practice', { warn: false, threat: false, clock: 'off' as ClockId });
@@ -120,8 +120,8 @@ export function ownEndgame(fen: string, side: 'w' | 'b'): Endgame | undefined {
   const f = normal(fen);
   if (!f) return undefined;
   return {
-    id: 'oma:' + f.split(' ').slice(0, 4).join(' '), name: 'Muunna voitto', chapter: 'Perusmatit', level: 'Keskitaso', side, goal: 'win', fen: f,
-    tip: 'Olit tässä voitolla omassa pelissäsi. Vie voitto nyt loppuun.',
+    id: 'oma:' + f.split(' ').slice(0, 4).join(' '), name: T('Muunna voitto'), chapter: 'Perusmatit', level: 'Keskitaso', side, goal: 'win', fen: f,
+    tip: T('Olit tässä voitolla omassa pelissäsi. Vie voitto nyt loppuun.'),
   };
 }
 
@@ -158,7 +158,7 @@ function Drill({ e, review }: { e: Endgame; review: boolean }) {
   });
   const camp = campReturn();
   const to = review ? 'kertaus' : camp ?? 'loppupelit';
-  const label = review ? 'Kertaus' : camp ? areaById(camp.split('/')[1])?.name ?? 'Tie mestariksi' : 'Loppupelit';
+  const label = review ? T('Kertaus') : camp ? areaById(camp.split('/')[1])?.name ?? T('Tie mestariksi') : T('Loppupelit');
   return <Game initial={initial} eg={e} review={review} back={<Back to={to}>{label}</Back>} onNew={() => navigate(to)} />;
 }
 
@@ -209,14 +209,14 @@ function Setup({
   const myElo = useMemo(() => (games ? currentRating(ratingHistory(games)) : undefined), [games]);
   // closest bot a bit above your own rating; beginners start with Nuppu
   const rec = myElo ? BOTS.filter((b) => !b.engine).reduce((x, b) => (Math.abs(b.elo - (myElo + 100)) < Math.abs(x.elo - (myElo + 100)) ? b : x)) : BOTS[1];
-  const selected = prefs.bot === 'klooni' ? { name: 'Klooni' } : [...BOTS, ...PERSONAS].find((b) => b.id === prefs.bot) ?? BOTS[3];
+  const selected = prefs.bot === 'klooni' ? { name: T('Klooni') } : [...BOTS, ...PERSONAS].find((b) => b.id === prefs.bot) ?? BOTS[3];
   const start = () => {
     const user = gambit ? gSide : side ?? (prefs.color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : prefs.color);
     const botSide = user === 'w' ? 'b' : 'w';
     let bot = [...BOTS, ...PERSONAS].find((b) => b.id === prefs.bot) ?? BOTS[3];
     if (prefs.bot === 'klooni' && games) {
       const c = buildClone(games, botSide);
-      if (c) bot = { id: 'klooni', name: 'Klooni', elo: c.elo, desc: '', clone: { book: c.book, hang: c.hang } };
+      if (c) bot = { id: 'klooni', name: T('Klooni'), elo: c.elo, desc: '', clone: { book: c.book, hang: c.hang } };
     }
     const t = help.clock !== 'off' ? help.clock.split('+').map(Number) : null;
     const clock = t && !gambit ? { w: t[0] * 60000, b: t[0] * 60000, inc: t[1] * 1000 } : undefined;
@@ -270,7 +270,7 @@ function Setup({
         <div className="bot-list">
           {PERSONAS.map((b) => botBtn(b))}
           {botBtn(
-            { id: 'klooni', name: 'Klooni', elo: cloneOk ? cloneElo ?? 0 : 0, desc: !games ? 'Ladataan pelejäsi…' : cloneOk ? 'Pelaa sinun avauksiasi ja tekee sinun virheitäsi.' : 'Tarvitsee 3 analysoitua omaa peliä.' },
+            { id: 'klooni', name: T('Klooni'), elo: cloneOk ? cloneElo ?? 0 : 0, desc: !games ? T('Ladataan pelejäsi…') : cloneOk ? T('Pelaa sinun avauksiasi ja tekee sinun virheitäsi.') : T('Tarvitsee 3 analysoitua omaa peliä.') },
             !cloneOk,
           )}
         </div>
@@ -292,9 +292,9 @@ function Setup({
             <div className="seg" role="group" aria-label={T('Väri')}>
               {(
                 [
-                  ['w', 'Valkea'],
-                  ['r', 'Satunnainen'],
-                  ['b', 'Musta'],
+                  ['w', T('Valkea')],
+                  ['r', T('Satunnainen')],
+                  ['b', T('Musta')],
                 ] as const
               ).map(([c, l]) => (
                 <button key={c} className={prefs.color === c ? 'on' : ''} onClick={() => playPrefs.set((p) => ({ ...p, color: c }))}>
@@ -332,11 +332,11 @@ function Setup({
 const START_FEN = new Chess().fen();
 
 function gameOver(c: Chess): { over: string; result: string } | null {
-  if (c.isCheckmate()) return { over: 'Matti!', result: c.turn() === 'w' ? '0-1' : '1-0' };
+  if (c.isCheckmate()) return { over: T('Matti!'), result: c.turn() === 'w' ? '0-1' : '1-0' };
   if (c.isStalemate()) return { over: 'Patti – tasapeli.', result: '1/2-1/2' };
-  if (c.isInsufficientMaterial()) return { over: 'Riittämätön materiaali – tasapeli.', result: '1/2-1/2' };
-  if (c.isThreefoldRepetition()) return { over: 'Kolminkertainen toisto – tasapeli.', result: '1/2-1/2' };
-  if (c.isDrawByFiftyMoves()) return { over: '50 siirron sääntö – tasapeli.', result: '1/2-1/2' };
+  if (c.isInsufficientMaterial()) return { over: T('Riittämätön materiaali – tasapeli.'), result: '1/2-1/2' };
+  if (c.isThreefoldRepetition()) return { over: T('Kolminkertainen toisto – tasapeli.'), result: '1/2-1/2' };
+  if (c.isDrawByFiftyMoves()) return { over: T('50 siirron sääntö – tasapeli.'), result: '1/2-1/2' };
   return null;
 }
 
@@ -347,7 +347,7 @@ function replay(startFen: string, moves: BoardMove[]): Chess {
   return c;
 }
 
-const PIECE_FI: Record<string, string> = { n: 'ratsun', b: 'lähetin', r: 'tornin', q: 'kuningattaren' };
+const PIECE_FI: Record<string, string> = { n: T('ratsun'), b: T('lähetin'), r: T('tornin'), q: T('kuningattaren') };
 const VAL: Record<string, number> = { n: 3, b: 3, r: 5, q: 9 };
 
 /** Before a move is played: does it throw away 20+ win % points, and why. */
@@ -363,7 +363,7 @@ async function blunderWarning(fen: string, m: BoardMove, me: 'w' | 'b'): Promise
     .filter((h) => VAL[h.p.type])
     .sort((a, b) => VAL[b.p.type] - VAL[a.p.type]);
   const text =
-    sc.mate !== undefined && sc.mate > 0 !== (me === 'w') ? 'Tämä sallii matin.' : hang.length ? `Tämä jättää ${PIECE_FI[hang[0].p.type]} suojatta.` : 'Tämä siirto menettää etua.';
+    sc.mate !== undefined && sc.mate > 0 !== (me === 'w') ? T('Tämä sallii matin.') : hang.length ? T`Tämä jättää ${PIECE_FI[hang[0].p.type]} suojatta.` : T('Tämä siirto menettää etua.');
   return { text, reply: after.bestmove ?? undefined };
 }
 
@@ -458,7 +458,7 @@ function Game({ initial, eg, review, back, onNew }: { initial: GameState; eg?: E
         engine.current?.stop();
         setThinking(false);
         playMoveSound('end');
-        setG((x) => ({ ...x, clock: x.clock && { ...x.clock, [turn]: 0 }, over: turn === x.user ? 'Aikasi loppui.' : 'Botin aika loppui.', result: turn === 'w' ? '0-1' : '1-0' }));
+        setG((x) => ({ ...x, clock: x.clock && { ...x.clock, [turn]: 0 }, over: turn === x.user ? T('Aikasi loppui.') : T('Botin aika loppui.'), result: turn === 'w' ? '0-1' : '1-0' }));
       }
     }, Math.max(0, l % 1000 || 1000) + 5);
     return () => clearTimeout(id);
@@ -537,7 +537,7 @@ function Game({ initial, eg, review, back, onNew }: { initial: GameState; eg?: E
         if (!t) return;
         const after = tbFor(t, turn === 'w' ? 'b' : 'w', g.user);
         const rank = { loss: 0, draw: 1, win: 2 };
-        if (rank[after] < rank[before]) setTbLost({ ply, text: after === 'draw' ? `${no} päästi voiton.` : `${no} häviää.` });
+        if (rank[after] < rank[before]) setTbLost({ ply, text: after === 'draw' ? T`${no} päästi voiton.` : T`${no} häviää.` });
       });
     }
     if (!help.warn || drill || boss || m.san.endsWith('#')) return commit(m);
@@ -618,7 +618,7 @@ function Game({ initial, eg, review, back, onNew }: { initial: GameState; eg?: E
   }, [g.moves.length, tbLost]);
 
   const resign = () => {
-    if (!confirm('Luovutetaanko peli?')) return;
+    if (!confirm(T('Luovutetaanko peli?'))) return;
     gen.current++;
     engine.current?.stop();
     setThinking(false);
@@ -628,9 +628,9 @@ function Game({ initial, eg, review, back, onNew }: { initial: GameState; eg?: E
 
   const pgn = () => {
     const c = new Chess(g.startFen);
-    const white = g.user === 'w' ? 'Sinä' : `${g.bot.name} (botti)`;
-    const black = g.user === 'b' ? 'Sinä' : `${g.bot.name} (botti)`;
-    c.setHeader('Event', 'Ratsu harjoituspeli');
+    const white = g.user === 'w' ? T('Sinä') : `${g.bot.name} (botti)`;
+    const black = g.user === 'b' ? T('Sinä') : `${g.bot.name} (botti)`;
+    c.setHeader('Event', T('Ratsu harjoituspeli'));
     c.setHeader('White', white);
     c.setHeader('Black', black);
     c.setHeader('Date', new Date().toISOString().slice(0, 10).replaceAll('-', '.'));
@@ -687,7 +687,7 @@ function Game({ initial, eg, review, back, onNew }: { initial: GameState; eg?: E
       </div>
       <div className="side-col">
         {drill && (
-          <Card title={g.over ? (drillOk ? T('Onnistui!') : T('Ei vielä')) : `${drill.name} · ${drill.goal === 'win' ? 'voita' : 'pidä tasapeli'}`}>
+          <Card title={g.over ? (drillOk ? T('Onnistui!') : T('Ei vielä')) : `${drill.name} · ${drill.goal === 'win' ? T('voita') : T('pidä tasapeli')}`}>
             <p className="small">{g.over && !drillOk ? (drill.goal === 'win' ? T('Asema on voitettu. Kokeile uudelleen.') : T('Asema on tasapeli parhaalla puolustuksella. Kokeile uudelleen.')) : drill.tip}</p>
             {tbNow && !g.over && <p className="small muted">{T`Tablebase: ${tbText(tbNow, turn, g.user)}`}</p>}
             {tbLost && <p className="small">{tbLost.text}{g.over ? '' : T(' Peru siirto ja etsi parempi.')}</p>}

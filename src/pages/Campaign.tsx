@@ -43,7 +43,7 @@ function CampaignMap() {
         {AREAS.map((a, i) => {
           const p = prog[a.id];
           const open = areaOpen(i, prog);
-          const state = areaDone(p) ? 'Voitettu' : !open ? 'Lukittu' : bossOpen(p) ? 'Pomo odottaa' : `${(p?.lesson ? 1 : 0) + Math.min(p?.puzzles ?? 0, PUZZLES_PER_AREA)}/${PUZZLES_PER_AREA + 1} vaihetta`;
+          const state = areaDone(p) ? T('Voitettu') : !open ? T('Lukittu') : bossOpen(p) ? T('Pomo odottaa') : `${(p?.lesson ? 1 : 0) + Math.min(p?.puzzles ?? 0, PUZZLES_PER_AREA)}/${PUZZLES_PER_AREA + 1} vaihetta`;
           return (
             <li key={a.id}>
               <button className={`camp-area ${areaDone(p) ? 'won' : ''}`} disabled={!open} onClick={() => navigate(`kampanja/${a.id}`)}>

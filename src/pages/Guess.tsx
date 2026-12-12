@@ -58,7 +58,7 @@ function Round({ id, onOther }: { id: string; onOther?: () => void }) {
     const lines = g.analysis.positions[p.ply - 1]?.lines ?? [];
     const rank = lines.findIndex((l) => l.pv[0] === m.uci);
     const got = m.uci === p.bestUci || rank === 0 ? 3 : rank > 0 ? 2 : m.uci === p.uci ? 1 : 0;
-    const text = got === 3 ? 'Paras siirto!' : got === 2 ? 'Hyvä siirto – koneen kärkivaihtoehtoja.' : got === 1 ? 'Sama kuin pelissä.' : 'Ei koneen valinta.';
+    const text = got === 3 ? T('Paras siirto!') : got === 2 ? T('Hyvä siirto – koneen kärkivaihtoehtoja.') : got === 1 ? T('Sama kuin pelissä.') : T('Ei koneen valinta.');
     setAnswer({ uci: m.uci, got, text });
     setPts((x) => x + got);
     guessStats.set((s) => ({ pts: s.pts + got, max: s.max + 3, moves: s.moves + 1 }));

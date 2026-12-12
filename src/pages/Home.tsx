@@ -24,11 +24,11 @@ import { T } from '../lib/i18n';
 
 const PUZZLE_GOAL = 10;
 const WEEK_GOAL = 5;
-const NUM = ['Nolla', 'Yksi', 'Kaksi', 'Kolme', 'Neljä', 'Viisi', 'Kuusi', 'Seitsemän', 'Kahdeksan'];
+const NUM = [T('Nolla'), T('Yksi'), T('Kaksi'), T('Kolme'), T('Neljä'), T('Viisi'), T('Kuusi'), T('Seitsemän'), T('Kahdeksan')];
 
 function greeting() {
   const h = new Date().getHours();
-  return h < 5 ? 'Hyvää yötä' : h < 10 ? 'Hyvää huomenta' : h < 17 ? 'Hyvää päivää' : 'Hyvää iltaa';
+  return h < 5 ? T('Hyvää yötä') : h < 10 ? T('Hyvää huomenta') : h < 17 ? T('Hyvää päivää') : T('Hyvää iltaa');
 }
 
 function useHome() {
@@ -61,25 +61,25 @@ function useHome() {
     pz: stats,
     series: stats.recent.slice(0, 40).map((r) => r.r).reverse(),
     line: empty
-      ? 'Aloita tuomalla peli.'
+      ? T('Aloita tuomalla peli.')
       : !d
         ? ''
         : left === 0
-          ? 'Päivä on valmis.'
+          ? T('Päivä on valmis.')
           : d.done > 0
-            ? `${word} jäljellä tänään.`
-            : `${word} ${left === 1 ? 'harjoitus' : 'harjoitusta'} tänään.`,
+            ? T`${word} jäljellä tänään.`
+            : left === 1 ? T`${word} harjoitus tänään.` : T`${word} harjoitusta tänään.`,
     stats: [
-      { label: 'Pelitarkkuus', value: acc !== undefined ? acc.toFixed(1).replace('.', ',') : '–', unit: acc !== undefined ? ' %' : '' },
-      { label: 'Tehtävät tänään', value: stats.recent.filter((r) => r.ts >= dayStart).length, unit: `/${PUZZLE_GOAL}` },
-      { label: 'Pelejä viikossa', value: games.filter((x) => x.analyzedAt >= Date.now() - 7 * 864e5).length, unit: `/${WEEK_GOAL}` },
+      { label: T('Pelitarkkuus'), value: acc !== undefined ? acc.toFixed(1).replace('.', ',') : '–', unit: acc !== undefined ? ' %' : '' },
+      { label: T('Tehtävät tänään'), value: stats.recent.filter((r) => r.ts >= dayStart).length, unit: `/${PUZZLE_GOAL}` },
+      { label: T('Pelejä viikossa'), value: games.filter((x) => x.analyzedAt >= Date.now() - 7 * 864e5).length, unit: `/${WEEK_GOAL}` },
     ],
     links: [
-      { art: 'fall', title: queue?.length ? 'Kertaa nyt' : 'Kertaus', sub: queue ? (queue.length ? `${queue.length} korttia · n. ${minutesFor(queue)} min` : 'Ei kerrattavaa') : 'Ladataan…', to: 'kertaus' },
-      { art: 'king', title: 'Päivän tehtävä', sub: stats.dailyDone === todayKey() ? 'Ratkaistu tänään' : daily ? `Vaikeus noin ${daily.rating}` : 'Ladataan…', to: 'taktiikka/paiva' },
-      { art: 'queen', title: 'Analysoi peli', sub: 'Chess.com, Lichess, PGN', to: 'analyysi' },
-      { art: 'pawn', title: 'Tehtäväryntäys', sub: stats.rushBest ? `Ennätys ${stats.rushBest}` : '5 min, 3 virhettä', to: 'taktiikka/rush' },
-      { art: 'play', title: 'Pelaa konetta', sub: 'Tasot 400–3500', to: 'pelaa' },
+      { art: 'fall', title: queue?.length ? T('Kertaa nyt') : T('Kertaus'), sub: queue ? (queue.length ? T`${queue.length} korttia · n. ${minutesFor(queue)} min` : T('Ei kerrattavaa')) : T('Ladataan…'), to: 'kertaus' },
+      { art: 'king', title: T('Päivän tehtävä'), sub: stats.dailyDone === todayKey() ? T('Ratkaistu tänään') : daily ? T`Vaikeus noin ${daily.rating}` : 'Ladataan…', to: 'taktiikka/paiva' },
+      { art: 'queen', title: T('Analysoi peli'), sub: T('Chess.com, Lichess, PGN'), to: 'analyysi' },
+      { art: 'pawn', title: T('Tehtäväryntäys'), sub: stats.rushBest ? T`Ennätys ${stats.rushBest}` : T('5 min, 3 virhettä'), to: 'taktiikka/rush' },
+      { art: 'play', title: T('Pelaa konetta'), sub: T('Tasot 400–3500'), to: 'pelaa' },
     ] satisfies { art: ArtName; title: string; sub: string; to: string }[],
   };
 }
@@ -201,7 +201,7 @@ function Problem({ h }: { h: HomeData }) {
   );
 }
 
-const LEVELS: [StartLevel, string][] = [['new', 'En vielä'], ['rules', 'Osaan'], ['player', 'Pelaan jo']];
+const LEVELS: [StartLevel, string][] = [['new', T('En vielä')], ['rules', T('Osaan')], ['player', T('Pelaan jo')]];
 
 /** First open: three quick questions that shape the starter plan. */
 function Welcome() {

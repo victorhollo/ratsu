@@ -10,9 +10,9 @@ export const visionBest = createLocalStore<Record<Mode, number>>('ratsu.vision',
 const ROUND = 30;
 const FILES = 'abcdefgh';
 const MODES: { id: Mode; label: string; info: string }[] = [
-  { id: 'vari', label: 'Ruudun väri', info: 'Onko ruutu vaalea vai tumma? Ilman lautaa. 30 sekuntia.' },
-  { id: 'ratsu', label: 'Ratsun hypyt', info: 'Montako ratsun siirtoa ruudusta toiseen? Mieti päässäsi. 30 sekuntia.' },
-  { id: 'materiaali', label: 'Laske materiaali', info: 'Kumpi on materiaalissa edellä ja paljonko? Sotilas 1, lähetti ja ratsu 3, torni 5, kuningatar 9. 30 sekuntia.' },
+  { id: 'vari', label: T('Ruudun väri'), info: T('Onko ruutu vaalea vai tumma? Ilman lautaa. 30 sekuntia.') },
+  { id: 'ratsu', label: T('Ratsun hypyt'), info: T('Montako ratsun siirtoa ruudusta toiseen? Mieti päässäsi. 30 sekuntia.') },
+  { id: 'materiaali', label: T('Laske materiaali'), info: T('Kumpi on materiaalissa edellä ja paljonko? Sotilas 1, lähetti ja ratsu 3, torni 5, kuningatar 9. 30 sekuntia.') },
 ];
 
 const sqs = () => FILES[Math.floor(Math.random() * 8)] + (1 + Math.floor(Math.random() * 8));
@@ -50,7 +50,7 @@ interface Q { text: string; fen?: string; answer: string; options: string[] }
 function makeQ(mode: Mode, puzzles: Puzzle[]): Q {
   if (mode === 'vari') {
     const s = sqs();
-    return { text: s, answer: isDark(s) ? 'Tumma' : 'Vaalea', options: ['Vaalea', 'Tumma'] };
+    return { text: s, answer: isDark(s) ? T('Tumma') : T('Vaalea'), options: [T('Vaalea'), T('Tumma')] };
   }
   if (mode === 'ratsu') {
     let a: string, b: string, dd: number;
@@ -67,7 +67,7 @@ function makeQ(mode: Mode, puzzles: Puzzle[]): Q {
   const d = Math.max(-9, Math.min(9, materialDiff(p.fen)));
   const lo = Math.max(-9, d - 2 - Math.floor(Math.random() * 3));
   const options = Array.from({ length: 5 }, (_, i) => signed(lo + i));
-  return { text: 'Valkean näkökulmasta', fen: p.fen, answer: signed(d), options };
+  return { text: T('Valkean näkökulmasta'), fen: p.fen, answer: signed(d), options };
 }
 
 /** Board vision drills: square colours, knight distances and material counting, all against the clock. */
@@ -111,7 +111,7 @@ export function Vision() {
     const ok = o === q.answer;
     if (ok) setScore((s) => s + 1);
     else setMiss((m) => m + 1);
-    setFlash({ ok, text: ok ? 'Oikein' : q.fen ? `Väärin – oikea: ${q.answer}` : q.text.includes('→') ? `Väärin – ${q.text}: ${q.answer}` : `Väärin – ${q.text} oli ${q.answer.toLowerCase()}` });
+    setFlash({ ok, text: ok ? T('Oikein') : q.fen ? T`Väärin – oikea: ${q.answer}` : q.text.includes('→') ? T`Väärin – ${q.text}: ${q.answer}` : T`Väärin – ${q.text} oli ${q.answer.toLowerCase()}` });
     setQ(makeQ(mode, puzzles));
   };
   const info = MODES.find((m) => m.id === mode)!;

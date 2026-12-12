@@ -33,14 +33,14 @@ function speed(tc?: string): string | null {
   const m = tc?.match(/^(\d+)(?:\+(\d+))?/);
   if (!m) return null;
   const est = +m[1] + 40 * +(m[2] ?? 0);
-  return est < 180 ? 'Bullet' : est < 480 ? 'Blitz' : est < 1500 ? 'Rapid' : 'Klassinen';
+  return est < 180 ? T('Bullet') : est < 480 ? T('Blitz') : est < 1500 ? T('Rapid') : T('Klassinen');
 }
-const DAYS = ['Su', 'Ma', 'Ti', 'Ke', 'To', 'Pe', 'La'];
+const DAYS = [T('Su'), T('Ma'), T('Ti'), T('Ke'), T('To'), T('Pe'), T('La')];
 const HOURS = [
-  ['Yö (0–6)', 0, 6],
-  ['Aamu (6–12)', 6, 12],
-  ['Iltapäivä (12–18)', 12, 18],
-  ['Ilta (18–24)', 18, 24],
+  [T('Yö (0–6)'), 0, 6],
+  [T('Aamu (6–12)'), 6, 12],
+  [T('Iltapäivä (12–18)'), 12, 18],
+  [T('Ilta (18–24)'), 18, 24],
 ] as const;
 
 interface Bucket { label: string; w: number; d: number; l: number }
@@ -109,15 +109,15 @@ export function Stats() {
     rows.push({
       r,
       keys: [
-        me === 'w' ? 'Valkeilla' : 'Mustilla',
+        me === 'w' ? T('Valkeilla') : T('Mustilla'),
         speed(g.analysis.meta.timeControl),
         t ? DAYS[t.getDay()] : null,
         t ? HOURS.find(([, a, b]) => t.getHours() >= a && t.getHours() < b)![0] : null,
-        moves < 30 ? 'Alle 30 siirtoa' : moves <= 50 ? '30–50 siirtoa' : 'Yli 50 siirtoa',
+        moves < 30 ? T('Alle 30 siirtoa') : moves <= 50 ? T('30–50 siirtoa') : T('Yli 50 siirtoa'),
       ],
     });
   }
-  const all = group(rows.map((x) => ({ ...x, keys: ['Kaikki'] })), 0, ['Kaikki'])[0];
+  const all = group(rows.map((x) => ({ ...x, keys: [T('Kaikki')] })), 0, [T('Kaikki')])[0];
   const pctAll = all ? Math.round(((all.w + all.d / 2) / (all.w + all.d + all.l)) * 100) : 0;
   return (
     <div className="page">
@@ -126,11 +126,11 @@ export function Stats() {
       <WeekCard games={games} always />
       <BeforeAfterCard games={games} />
       <div className="stat-grid">
-        <Card title={T('Väri')}><Rows items={group(rows, 0, ['Valkeilla', 'Mustilla'])} /></Card>
-        <Card title={T('Aikamuoto')}><Rows items={group(rows, 1, ['Bullet', 'Blitz', 'Rapid', 'Klassinen'])} /></Card>
+        <Card title={T('Väri')}><Rows items={group(rows, 0, [T('Valkeilla'), T('Mustilla')])} /></Card>
+        <Card title={T('Aikamuoto')}><Rows items={group(rows, 1, [T('Bullet'), T('Blitz'), T('Rapid'), T('Klassinen')])} /></Card>
         <Card title={T('Kellonaika')}><Rows items={group(rows, 3, HOURS.map((h) => h[0]))} /></Card>
-        <Card title={T('Viikonpäivä')}><Rows items={group(rows, 2, ['Ma', 'Ti', 'Ke', 'To', 'Pe', 'La', 'Su'])} /></Card>
-        <Card title={T('Pelin pituus')}><Rows items={group(rows, 4, ['Alle 30 siirtoa', '30–50 siirtoa', 'Yli 50 siirtoa'])} /></Card>
+        <Card title={T('Viikonpäivä')}><Rows items={group(rows, 2, [1, 2, 3, 4, 5, 6, 0].map((i) => DAYS[i]))} /></Card>
+        <Card title={T('Pelin pituus')}><Rows items={group(rows, 4, [T('Alle 30 siirtoa'), T('30–50 siirtoa'), T('Yli 50 siirtoa')])} /></Card>
         <Card title={T('Tarkkuus pelivaiheittain')}>
           <div className="stat-rows">
             {(['opening', 'middlegame', 'endgame'] as const).map((k) => {

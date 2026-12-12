@@ -12,14 +12,14 @@ import type { Settings } from '../lib/storage';
 
 const POWERS: { v: Settings['power']; label: string }[] = [
   { v: 'auto', label: 'Auto' },
-  { v: 'saasto', label: 'Säästö' },
-  { v: 'normaali', label: 'Normaali' },
-  { v: 'taysi', label: 'Täysi' },
+  { v: 'saasto', label: T('Säästö') },
+  { v: 'normaali', label: T('Normaali') },
+  { v: 'taysi', label: T('Täysi') },
 ];
 const POWER_NOTE: Record<Settings['power'], string> = {
-  auto: 'Puhelimella Säästö, koneella Normaali.',
-  saasto: 'Säästää akkua: yksi jatko, enintään 4 s per asema.',
-  normaali: 'Kolme jatkoa, enintään 10 s per asema.',
+  auto: T('Puhelimella Säästö, koneella Normaali.'),
+  saasto: T('Säästää akkua: yksi jatko, enintään 4 s per asema.'),
+  normaali: T('Kolme jatkoa, enintään 10 s per asema.'),
   taysi: 'Syvin analyysi. Kuluttaa eniten akkua.',
 };
 import { clearErrors, errorReport, errors } from '../lib/errorLog';
@@ -31,7 +31,7 @@ const DONATE = '';
 /** Opens a pre-filled GitHub issue. Nothing is sent before the user presses Submit on GitHub, and they see the text first. */
 function sendFeedback() {
   const errs = errors().slice(-3).map((e) => `- ${e.t} ${e.at}: ${e.msg}`).join('\n');
-  const body = `Mitä tapahtui tai mitä toivot?\n\n\n---\nSelain: ${navigator.userAgent}\nNäyttö: ${innerWidth}×${innerHeight}${errs ? `\n\nViimeisimmät virheet:\n${errs}` : ''}`;
+  const body = T`Mitä tapahtui tai mitä toivot?\n\n\n---\nSelain: ${navigator.userAgent}\nNäyttö: ${innerWidth}×${innerHeight}${errs ? T`\n\nViimeisimmät virheet:\n${errs}` : ''}`;
   window.open(`${REPO}/issues/new?body=${encodeURIComponent(body)}`, '_blank', 'noopener');
 }
 
@@ -40,7 +40,7 @@ function ErrorLogCard() {
   const [copied, setCopied] = useState(false);
   return (
     <Card title={T('Virheloki')}>
-      <p className="muted small">{n ? T`${n} ${n === 1 ? T('virhe') : T('virhettä')} tallessa tällä laitteella.` : T('Ei virheitä.')} {T('Loki ei lähde mihinkään itsestään.')}</p>
+      <p className="muted small">{n ? (n === 1 ? T('1 virhe tallessa tällä laitteella.') : T`${n} virhettä tallessa tällä laitteella.`) : T('Ei virheitä.')} {T('Loki ei lähde mihinkään itsestään.')}</p>
       {n > 0 && (
         <div className="row wrap">
           <button
@@ -89,21 +89,21 @@ export function Settings() {
   const runTest = async () => {
     const t = { prov, key: cleanKey(key) };
     const done = (ok: boolean, text: string) => setTest((o) => (o?.prov === t.prov && o.key === t.key ? { ...t, ok, text } : o));
-    setTest({ ...t, text: 'Testataan…' });
+    setTest({ ...t, text: T('Testataan…') });
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 30000);
     try {
-      await askAI({ ...getSettings(), ...keyPatch(t.key) }, { effort: 'low', context: '', system: 'Vastaa yhdellä sanalla.', messages: [{ role: 'user', content: 'Sano: toimii' }], signal: ctrl.signal, onText: () => {} });
-      done(true, 'Avain toimii.');
+      await askAI({ ...getSettings(), ...keyPatch(t.key) }, { effort: 'low', context: '', system: T('Vastaa yhdellä sanalla.'), messages: [{ role: 'user', content: 'Sano: toimii' }], signal: ctrl.signal, onText: () => {} });
+      done(true, T('Avain toimii.'));
     } catch (e) {
-      done(false, ctrl.signal.aborted ? 'Palvelu ei vastannut 30 sekunnissa. Yritä hetken päästä uudelleen.' : e instanceof Error ? e.message : String(e));
+      done(false, ctrl.signal.aborted ? T('Palvelu ei vastannut 30 sekunnissa. Yritä hetken päästä uudelleen.') : e instanceof Error ? e.message : String(e));
     } finally {
       clearTimeout(timer);
     }
   };
 
   const reset = async () => {
-    if (!confirm('Poistetaanko kaikki analysoidut pelit, tehtävähistoria ja edistyminen? Tätä ei voi perua.')) return;
+    if (!confirm(T('Poistetaanko kaikki analysoidut pelit, tehtävähistoria ja edistyminen? Tätä ei voi perua.'))) return;
     await clearAllGames();
     for (const k of Object.keys(localStorage)) if (k.startsWith('ratsu.') && k !== 'ratsu.settings') localStorage.removeItem(k);
     location.reload();
@@ -113,17 +113,17 @@ export function Settings() {
   const backup = async () => {
     const b = await exportBackup();
     download(`ratsu-varmuuskopio-${b.at.slice(0, 10)}.json`, JSON.stringify(b), 'application/json');
-    setBk(`Varmuuskopio ladattu (${b.games.filter(([k]) => String(k).startsWith('game:')).length} peliä).`);
+    setBk(T`Varmuuskopio ladattu (${b.games.filter(([k]) => String(k).startsWith('game:')).length} peliä).`);
   };
   const restore = async (f?: File) => {
     if (!f) return;
     try {
       const b = JSON.parse(await f.text());
-      if (!confirm('Palautetaanko varmuuskopio? Nykyiset pelit ja edistyminen korvataan.')) return;
+      if (!confirm(T('Palautetaanko varmuuskopio? Nykyiset pelit ja edistyminen korvataan.'))) return;
       await importBackup(b);
       location.reload();
     } catch (e) {
-      setBk(e instanceof Error && !(e instanceof SyntaxError) ? e.message : 'Tiedostoa ei voitu lukea.');
+      setBk(e instanceof Error && !(e instanceof SyntaxError) ? e.message : T('Tiedostoa ei voitu lukea.'));
     }
   };
 
@@ -133,7 +133,7 @@ export function Settings() {
 
       <Card title={T('Ulkoasu')}>
         <div className="seg" role="radiogroup" aria-label={T('Teema')}>
-          {([['auto', 'Järjestelmä'], ['light', 'Vaalea'], ['dark', 'Tumma']] as const).map(([v, l]) => (
+          {([['auto', T('Järjestelmä')], ['light', T('Vaalea')], ['dark', T('Tumma')]] as const).map(([v, l]) => (
             <button key={v} role="radio" aria-checked={s.theme === v} className={s.theme === v ? "on" : ""} onClick={() => saveSettings({ theme: v })}>
               {l}
             </button>
@@ -143,7 +143,7 @@ export function Settings() {
           <>
             <div className="pick-label">Kieli · Language</div>
             <div className="seg" role="radiogroup" aria-label={T('Kieli')}>
-              {([['fi', 'Suomi'], ['en', 'English']] as const).map(([v, l]) => (
+              {([['fi', T('Suomi')], ['en', T('English')]] as const).map(([v, l]) => (
                 <button key={v} role="radio" aria-checked={LANG === v} className={LANG === v ? 'on' : ''} onClick={() => LANG !== v && setLang(v)}>
                   {l}
                 </button>

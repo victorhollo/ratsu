@@ -7,7 +7,7 @@ import type { StoredGame } from '../lib/storage';
 import { Card } from './ui';
 import { T } from '../lib/i18n';
 
-const times = (n: number) => (n === 1 ? '1 aiemmassa pelissä' : `${n} aiemmassa pelissä`);
+const times = (n: number) => (n === 1 ? T('1 aiemmassa pelissä') : T`${n} aiemmassa pelissä`);
 
 /** Under the move explanation: the broken rule, what happened, and whether it has happened before. `brief`: the rule only. */
 export function RuleNote({ p, g, games, brief }: { p: PlyAnalysis; g: StoredGame; games?: StoredGame[]; brief?: boolean }) {

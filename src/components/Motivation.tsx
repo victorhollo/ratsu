@@ -30,14 +30,14 @@ export function RecordsCard() {
   const sprint = sprintBest.use();
   const days = reviewDays.use();
   const rows: [string, string][] = [
-    ['Kertausputki nyt', `${reviewStreak(days)} pv`],
-    ['Pisin kertausputki', `${bestStreak(days)} pv`],
-    ['Pisin voittoputki botteja vastaan', String(r.winBest)],
-    ['Vahvin voitettu botti', r.topBot ? `~${r.topBot}` : '–'],
-    ['Nopein matti alkuasemasta', r.fastestMate ? `${r.fastestMate} siirtoa` : '–'],
-    ['Paras tehtäväryntäys', String(ps.rushBest)],
-    ['Mattisprintti', `${sprint} mattia`],
-    ['Paras taktiikkaluku', String(ps.best)],
+    [T('Kertausputki nyt'), `${reviewStreak(days)} pv`],
+    [T('Pisin kertausputki'), `${bestStreak(days)} pv`],
+    [T('Pisin voittoputki botteja vastaan'), String(r.winBest)],
+    [T('Vahvin voitettu botti'), r.topBot ? `~${r.topBot}` : '–'],
+    [T('Nopein matti alkuasemasta'), r.fastestMate ? `${r.fastestMate} siirtoa` : '–'],
+    [T('Paras tehtäväryntäys'), String(ps.rushBest)],
+    [T('Mattisprintti'), `${sprint} mattia`],
+    [T('Paras taktiikkaluku'), String(ps.best)],
   ];
   return (
     <Card title={T('Ennätykset')}>
@@ -59,7 +59,7 @@ export function BeforeAfterCard({ games }: { games: StoredGame[] }) {
   const [busy, setBusy] = useState(false);
   if (!ba) return null;
   const info = TYPE_INFO[ba.type];
-  const text = `Kuukausi sitten: ${info.did.toLowerCase()} ${everyNth(ba.was)}. Nyt: ${everyNth(ba.now)}.`;
+  const text = T`Kuukausi sitten: ${info.did.toLowerCase()} ${everyNth(ba.was)}. Nyt: ${everyNth(ba.now)}.`;
   const share = async () => {
     setBusy(true);
     try {
@@ -100,7 +100,7 @@ async function beforeAfterImage(title: string, was: string, now: string): Promis
   x.fillText('Ratsu', 72, 120);
   x.fillStyle = '#a7a39e';
   x.font = font(500, 30);
-  x.fillText('Ennen ja nyt', 72, 166);
+  x.fillText(T('Ennen ja nyt'), 72, 166);
   x.fillStyle = '#fff';
   x.font = font(700, 64);
   x.fillText(title, 72, 330);
@@ -116,10 +116,10 @@ async function beforeAfterImage(title: string, was: string, now: string): Promis
     x.font = font(700, 76);
     x.fillText(v, 112, y + 166);
   };
-  box(400, 'Kuukausi sitten', was, false);
-  box(660, 'Nyt', now, true);
+  box(400, T('Kuukausi sitten'), was, false);
+  box(660, T('Nyt'), now, true);
   x.fillStyle = '#a7a39e';
   x.font = font(500, 26);
-  x.fillText('Omista analysoiduista peleistä', 72, S - 64);
+  x.fillText(T('Omista analysoiduista peleistä'), 72, S - 64);
   return new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('canvas'))), 'image/png'));
 }

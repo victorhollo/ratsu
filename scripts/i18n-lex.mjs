@@ -31,11 +31,11 @@ export function lex(src) {
     const c = src[i];
     if (c === '/' && src[i + 1] === '/') { i = src.indexOf('\n', i); if (i < 0) break; continue; }
     if (c === '/' && src[i + 1] === '*') { i = src.indexOf('*/', i + 2) + 2; continue; }
-    if (c === '/' && isRegexStart()) { let j = i + 1, cls = false; for (; j < src.length; j++) { if (src[j] === '\\') { j++; continue; } if (src[j] === '[') cls = true; else if (src[j] === ']') cls = false; else if (src[j] === '/' && !cls) break; else if (src[j] === '\n') break; } i = j + 1; prev = 'x'; continue; }
+    if (c === '/' && src[i + 1] !== '>' && isRegexStart()) { let j = i + 1, cls = false; for (; j < src.length; j++) { if (src[j] === '\\') { j++; continue; } if (src[j] === '[') cls = true; else if (src[j] === ']') cls = false; else if (src[j] === '/' && !cls) break; else if (src[j] === '\n') break; } i = j + 1; prev = 'x'; continue; }
     if (c === "'" || c === '"') { const r = readStr(c); out.push({ kind: 'str', raw: r.raw, start: i, end: r.end, tagged: src.slice(Math.max(0, i - 2), i) === 'T(' }); i = r.end; prev = 'x'; continue; }
-    if (c === '`') { const r = readTpl(i); out.push({ kind: 'tpl', parts: r.parts, exprs: r.exprs, start: i, end: r.end, tagged: src[i - 1] === 'T' && !/[\w$]/.test(src[i - 2] ?? '') }); i = r.end; prev = 'x'; continue; }
+    if (c === '`') { const r = readTpl(i); out.push({ kind: 'tpl', parts: r.parts, exprs: r.exprs, start: i, end: r.end, tagged: src[i - 1] === 'T' && !/[\w$]/.test(src[i - 2] ?? '') }); for (const e of r.exprs) out.push(...lex(e).map((t) => ({ ...t, start: i, end: i }))); i = r.end; prev = 'x'; continue; }
     if (/\s/.test(c)) { i++; continue; }
-    if (/[\w$]/.test(c)) { let j = i; while (/[\w$]/.test(src[j])) j++; prev = src.slice(i, j); i = j; continue; }
+    if (/[\w$]/.test(c)) { let j = i; while (j < src.length && /[\w$]/.test(src[j])) j++; prev = src.slice(i, j); i = j; continue; }
     prev = c; i++;
   }
   return out;

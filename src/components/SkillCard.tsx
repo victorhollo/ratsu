@@ -21,10 +21,10 @@ function Verdict({ sp }: { sp: SkillProfile }) {
   const d = sp.overall - sp.actual;
   const text =
     Math.abs(d) <= Math.max(sp.margin, 50)
-      ? 'Siirtojesi laatu vastaa nykyistä lukuasi.'
+      ? T('Siirtojesi laatu vastaa nykyistä lukuasi.')
       : d > 0
-        ? 'Siirtojesi laatu on lukuasi parempi – nousuvaraa on.'
-        : 'Siirtojesi laatu jää hieman lukusi alle.';
+        ? T('Siirtojesi laatu on lukuasi parempi – nousuvaraa on.')
+        : T('Siirtojesi laatu jää hieman lukusi alle.');
   return (
     <p className="sk-verdict">
       {sp.actualLabel} <b>{sp.actual}</b>. {text}

@@ -113,8 +113,8 @@ export function useLesson(a: GameAnalysis, me: Color | undefined, active: boolea
 
   const onMove = async (m: BoardMove) => {
     if (!p || ph !== 'try' || tried) return;
-    if (m.uci === p.bestUci) return solved('Oikein!', 1);
-    const also = `${m.san} on myös hyvä. Moottorin valinta on ${p.bestSan}.`;
+    if (m.uci === p.bestUci) return solved(T('Oikein!'), 1);
+    const also = T`${m.san} on myös hyvä. Moottorin valinta on ${p.bestSan}.`;
     const equal = a.positions[p.ply - 1].lines.some((l) => l.pv[0] === m.uci && winPct(l.s, p.color) >= p.wpBefore - 3);
     if (m.san.endsWith('#') || (equal && m.uci !== p.uci)) return solved(also, 0);
     const id = ++run.current;
@@ -207,7 +207,7 @@ export function LessonCard({ l, onTouch }: { l: ReturnType<typeof useLesson>; on
       </Card>
     );
   const last = i === moments.length - 1;
-  const opp = l.me && p.color !== l.me ? 'sinä vastaat' : l.me ? 'vastustaja vastaa' : 'vastaus on';
+  const opp = l.me && p.color !== l.me ? T('sinä vastaat') : l.me ? T('vastustaja vastaa') : T('vastaus on');
   return (
     <Card
       className="lesson"
@@ -248,7 +248,7 @@ export function LessonCard({ l, onTouch }: { l: ReturnType<typeof useLesson>; on
                 ? T('Tarkistetaan…')
                 : tried.state === 'unknown'
                   ? T('Siirtoa ei saatu arvioitua. Yritä uudelleen.')
-                  : `${tried.m.uci === p.uci ? `${tried.m.san} on sama siirto kuin pelissä` : `${tried.m.san} ei ole riittävän hyvä`}${tried.replySan ? `: ${opp} ${tried.replySan}` : ''}.`}
+                  : `${tried.m.uci === p.uci ? T`${tried.m.san} on sama siirto kuin pelissä` : T`${tried.m.san} ei ole riittävän hyvä`}${tried.replySan ? `: ${opp} ${tried.replySan}` : ''}.`}
           </p>
         )}
       </Steady>

@@ -65,7 +65,7 @@ export function FreeBoard({ initialFen }: { initialFen?: string }) {
     return c.pgn();
   };
   const copyPgn = async () => {
-    setDone((await copyText(pgn())) ? 'PGN kopioitu' : 'Kopiointi ei onnistunut');
+    setDone((await copyText(pgn())) ? T('PGN kopioitu') : T('Kopiointi ei onnistunut'));
     window.setTimeout(() => setDone(''), 1800);
   };
   /** A pasted PGN loads the whole game; anything else is read as FEN. */
@@ -99,11 +99,11 @@ export function FreeBoard({ initialFen }: { initialFen?: string }) {
       setIdx(0);
       setFenInput('');
     } catch {
-      alert('Virheellinen FEN tai PGN.');
+      alert(T('Virheellinen FEN tai PGN.'));
     }
   };
   const last = idx > 0 ? moves[idx - 1] : null;
-  const turnText = fen.split(' ')[1] === 'w' ? 'Valkea siirtää' : 'Musta siirtää';
+  const turnText = fen.split(' ')[1] === 'w' ? T('Valkea siirtää') : T('Musta siirtää');
   const { side, onWheel } = useStill();
 
   return (

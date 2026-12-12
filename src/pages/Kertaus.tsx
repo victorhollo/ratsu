@@ -26,17 +26,17 @@ import { repCard } from '../lib/repertoire';
 import { ruleById } from '../data/principles';
 import { T } from '../lib/i18n';
 
-const PIECE_FI: Record<string, string> = { k: 'Kuningas', q: 'Kuningatar', r: 'Torni', b: 'Lähetti', n: 'Ratsu', p: 'Sotilas' };
-const PIECE_GEN: Record<string, string> = { q: 'kuningattaren', r: 'tornin', b: 'lähetin', n: 'ratsun', p: 'sotilaan' };
+const PIECE_FI: Record<string, string> = { k: T('Kuningas'), q: T('Kuningatar'), r: T('Torni'), b: T('Lähetti'), n: T('Ratsu'), p: T('Sotilas') };
+const PIECE_GEN: Record<string, string> = { q: T('kuningattaren'), r: T('tornin'), b: T('lähetin'), n: T('ratsun'), p: T('sotilaan') };
 
 /** "Ratsu g4 → f2" (+ "syö sotilaan" etc.) for a UCI move in `fen`. */
 function moveWords(fen: string, uci: string): string {
   try {
     const m = new Chess(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || 'q' });
-    if (m.isKingsideCastle()) return 'Lyhyt linnoitus';
-    if (m.isQueensideCastle()) return 'Pitkä linnoitus';
+    if (m.isKingsideCastle()) return T('Lyhyt linnoitus');
+    if (m.isQueensideCastle()) return T('Pitkä linnoitus');
     let t = `${PIECE_FI[m.piece]} ${m.from} → ${m.to}`;
-    if (m.captured) t += `, syö ${PIECE_GEN[m.captured]}`;
+    if (m.captured) t += T`, syö ${PIECE_GEN[m.captured]}`;
     if (m.promotion) t += `, korotus: ${PIECE_FI[m.promotion].toLowerCase()}`;
     return t;
   } catch {
@@ -89,7 +89,7 @@ interface Session {
 let session: Session | null = null;
 type DrillRes = null | { ok: boolean; text: string; move?: BoardMove };
 
-const TYPE_FI = { mistake: 'Oma virhe', line: 'Avausrivi', puzzle: 'Tehtävä', rep: 'Repertuaari', endgame: 'Loppupeli' } as const;
+const TYPE_FI = { mistake: T('Oma virhe'), line: T('Avausrivi'), puzzle: T('Tehtävä'), rep: T('Repertuaari'), endgame: T('Loppupeli') } as const;
 
 /** Puzzle theme that trains each rule, for "Harjoittele tätä". */
 const RULE_THEME: Record<string, string> = {
@@ -261,11 +261,11 @@ function MistakeCard({ d, head, res, setRes, onAnswer, onNext }: CardProps & { d
     if (res || checking) return;
     let ok = d.best.includes(m.uci) || m.san.endsWith('#');
     let text = '';
-    if (ok) text = m.uci === d.best[0] || m.san === d.bestSan ? `Oikein! ${d.bestSan} on paras siirto.` : `Hyvä siirto! ${m.san} on yhtä vahva kuin moottorin ${d.bestSan}.`;
-    else if (m.uci === d.playedUci) text = `${m.san} on sama siirto, jonka pelasit pelissä – ja se oli virhe. Paras oli ${d.bestSan} (${moveWords(d.fen, d.best[0])}).`;
+    if (ok) text = m.uci === d.best[0] || m.san === d.bestSan ? T`Oikein! ${d.bestSan} on paras siirto.` : T`Hyvä siirto! ${m.san} on yhtä vahva kuin moottorin ${d.bestSan}.`;
+    else if (m.uci === d.playedUci) text = T`${m.san} on sama siirto, jonka pelasit pelissä – ja se oli virhe. Paras oli ${d.bestSan} (${moveWords(d.fen, d.best[0])}).`;
     else {
       setChecking(true);
-      setRes({ ok: false, text: 'Tarkistetaan…', move: m });
+      setRes({ ok: false, text: T('Tarkistetaan…'), move: m });
       // sequential: the live engine is latest-wins, parallel requests would starve each other
       const before = await evalOrNull(d.fen);
       const after = before ? await evalOrNull(m.fenAfter) : null;
@@ -273,7 +273,7 @@ function MistakeCard({ d, head, res, setRes, onAnswer, onNext }: CardProps & { d
       const sb = before?.lines[0]?.score;
       const sa = after?.lines[0]?.score;
       if (sb && sa) ok = winPct(sb, d.color) - winPct(sa, d.color) <= 4;
-      text = ok ? `Hyvä siirto! Myös ${m.san} pitää aseman. Moottorin ykkönen oli ${d.bestSan} (${moveWords(d.fen, d.best[0])}).` : `${m.san} ei ole paras. Oikea siirto oli ${d.bestSan} (${moveWords(d.fen, d.best[0])}).`;
+      text = ok ? T`Hyvä siirto! Myös ${m.san} pitää aseman. Moottorin ykkönen oli ${d.bestSan} (${moveWords(d.fen, d.best[0])}).` : T`${m.san} ei ole paras. Oikea siirto oli ${d.bestSan} (${moveWords(d.fen, d.best[0])}).`;
     }
     playMoveSound(ok ? 'success' : 'error');
     if (!graded.current) {

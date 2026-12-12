@@ -14,8 +14,8 @@ import { DailyPlan } from '../components/DailyPlan';
 import { useSkills } from '../lib/useDaily';
 import { T } from '../lib/i18n';
 
-const DAYS = ['Ma', 'Ti', 'Ke', 'To', 'Pe', 'La', 'Su'];
-const SRC_FI: Record<string, string> = { 'chess.com': 'Chess.com', lichess: 'Lichess', '': 'Kaikki' };
+const DAYS = [T('Ma'), T('Ti'), T('Ke'), T('To'), T('Pe'), T('La'), T('Su')];
+const SRC_FI: Record<string, string> = { 'chess.com': 'Chess.com', lichess: 'Lichess', '': T('Kaikki') };
 
 export function GoalCoach() {
   const data = useProfile();
@@ -151,7 +151,7 @@ function GoalView({ goal, hist, data, onEdit }: { goal: Goal; hist: RatingPoint[
   const expected = Math.round(goal.startRating + (goal.target - goal.startRating) * elapsed);
   const progress = Math.max(0, Math.min(1, (cur - goal.startRating) / Math.max(1, goal.target - goal.startRating)));
   const reached = cur >= goal.target;
-  const status = reached ? 'Tavoite saavutettu!' : cur >= expected + 15 ? 'Edellä aikataulua' : cur >= expected - 30 ? 'Aikataulussa' : 'Jäljessä aikataulusta';
+  const status = reached ? T('Tavoite saavutettu!') : cur >= expected + 15 ? T('Edellä aikataulua') : cur >= expected - 30 ? T('Aikataulussa') : T('Jäljessä aikataulusta');
   const [showWeek, setShowWeek] = useState(wk);
   const days = Math.max(0, Math.ceil((goal.start + goal.weeks * 7 * 864e5 - Date.now()) / 864e5));
 
@@ -251,7 +251,7 @@ function GoalView({ goal, hist, data, onEdit }: { goal: Goal; hist: RatingPoint[
 
       <BatchImport />
       <p>
-        <button className="btn small ghost" onClick={() => confirm('Poistetaanko tavoite ja sen edistyminen?') && goalStore.set(null)}>{T('Poista tavoite')}</button>
+        <button className="btn small ghost" onClick={() => confirm(T('Poistetaanko tavoite ja sen edistyminen?')) && goalStore.set(null)}>{T('Poista tavoite')}</button>
       </p>
     </>
   );
@@ -289,7 +289,7 @@ function RatingChart({ pts, goal }: { pts: RatingPoint[]; goal: Goal }) {
 
 // ---------------------------------------------------------------- AI personalisation (on demand only)
 
-const AI_SYSTEM = `Olet kokenut shakkivalmentaja. Saat pelaajan tavoitteen, tilastot hänen analysoiduista peleistään ja automaattisesti lasketut erot tavoitetasoon.
+const AI_SYSTEM = T`Olet kokenut shakkivalmentaja. Saat pelaajan tavoitteen, tilastot hänen analysoiduista peleistään ja automaattisesti lasketut erot tavoitetasoon.
 Kirjoita suomeksi lyhyt, henkilökohtainen valmennussuunnitelma (enintään 220 sanaa), markdownina:
 **Diagnoosi** – 2 virkettä: mikä pelaajaa eniten pidättelee juuri näiden lukujen perusteella.
 **Kolme tärkeintä muutosta** – numeroitu lista, jokaisessa konkreettinen harjoitus ja mitattava tavoite.
@@ -319,7 +319,7 @@ function AiPlan({ goal, cur, plan, data }: { goal: Goal; cur: number; plan: Goal
         effort: 'low',
         system: AI_SYSTEM,
         context: `${goalContext(goal, cur, plan)}\n\n${profileContext(data.profile!)}`,
-        messages: [{ role: 'user', content: 'Tee minulle henkilökohtainen suunnitelma tavoitteeseeni.' }],
+        messages: [{ role: 'user', content: T('Tee minulle henkilökohtainen suunnitelma tavoitteeseeni.') }],
         maxTokens: 1500,
         onText: (t) => {
           acc += t;

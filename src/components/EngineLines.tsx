@@ -47,7 +47,7 @@ export function EngineLines({
     else if (c.isStalemate()) over = 'Patti – tasapeli.';
     else if (c.isDraw()) over = 'Tasapeli.';
   } catch {
-    over = 'Virheellinen asema.';
+    over = T('Virheellinen asema.');
   }
   const style = rows ? { minHeight: `calc(1.5em + 4px + ${rows * 45}px)` } : undefined;
   if (over) return <div className="elines muted" style={style}>{over}</div>;

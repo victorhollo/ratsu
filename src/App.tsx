@@ -41,23 +41,23 @@ const Rules = lazy(() => import('./pages/Rules').then((m) => ({ default: m.Rules
 const RepBuilder = lazy(() => import('./pages/RepBuilder').then((m) => ({ default: m.RepBuilder })));
 
 const NAV: { to: string; label: string; match: string[]; subs?: { to: string; label: string; match: string }[] }[] = [
-  { to: '', label: 'Tänään', match: [''] },
+  { to: '', label: T('Tänään'), match: [''] },
   {
-    to: 'analyysi', label: 'Pelit', match: ['analyysi', 'peli', 'lauta', 'repertuaari', 'tilastot', 'avauspuu'],
+    to: 'analyysi', label: T('Pelit'), match: ['analyysi', 'peli', 'lauta', 'repertuaari', 'tilastot', 'avauspuu'],
     subs: [
-      { to: 'analyysi', label: 'Analysoi', match: 'analyysi' },
-      { to: 'lauta', label: 'Analyysilauta', match: 'lauta' },
-      { to: 'repertuaari', label: 'Repertuaari', match: 'repertuaari' },
-      { to: 'tilastot', label: 'Tilastot', match: 'tilastot' },
+      { to: 'analyysi', label: T('Analysoi'), match: 'analyysi' },
+      { to: 'lauta', label: T('Analyysilauta'), match: 'lauta' },
+      { to: 'repertuaari', label: T('Repertuaari'), match: 'repertuaari' },
+      { to: 'tilastot', label: T('Tilastot'), match: 'tilastot' },
     ],
   },
   {
-    to: 'harjoittele', label: 'Harjoittele', match: ['harjoittele', 'kertaus', 'avaukset', 'taktiikka', 'valmentaja', 'pelaa', 'loppupelit', 'koordinaatit', 'nakokyky', 'arvaa', 'avausvisa', 'gambiitit', 'saavutukset', 'tehtavaarkki', 'strategia', 'kampanja', 'perusteet'],
+    to: 'harjoittele', label: T('Harjoittele'), match: ['harjoittele', 'kertaus', 'avaukset', 'taktiikka', 'valmentaja', 'pelaa', 'loppupelit', 'koordinaatit', 'nakokyky', 'arvaa', 'avausvisa', 'gambiitit', 'saavutukset', 'tehtavaarkki', 'strategia', 'kampanja', 'perusteet'],
     subs: [
-      { to: 'valmentaja', label: 'Valmentaja', match: 'valmentaja' },
-      { to: 'taktiikka', label: 'Taktiikka', match: 'taktiikka' },
-      { to: 'avaukset', label: 'Avaukset', match: 'avaukset' },
-      { to: 'pelaa', label: 'Pelaa', match: 'pelaa' },
+      { to: 'valmentaja', label: T('Valmentaja'), match: 'valmentaja' },
+      { to: 'taktiikka', label: T('Taktiikka'), match: 'taktiikka' },
+      { to: 'avaukset', label: T('Avaukset'), match: 'avaukset' },
+      { to: 'pelaa', label: T('Pelaa'), match: 'pelaa' },
     ],
   },
 ];

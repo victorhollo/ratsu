@@ -16,7 +16,7 @@ interface Row {
   acc: number;
 }
 
-const family = (o?: string) => (o ? o.split(':')[0].trim() : 'Tuntematon avaus');
+const family = (o?: string) => (o ? o.split(':')[0].trim() : T('Tuntematon avaus'));
 
 function outcome(g: GameSummary): 'w' | 'd' | 'l' | null {
   if (g.result === '1/2-1/2') return 'd';
@@ -152,7 +152,7 @@ function PgnCard({ side, own }: { side: 'w' | 'b'; own: number }) {
   };
   const load = () => {
     const n = importPgn(text, side);
-    setMsg(n ? `Lisättiin ${n} siirtoa.` : 'Uusia siirtoja ei löytynyt.');
+    setMsg(n ? T`Lisättiin ${n} siirtoa.` : T('Uusia siirtoja ei löytynyt.'));
     if (n) setText('');
   };
   return (

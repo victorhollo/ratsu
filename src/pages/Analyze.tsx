@@ -8,18 +8,18 @@ import { deleteGame, gameId, saveSettings, shortDate, useGameIndex, useSettings,
 import { T } from '../lib/i18n';
 
 export const DEPTHS = [
-  { d: 12, label: 'Nopea', desc: 'n. 10–20 s' },
-  { d: 16, label: 'Normaali', desc: 'n. 30–60 s' },
-  { d: 20, label: 'Syvä', desc: 'n. 1–3 min' },
+  { d: 12, label: T('Nopea'), desc: 'n. 10–20 s' },
+  { d: 16, label: T('Normaali'), desc: 'n. 30–60 s' },
+  { d: 20, label: T('Syvä'), desc: T('n. 1–3 min') },
 ];
 
 const resultFor = (r: string, c: 'w' | 'b') =>
   r === '1/2-1/2' ? 'd' : (r === '1-0') === (c === 'w') ? 'w' : r === '*' ? '' : 'l';
 type Filter = 'all' | 'w' | 'l' | 'new';
-const FILTERS: [Filter, string][] = [['all', 'Kaikki'], ['w', 'Voitot'], ['l', 'Häviöt'], ['new', 'Analysoimatta']];
+const FILTERS: [Filter, string][] = [['all', T('Kaikki')], ['w', T('Voitot')], ['l', T('Häviöt')], ['new', T('Analysoimatta')]];
 const PAGE = 10;
 const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-const RES_FI: Record<string, string> = { w: 'Voitto', d: 'Tasapeli', l: 'Häviö', '': '' };
+const RES_FI: Record<string, string> = { w: T('Voitto'), d: T('Tasapeli'), l: T('Häviö'), '': '' };
 
 /** Result mark: the word, or only its first letter on a phone. */
 function Res({ r }: { r: string }) {
@@ -101,7 +101,7 @@ export function Analyze() {
   async function fetchGames() {
     setErr('');
     setRetry(null);
-    if (!user.chesscom.trim() && !user.lichess.trim()) return setErr('Kirjoita Chess.com- tai Lichess-tunnus.');
+    if (!user.chesscom.trim() && !user.lichess.trim()) return setErr(T('Kirjoita Chess.com- tai Lichess-tunnus.'));
     setLoading(true);
     saveSettings({ chesscom: user.chesscom.trim(), lichess: user.lichess.trim() });
     try {
@@ -111,7 +111,7 @@ export function Analyze() {
       ]);
       const all = lists.flat().sort((a, b) => b.end - a.end);
       setRemote(all);
-      if (!all.length) setErr('Pelejä ei löytynyt. Tarkista käyttäjätunnus.');
+      if (!all.length) setErr(T('Pelejä ei löytynyt. Tarkista käyttäjätunnus.'));
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
       setRetry(() => fetchGames);
@@ -137,7 +137,7 @@ export function Analyze() {
 
   function analyzePasted() {
     const games = splitPgns(pgn);
-    if (!games.length) return setErr('Liitä peli PGN-muodossa.');
+    if (!games.length) return setErr(T('Liitä peli PGN-muodossa.'));
     void analyze(games[0]);
   }
 
@@ -300,7 +300,7 @@ export function GameList({ games, limit }: { games: GameSummary[]; limit?: numbe
                 title={T('Poista')}
                 onClick={(e) => {
                   e.stopPropagation();
-                  if (confirm('Poistetaanko peli?')) void deleteGame(g.id);
+                  if (confirm(T('Poistetaanko peli?'))) void deleteGame(g.id);
                 }}
               >
                 <Icon name="trash" />

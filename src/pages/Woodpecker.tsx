@@ -32,14 +32,14 @@ export function Woodpecker() {
     if (ids.length) woodpeckerStore.set(startSet(ids, st.rating));
   };
   const newSet = () => {
-    if (confirm('Aloitetaanko uusi sarja? Nykyisen sarjan kierrokset poistuvat.')) start();
+    if (confirm(T('Aloitetaanko uusi sarja? Nykyisen sarjan kierrokset poistuvat.'))) start();
   };
 
   if (!w || !cyc)
     return (
       <div className="page narrow">
         <Back to="taktiikka">{T('Taktiikka')}</Back>
-        <Card title={T('Woodpecker')}>
+        <Card title={'Woodpecker'}>
           <p>{T`Sama ${SET_SIZE} tehtävän sarja ratkaistaan monta kertaa, joka kierroksella nopeammin. Kuviot jäävät selkärankaan.`}</p>
           <p className="muted small">
             {T`Tehtävät ovat vähän tasosi alapuolelta (n. ${st.rating - 100}). Tavoite: 1. kierros 2 viikossa, 2. viikossa, sitten yhä nopeammin. Tulokset eivät muuta taktiikkalukuasi.`}

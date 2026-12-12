@@ -15,9 +15,9 @@ export function Openings({ id, lineId }: { id?: string; lineId?: string }) {
 
   const base = COURSES.filter((c) => c.group !== 'gambit');
   const groups: [string, Course[]][] = [
-    ['Aloita tästä', base.filter((c) => c.id === 'periaatteet' || c.id === 'ansat')],
-    ['Valkeilla', base.filter((c) => c.side === 'w' && c.id !== 'periaatteet' && c.id !== 'ansat')],
-    ['Mustilla', base.filter((c) => c.side === 'b' && c.id !== 'ansat')],
+    [T('Aloita tästä'), base.filter((c) => c.id === 'periaatteet' || c.id === 'ansat')],
+    [T('Valkeilla'), base.filter((c) => c.side === 'w' && c.id !== 'periaatteet' && c.id !== 'ansat')],
+    [T('Mustilla'), base.filter((c) => c.side === 'b' && c.id !== 'ansat')],
   ];
   return (
     <div className="page">

@@ -107,7 +107,7 @@ export function CoachChat({
           setChecking(true);
           try {
             const fixed = await ask(
-              [...history, { role: 'assistant', content: full }, { role: 'user', content: `Vastauksessasi oli siirtoja tai väitteitä, joita moottorin faktoissa ei ole: ${bad.map((b) => b.t).join(', ')}. Kirjoita vastaus uudelleen ja käytä vain annettuja faktoja.` }],
+              [...history, { role: 'assistant', content: full }, { role: 'user', content: T`Vastauksessasi oli siirtoja tai väitteitä, joita moottorin faktoissa ei ole: ${bad.map((b) => b.t).join(', ')}. Kirjoita vastaus uudelleen ja käytä vain annettuja faktoja.` }],
               false,
             );
             full = fixed;
@@ -160,7 +160,7 @@ export function CoachChat({
         ))}
         {!busy && msgs.length > 0 && msgs[msgs.length - 1].role === 'assistant' && hasKey && (
           <div className="chat-sugg">
-            <button className="chip" onClick={() => send('Kerro lisää.')}>{T('Kerro lisää')}</button>
+            <button className="chip" onClick={() => send(T('Kerro lisää.'))}>{T('Kerro lisää')}</button>
           </div>
         )}
         {err && <div className="msg error">{err}</div>}

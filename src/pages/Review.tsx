@@ -625,7 +625,7 @@ function ReviewView({ g, startPly, back }: { g: StoredGame; startPly?: number; b
                 check: (i, text) => checkAnswer(text, a, facts, asked.current[i] ?? 0),
                 fallback: (i) => {
                   const at = asked.current[i] ?? 0;
-                  return at ? explainText(gameMove(a, at), me) : 'En pysty vastaamaan tähän moottorin tietojen perusteella. Valitse siirto laudalta ja kysy siitä.';
+                  return at ? explainText(gameMove(a, at), me) : T('En pysty vastaamaan tähän moottorin tietojen perusteella. Valitse siirto laudalta ja kysy siitä.');
                 },
               }}
               engine={(i, q) => engineAnswer(a, asked.current[i] ?? 0, q, (fen) => evalWithin(fen))}
@@ -636,10 +636,10 @@ function ReviewView({ g, startPly, back }: { g: StoredGame; startPly?: number; b
               }}
               resetKey={g.summary.id}
               suggestions={[
-                'Mitkä olivat tämän pelin käännekohdat?',
-                'Selitä siirto, jota katson nyt.',
-                'Mitä tein hyvin ja mitä huonosti?',
-                'Mitä minun kannattaa harjoitella tämän pelin perusteella?',
+                T('Mitkä olivat tämän pelin käännekohdat?'),
+                T('Selitä siirto, jota katson nyt.'),
+                T('Mitä tein hyvin ja mitä huonosti?'),
+                T('Mitä minun kannattaa harjoitella tämän pelin perusteella?'),
               ]}
             />
           </Card>
@@ -700,7 +700,7 @@ const Summary = memo(function Summary({
   const base = fileSafe(`${a.meta.white}-${a.meta.black}${a.meta.date && !a.meta.date.includes('?') ? '-' + a.meta.date : ''}`);
   const shareCard = async () => {
     const blob = await reviewCard(a, me);
-    await shareOrDownload(new File([blob], `ratsu-${base}.png`, { type: 'image/png' }), 'Pelin arvio');
+    await shareOrDownload(new File([blob], `ratsu-${base}.png`, { type: 'image/png' }), T('Pelin arvio'));
   };
   const cid = a.opening ? courseForOpening(a.opening.name) : undefined;
   const cards = me ? a.plies.filter((x) => x.color === me && x.bestUci && (x.cls === 'mistake' || x.cls === 'blunder' || x.cls === 'miss')).length : 0;
@@ -814,7 +814,7 @@ const Summary = memo(function Summary({
         )}
         <div className="row wrap">
           <button className="btn small" onClick={shareCard}>{T('Jaa kuvana')}</button>
-          <button className="btn small" onClick={async () => flash((await copyText(pgn)) ? 'PGN kopioitu' : 'Kopiointi ei onnistunut')}>{T('Kopioi PGN')}</button>
+          <button className="btn small" onClick={async () => flash((await copyText(pgn)) ? T('PGN kopioitu') : T('Kopiointi ei onnistunut'))}>{T('Kopioi PGN')}</button>
           <button className="btn small" onClick={() => download(`${base}.pgn`, pgn, 'application/x-chess-pgn')}>{T('Lataa PGN')}</button>
           {done && <span className="muted small" role="status">{done}</span>}
         </div>

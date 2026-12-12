@@ -3,20 +3,20 @@ import { navigate } from '../lib/router';
 import { T } from '../lib/i18n';
 
 const KEYS: [string, string, string][] = [
-  ['t', 'Tänään', ''],
-  ['a', 'Analysoi peli', 'analyysi'],
-  ['l', 'Analyysilauta', 'lauta'],
-  ['h', 'Harjoittele', 'harjoittele'],
-  ['k', 'Taktiikka', 'taktiikka'],
-  ['o', 'Avaukset', 'avaukset'],
-  ['p', 'Pelaa', 'pelaa'],
-  ['r', 'Kertaus', 'kertaus'],
-  ['e', 'Tilastot', 'tilastot'],
-  ['s', 'Asetukset', 'asetukset'],
+  ['t', T('Tänään'), ''],
+  ['a', T('Analysoi peli'), 'analyysi'],
+  ['l', T('Analyysilauta'), 'lauta'],
+  ['h', T('Harjoittele'), 'harjoittele'],
+  ['k', T('Taktiikka'), 'taktiikka'],
+  ['o', T('Avaukset'), 'avaukset'],
+  ['p', T('Pelaa'), 'pelaa'],
+  ['r', T('Kertaus'), 'kertaus'],
+  ['e', T('Tilastot'), 'tilastot'],
+  ['s', T('Asetukset'), 'asetukset'],
 ];
 
 // keys shown in mouse hover hints of the page's own buttons
-const BTN_KEYS: Record<string, string> = { 'Edellinen siirto': '←', Edellinen: '←', 'Seuraava siirto': '→', Seuraava: '→', Alkuun: '↑', Loppuun: '↓', 'Käännä lauta': 'F', Vihje: 'V' };
+const BTN_KEYS: Record<string, string> = Object.fromEntries(([['Edellinen siirto', '←'], ['Edellinen', '←'], ['Seuraava siirto', '→'], ['Seuraava', '→'], ['Alkuun', '↑'], ['Loppuun', '↓'], ['Käännä lauta', 'F'], ['Vihje', 'V']] as const).map(([k, v]) => [T(k), v]));
 
 /** Mouse hover hint: icon buttons show their name, buttons and menu links with a key show it. */
 function hoverTip(e: PointerEvent) {
@@ -52,8 +52,8 @@ export function Shortcuts() {
         if (b) { e.preventDefault(); b.click(); }
         return !!b;
       };
-      if (e.key === 'v' && press((b) => b.textContent?.trim() === 'Vihje')) return;
-      if (e.key === 'f' && press((b) => b.getAttribute('aria-label') === 'Käännä lauta')) return;
+      if (e.key === 'v' && press((b) => b.textContent?.trim() === T('Vihje'))) return;
+      if (e.key === 'f' && press((b) => b.getAttribute('aria-label') === T('Käännä lauta'))) return;
       if (e.key === ' ' && !(el instanceof HTMLButtonElement) && press((b) => /^Seuraava/.test(b.textContent?.trim() ?? ''))) return;
       const k = KEYS.find(([key]) => key === e.key);
       if (k) {

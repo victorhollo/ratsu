@@ -11,12 +11,12 @@ export function About() {
     ['react-chessboard', 'MIT'],
     ['React', 'MIT'],
     ['idb-keyval', 'Apache 2.0'],
-    ['Lichessin tehtävät, avausnimet ja loppupelitaulukot', 'CC0'],
-    ['Nappulat cburnett', 'GPLv2+'],
-    ['Nappulat california, maestro ja staunty', 'CC BY-NC-SA 4.0 (ei kaupalliseen käyttöön)'],
-    ['Fontti Geist', 'SIL OFL 1.1'],
-    ['Siirtoäänet (Freesound: taure, JJTaynos)', 'CC0'],
-    ['3D-nappulat (Poly Haven, Chess Set)', 'CC0'],
+    [T('Lichessin tehtävät, avausnimet ja loppupelitaulukot'), 'CC0'],
+    [T('Nappulat cburnett'), 'GPLv2+'],
+    [T('Nappulat california, maestro ja staunty'), T('CC BY-NC-SA 4.0 (ei kaupalliseen käyttöön)')],
+    [T('Fontti Geist'), 'SIL OFL 1.1'],
+    [T('Siirtoäänet (Freesound: taure, JJTaynos)'), 'CC0'],
+    [T('3D-nappulat (Poly Haven, Chess Set)'), 'CC0'],
   ];
   return (
     <div className="page narrow">

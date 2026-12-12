@@ -5,7 +5,7 @@ import { Card } from './ui';
 import { T } from '../lib/i18n';
 
 const ERR = new Set<Cls>(['blunder', 'mistake', 'miss']);
-const PHASE_FI: Record<string, string> = { opening: 'avaukseen', middlegame: 'keskipeliin', endgame: 'loppupeliin' };
+const PHASE_FI: Record<string, string> = { opening: T('avaukseen'), middlegame: T('keskipeliin'), endgame: T('loppupeliin') };
 
 /** "180+2" → base 180 s, increment 2 s. */
 function parseTc(tc?: string): { base?: number; inc: number } {
@@ -13,7 +13,7 @@ function parseTc(tc?: string): { base?: number; inc: number } {
   return m ? { base: +m[1], inc: +(m[2] ?? 0) } : { inc: 0 };
 }
 
-const secs = (s: number) => (s >= 60 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${Math.round(s)} s`);
+const secs = (s: number) => (s >= 60 ? T`${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${Math.round(s)} s`);
 const moveNo = (p: PlyAnalysis) => `${Math.ceil(p.ply / 2)}.${p.color === 'b' ? '..' : ''} ${p.san}`;
 
 export interface TimeMove {
@@ -47,14 +47,14 @@ function timeLine(ms: TimeMove[], base?: number): string {
   for (const m of ms) byPhase[m.p.phase] = (byPhase[m.p.phase] ?? 0) + m.spent;
   const open = (byPhase.opening ?? 0) / (total || 1);
   if (trouble.length >= 2 && trouble.length * 2 >= errs.length)
-    return `${trouble.length} virhettä ${errs.length}:stä tuli aikapulassa. Säästä aikaa avauksessa, niin loppupelissä ehdit miettiä.`;
+    return T`${trouble.length} virhettä ${errs.length}:stä tuli aikapulassa. Säästä aikaa avauksessa, niin loppupelissä ehdit miettiä.`;
   if (fast.length >= 2 && fast.length * 2 >= errs.length)
-    return `${fast.length} virhettä tuli nopeasti, alle ${Math.round(Math.max(3, avg * 0.4))} sekunnissa. Katso ennen siirtoa, mitä vastustaja uhkaa.`;
+    return T`${fast.length} virhettä tuli nopeasti, alle ${Math.round(Math.max(3, avg * 0.4))} sekunnissa. Katso ennen siirtoa, mitä vastustaja uhkaa.`;
   if (slow.length >= 1)
-    return `Pitkän mietinnän jälkeen tuli virhe ${slow.length === 1 ? 'kerran' : `${slow.length} kertaa`}. Jos et löydä selvää siirtoa, valitse turvallinen vaihtoehto.`;
-  if (open > 0.3 && base && total > base * 0.3) return `Käytit avaukseen ${Math.round(open * 100)} % ajastasi. Tutut avaukset kannattaa pelata nopeammin.`;
+    return T`Pitkän mietinnän jälkeen tuli virhe ${slow.length === 1 ? T('kerran') : T`${slow.length} kertaa`}. Jos et löydä selvää siirtoa, valitse turvallinen vaihtoehto.`;
+  if (open > 0.3 && base && total > base * 0.3) return T`Käytit avaukseen ${Math.round(open * 100)} % ajastasi. Tutut avaukset kannattaa pelata nopeammin.`;
   const top = Object.entries(byPhase).sort((x, y) => y[1] - x[1])[0];
-  return errs.length ? `Eniten aikaa kului ${PHASE_FI[top[0]] ?? 'peliin'}. Kello ei selitä tämän pelin virheitä.` : 'Ajankäyttö oli tasaista, eikä kello aiheuttanut virheitä.';
+  return errs.length ? T`Eniten aikaa kului ${PHASE_FI[top[0]] ?? T('peliin')}. Kello ei selitä tämän pelin virheitä.` : T('Ajankäyttö oli tasaista, eikä kello aiheuttanut virheitä.');
 }
 
 /** Time spent per move as bars (errors coloured), with the longest think and errors in time trouble. */

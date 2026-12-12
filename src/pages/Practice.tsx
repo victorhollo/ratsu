@@ -80,79 +80,79 @@ export function Practice() {
   const tacRec = threatPct !== null && threatPct < 70 ? 5 : wp && !wp.cycles[wp.cycles.length - 1].end ? 4 : 0;
   const areas: Area[] = [
     {
-      title: 'Kertaus ja valmennus',
+      title: T('Kertaus ja valmennus'),
       art: 'king',
-      note: queue?.length ? `${queue.length} korttia odottaa` : 'Ei kerrattavaa juuri nyt',
+      note: queue?.length ? T`${queue.length} korttia odottaa` : T('Ei kerrattavaa juuri nyt'),
       rec: queue?.length ? 0 : 1,
       items: [
-        { title: queue?.length ? 'Kertaa nyt' : 'Kertaus', sub: queue?.length ? `${queue.length} korttia · n. ${minutesFor(queue)} min` : 'Omat virheet, avausrivit, tehtävät ja loppupelit', to: 'kertaus' },
-        { title: 'Supervalmentaja', sub: 'Heikkoudet, vahvuudet ja oma harjoitusohjelma', to: 'valmentaja' },
-        { title: 'Tavoitevalmentaja', sub: goal ? `Tavoite ${goal.target} · ${goal.weeks} viikkoa` : 'Aseta Elo-tavoite ja saa oma suunnitelma', to: 'valmentaja/tavoite' },
-        { title: 'Arvaa siirto', sub: 'Pelaa omat pelisi uudelleen ja voita kone', to: 'arvaa' },
-        { title: 'Saavutukset', sub: 'Merkit kaikesta, mitä olet tehnyt', to: 'saavutukset' },
+        { title: queue?.length ? T('Kertaa nyt') : T('Kertaus'), sub: queue?.length ? T`${queue.length} korttia · n. ${minutesFor(queue)} min` : T('Omat virheet, avausrivit, tehtävät ja loppupelit'), to: 'kertaus' },
+        { title: T('Supervalmentaja'), sub: T('Heikkoudet, vahvuudet ja oma harjoitusohjelma'), to: 'valmentaja' },
+        { title: T('Tavoitevalmentaja'), sub: goal ? `Tavoite ${goal.target} · ${goal.weeks} viikkoa` : T('Aseta Elo-tavoite ja saa oma suunnitelma'), to: 'valmentaja/tavoite' },
+        { title: T('Arvaa siirto'), sub: T('Pelaa omat pelisi uudelleen ja voita kone'), to: 'arvaa' },
+        { title: T('Saavutukset'), sub: T('Merkit kaikesta, mitä olet tehnyt'), to: 'saavutukset' },
       ],
     },
     {
-      title: 'Taktiikka',
+      title: T('Taktiikka'),
       art: 'knight',
-      note: `Taktiikkaluku ${stats.rating}`,
+      note: T`Taktiikkaluku ${stats.rating}`,
       rec: tacRec,
       items: [
-        { title: 'Tehtävät', sub: `Taktiikkaluku ${stats.rating}`, to: 'taktiikka/tehtavat' },
-        { title: 'Päivän tehtävä', sub: 'Yksi uusi tehtävä joka päivä', to: 'taktiikka/paiva' },
-        { title: 'Tehtäväryntäys', sub: stats.rushBest ? `Ennätys ${stats.rushBest}` : '5 minuuttia, 3 virhettä', to: 'taktiikka/rush' },
-        { title: 'Teematehtävät', sub: 'Matit, iskut ja loppupelit teemoittain', to: 'taktiikka/teemat' },
-        { title: 'Woodpecker', sub: wp ? `${wp.cycles.length}. kierros · ${wp.cycles[wp.cycles.length - 1].idx}/${wp.ids.length}` : 'Sama 100 tehtävän sarja yhä nopeammin', to: 'taktiikka/woodpecker' },
-        { title: 'Näe uhka', sub: threatPct !== null ? `${threatPct} % oikein` : 'Mitä siirtosi salli? Estä möhläykset', to: 'taktiikka/uhka' },
-        { title: 'Taktiikan oppitunnit', sub: 'Haarukat, kiinnitykset, matit ja muut teemat', to: 'taktiikka' },
+        { title: T('Tehtävät'), sub: T`Taktiikkaluku ${stats.rating}`, to: 'taktiikka/tehtavat' },
+        { title: T('Päivän tehtävä'), sub: T('Yksi uusi tehtävä joka päivä'), to: 'taktiikka/paiva' },
+        { title: T('Tehtäväryntäys'), sub: stats.rushBest ? T`Ennätys ${stats.rushBest}` : T('5 minuuttia, 3 virhettä'), to: 'taktiikka/rush' },
+        { title: T('Teematehtävät'), sub: T('Matit, iskut ja loppupelit teemoittain'), to: 'taktiikka/teemat' },
+        { title: 'Woodpecker', sub: wp ? `${wp.cycles.length}. kierros · ${wp.cycles[wp.cycles.length - 1].idx}/${wp.ids.length}` : T('Sama 100 tehtävän sarja yhä nopeammin'), to: 'taktiikka/woodpecker' },
+        { title: T('Näe uhka'), sub: threatPct !== null ? T`${threatPct} % oikein` : T('Mitä siirtosi salli? Estä möhläykset'), to: 'taktiikka/uhka' },
+        { title: T('Taktiikan oppitunnit'), sub: T('Haarukat, kiinnitykset, matit ja muut teemat'), to: 'taktiikka' },
       ],
     },
     {
-      title: 'Avaukset',
+      title: T('Avaukset'),
       art: 'pawn',
-      note: lines ? `${lines} riviä opittu` : 'Ei vielä opittuja rivejä',
+      note: lines ? T`${lines} riviä opittu` : T('Ei vielä opittuja rivejä'),
       rec: lines ? 2 : 0,
       items: [
-        { title: 'Avauskurssit', sub: 'Opettele ja harjoittele linjoja', to: 'avaukset' },
-        { title: 'Gambiitit', sub: `Pelaa, kumoa ja sparraa ${GAMBITS.length} gambiittia`, to: 'gambiitit' },
-        { title: 'Oma repertuaari', sub: 'Avauksesi ja niiden tulokset omista peleistä', to: 'repertuaari' },
-        { title: 'Avausvisa', sub: quiz ? `Ennätys ${quiz}/10` : 'Tunnista avaus asemasta', to: 'avausvisa' },
+        { title: T('Avauskurssit'), sub: T('Opettele ja harjoittele linjoja'), to: 'avaukset' },
+        { title: T('Gambiitit'), sub: T`Pelaa, kumoa ja sparraa ${GAMBITS.length} gambiittia`, to: 'gambiitit' },
+        { title: T('Oma repertuaari'), sub: T('Avauksesi ja niiden tulokset omista peleistä'), to: 'repertuaari' },
+        { title: T('Avausvisa'), sub: quiz ? T`Ennätys ${quiz}/10` : T('Tunnista avaus asemasta'), to: 'avausvisa' },
       ],
     },
     {
-      title: 'Loppupelit',
+      title: T('Loppupelit'),
       art: 'queen',
-      note: `${done}/${ENDGAMES.length} loppupeliä hallussa`,
+      note: T`${done}/${ENDGAMES.length} loppupeliä hallussa`,
       rec: 0,
       items: [
-        { title: nextEg ? nextEg.name : 'Loppupelit', sub: nextEg ? 'Seuraava loppupeli' : `Kaikki ${ENDGAMES.length} hallussa`, to: nextEg ? `pelaa?loppupeli=${nextEg.id}` : 'loppupelit' },
-        { title: 'Kaikki loppupelit', sub: 'Viisi lukua ja omat voitetut asemasi', to: 'loppupelit' },
+        { title: nextEg ? nextEg.name : T('Loppupelit'), sub: nextEg ? T('Seuraava loppupeli') : T`Kaikki ${ENDGAMES.length} hallussa`, to: nextEg ? `pelaa?loppupeli=${nextEg.id}` : 'loppupelit' },
+        { title: T('Kaikki loppupelit'), sub: T('Viisi lukua ja omat voitetut asemasi'), to: 'loppupelit' },
       ],
     },
     {
-      title: 'Strategia ja säännöt',
+      title: T('Strategia ja säännöt'),
       art: 'pawns',
-      note: 'Suunnitelmat ja omat sääntösi',
+      note: T('Suunnitelmat ja omat sääntösi'),
       rec: 0,
       items: [
-        { title: 'Strategia', sub: 'Sotilasrakenteet, suunnitelmat ja vaihdot', to: 'strategia' },
-        { title: 'Säännöt', sub: 'Mitä sääntöä rikot useimmin', to: 'saannot' },
+        { title: T('Strategia'), sub: T('Sotilasrakenteet, suunnitelmat ja vaihdot'), to: 'strategia' },
+        { title: T('Säännöt'), sub: T('Mitä sääntöä rikot useimmin'), to: 'saannot' },
       ],
     },
     {
-      title: 'Muut',
+      title: T('Muut'),
       art: 'steps',
-      note: 'Pelit, laskenta ja näkökyky',
+      note: T('Pelit, laskenta ja näkökyky'),
       rec: -1,
       items: [
-        { title: 'Pelaa konetta vastaan', sub: 'Pelityylit, klooni, kello ja harjoitusapu', to: 'pelaa' },
-        { title: 'Tie mestariksi', sub: campDone < AREAS.length ? `${campDone}/${AREAS.length} aluetta · oppitunti, tehtävät ja pomopeli` : 'Kaikki 10 pomoa voitettu', to: 'kampanja' },
-        { title: 'Laskenta', sub: 'Sokkotehtävät, laske loppuun, ehdokassiirrot', to: 'taktiikka/laskenta' },
-        { title: 'Mattisprintti', sub: sprint ? `Ennätys ${sprint} mattia minuutissa` : 'Matti yhdellä, 60 sekuntia', to: 'taktiikka/matti' },
-        { title: 'Näkökyky', sub: vision.vari || vision.ratsu || vision.materiaali ? `Väri ${vision.vari} · ratsu ${vision.ratsu} · materiaali ${vision.materiaali}` : 'Ruutujen värit, ratsun hypyt ja materiaali', to: 'nakokyky' },
-        { title: 'Koordinaatit', sub: coords.w || coords.b ? `Ennätys ${Math.max(coords.w, coords.b)}` : 'Opi ruutujen nimet 30 sekunnissa', to: 'koordinaatit' },
-        { title: 'Analyysilauta', sub: 'Tutki mitä tahansa asemaa moottorilla', to: 'lauta' },
-        { title: 'Tehtäväarkki', sub: '12 tehtävää tulostettavaksi', to: 'tehtavaarkki' },
+        { title: T('Pelaa konetta vastaan'), sub: T('Pelityylit, klooni, kello ja harjoitusapu'), to: 'pelaa' },
+        { title: T('Tie mestariksi'), sub: campDone < AREAS.length ? T`${campDone}/${AREAS.length} aluetta · oppitunti, tehtävät ja pomopeli` : T('Kaikki 10 pomoa voitettu'), to: 'kampanja' },
+        { title: T('Laskenta'), sub: T('Sokkotehtävät, laske loppuun, ehdokassiirrot'), to: 'taktiikka/laskenta' },
+        { title: T('Mattisprintti'), sub: sprint ? T`Ennätys ${sprint} mattia minuutissa` : T('Matti yhdellä, 60 sekuntia'), to: 'taktiikka/matti' },
+        { title: T('Näkökyky'), sub: vision.vari || vision.ratsu || vision.materiaali ? T`Väri ${vision.vari} · ratsu ${vision.ratsu} · materiaali ${vision.materiaali}` : T('Ruutujen värit, ratsun hypyt ja materiaali'), to: 'nakokyky' },
+        { title: T('Koordinaatit'), sub: coords.w || coords.b ? T`Ennätys ${Math.max(coords.w, coords.b)}` : T('Opi ruutujen nimet 30 sekunnissa'), to: 'koordinaatit' },
+        { title: T('Analyysilauta'), sub: T('Tutki mitä tahansa asemaa moottorilla'), to: 'lauta' },
+        { title: T('Tehtäväarkki'), sub: T('12 tehtävää tulostettavaksi'), to: 'tehtavaarkki' },
       ],
     },
   ];
@@ -161,7 +161,7 @@ export function Practice() {
   areas[darkIdx].dark = true;
 
   const index = useGameIndex();
-  const hits = q.trim() ? search(q, [...areas.flatMap((a) => a.items), ...index.map((g) => ({ title: g.userColor === 'b' ? g.white : g.userColor === 'w' ? g.black : `${g.white} – ${g.black}`, sub: `Peli · ${g.result}${g.opening ? ` · ${g.opening}` : ''}`, to: `peli/${g.id}` })), ...STRUCTURES.map((x) => ({ title: x.name, sub: `Sotilasrakenne · ${x.idea}`, to: `strategia/${x.id}` }))]) : null;
+  const hits = q.trim() ? search(q, [...areas.flatMap((a) => a.items), ...index.map((g) => ({ title: g.userColor === 'b' ? g.white : g.userColor === 'w' ? g.black : `${g.white} – ${g.black}`, sub: T`Peli · ${g.result}${g.opening ? ` · ${g.opening}` : ''}`, to: `peli/${g.id}` })), ...STRUCTURES.map((x) => ({ title: x.name, sub: `Sotilasrakenne · ${x.idea}`, to: `strategia/${x.id}` }))]) : null;
 
   return (
     <div className="page home">
@@ -210,12 +210,12 @@ function search(q: string, items: Item[]): Item[] {
   const w = norm(q).split(/\s+/).filter(Boolean);
   const all: Item[] = [
     ...items,
-    ...COURSES.map((c) => ({ title: c.name, sub: 'Avauskurssi', to: `avaukset/${c.id}` })),
+    ...COURSES.map((c) => ({ title: c.name, sub: T('Avauskurssi'), to: `avaukset/${c.id}` })),
     ...GAMBITS.map((g) => ({ title: g.name, sub: `Gambiitti · ${g.idea}`, to: 'gambiitit' })),
     ...ENDGAMES.map((e) => ({ title: e.name, sub: `Loppupeli · ${e.chapter}`, to: `pelaa?loppupeli=${e.id}` })),
-    ...RULES.map((r) => ({ title: r.rule, sub: 'Sääntö', to: `saannot/${r.id}` })),
-    ...LESSONS.map((l) => ({ title: l.title, sub: `Taktiikan oppitunti · ${l.level}`, to: `taktiikka/oppitunti/${l.id}` })),
-    ...BASICS.map((l) => ({ title: l.title, sub: 'Perusteet', to: `perusteet/${l.id}` })),
+    ...RULES.map((r) => ({ title: r.rule, sub: T('Sääntö'), to: `saannot/${r.id}` })),
+    ...LESSONS.map((l) => ({ title: l.title, sub: T`Taktiikan oppitunti · ${l.level}`, to: `taktiikka/oppitunti/${l.id}` })),
+    ...BASICS.map((l) => ({ title: l.title, sub: T('Perusteet'), to: `perusteet/${l.id}` })),
   ];
   return all
     .map((it) => {

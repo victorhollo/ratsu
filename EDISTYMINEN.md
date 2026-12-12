@@ -243,3 +243,10 @@ Kierrokset: E1 pohja · E2 käyttöliittymä · E3 selitykset (moottori, valment
 - Kertakäyttöinen koodimuokkaus kääri JSX:n näkyvät tekstit (~1700 kohtaa). Suomenkielinen teksti tarkistettiin 26 sivulla merkki merkiltä samaksi kuin ennen.
 - `node scripts/i18n.mjs` (osa `npm test`): käännettävien määrä, puuttuvat (`--missing` → .tmp/i18n-missing.json), käärimättömät (`--find`).
 - Kielivalinta Asetuksissa piilossa, kunnes `EN_READY = true`. Testaus: `localStorage['ratsu.lang'] = 'en'`.
+
+### E2 Käyttöliittymä (valmis 2026-12-12)
+- Kaikki 1517 käyttöliittymätekstiä käännetty (`src/i18n/en.json`). Termit: Today, Games, Analyze, Practice, Review, Coach, Puzzle(s), Puzzle rush, Puzzle rating, Principles, Road to Master, Woodpecker, White/Black, Classic, Basics, Endgames, Repertoire, Stats. Amerikanenglanti.
+- Lauseet, joissa sanat vaihtavat paikkaa, on jaettu kokonaisiksi lauseiksi (esim. `1 virhe…` / `${n} virhettä…`), jotta englanti ei rakennu suomen sanajärjestyksellä.
+- `scripts/i18n-lex.mjs` korjattu: löytää nyt myös `T()`-kutsut template-lausekkeiden sisältä ja `/>`-tagin jälkeen (ennen jäi ~40 pois), ja lopussa oleva tunniste ei enää jumita.
+- Suomi tarkistettu 26 sivulla merkki merkiltä samaksi kuin ennen.
+- Jäljellä suomeksi englanninkielisessä tilassa: siirtojen luokat, valmentajan ja päivän suunnitelman selitykset, säännöt, avausten nimet datasta, kampanjan alueet, perusteiden oppitunnit (E3–E4) sekä päivämäärät ja desimaalipilkku (E5).

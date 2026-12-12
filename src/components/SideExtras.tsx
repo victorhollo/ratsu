@@ -9,8 +9,8 @@ const resultFor = (g: GameSummary) => {
   if (g.result === '1/2-1/2') return 'd';
   return (g.result === '1-0') === (g.userColor === 'w') ? 'w' : 'l';
 };
-const RES_SHORT: Record<string, string> = { w: 'V', d: 'T', l: 'H', '': '–' };
-const RES_FI: Record<string, string> = { w: 'Voitto', d: 'Tasapeli', l: 'Häviö', '': 'Tulos' };
+const RES_SHORT: Record<string, string> = { w: T('V'), d: T('T'), l: T('H'), '': '–' };
+const RES_FI: Record<string, string> = { w: T('Voitto'), d: T('Tasapeli'), l: T('Häviö'), '': T('Tulos') };
 
 /** Latest analysed games: one click back into any recent review. */
 export function SideRecent({ current }: { current?: string }) {

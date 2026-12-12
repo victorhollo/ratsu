@@ -12,7 +12,7 @@ import { improveGrade, improveSpots, mobility, strategyProgress, tradeSpots, tra
 import { logActivity } from '../lib/activity';
 import { T } from '../lib/i18n';
 
-const PIECE_FI: Record<string, string> = { n: 'ratsu', b: 'lähetti', r: 'torni', q: 'kuningatar', k: 'kuningas', p: 'sotilas' };
+const PIECE_FI: Record<string, string> = { n: T('ratsu'), b: T('lähetti'), r: T('torni'), q: T('kuningatar'), k: T('kuningas'), p: T('sotilas') };
 const side = (fen: string) => (fen.split(' ')[1] === 'w' ? 'w' : 'b') as 'w' | 'b';
 const orient = (c: 'w' | 'b') => (c === 'w' ? 'white' : 'black');
 const shuffle = <T,>(a: T[]) => a.map((x) => [x, Math.random()] as const).sort((x, y) => x[1] - y[1]).map(([x]) => x);
@@ -39,7 +39,7 @@ function Hub() {
         <h2 className="sec-h">{T('Sotilasrakenteet')}</h2>
         <div className="hub">
           {STRUCTURES.map((s) => (
-            <HubItem key={s.id} title={s.name} sub={`${s.idea}${s.qs.every((_, i) => ok(`${s.id}:${i}`)) ? ' · hallussa' : ''}`} onClick={() => navigate(`strategia/${s.id}`)} />
+            <HubItem key={s.id} title={s.name} sub={`${s.idea}${s.qs.every((_, i) => ok(`${s.id}:${i}`)) ? T(' · hallussa') : ''}`} onClick={() => navigate(`strategia/${s.id}`)} />
           ))}
         </div>
       </section>
@@ -174,9 +174,9 @@ function PlanQuiz({ items, back, backLabel, onEnd }: { items: QItem[]; back: str
 // ---------------------------------------------------------------- which is better
 
 const BETTER_OPTS: { id: 'w' | 'draw' | 'b'; t: string }[] = [
-  { id: 'w', t: 'Valkea voittaa' },
-  { id: 'draw', t: 'Tasapeli' },
-  { id: 'b', t: 'Musta voittaa' },
+  { id: 'w', t: T('Valkea voittaa') },
+  { id: 'draw', t: T('Tasapeli') },
+  { id: 'b', t: T('Musta voittaa') },
 ];
 
 function BetterDrill() {

@@ -69,7 +69,7 @@ function Hub() {
           onClick={() => navigate('taktiikka/rush')}
         />
         <HubItem title={T('Mattisprintti')} sub={T`Matti yhdellä, 60 sekuntia${sprintBest.get() ? T` · ennätys ${sprintBest.get()}` : ''}`} onClick={() => navigate('taktiikka/matti')} />
-        <HubItem title={T('Woodpecker')} sub={wp ? T`${wp.cycles.length}. kierros · ${wp.cycles[wp.cycles.length - 1].idx}/${wp.ids.length}` : T('Sama 100 tehtävän sarja yhä nopeammin')} onClick={() => navigate('taktiikka/woodpecker')} />
+        <HubItem title={'Woodpecker'} sub={wp ? T`${wp.cycles.length}. kierros · ${wp.cycles[wp.cycles.length - 1].idx}/${wp.ids.length}` : T('Sama 100 tehtävän sarja yhä nopeammin')} onClick={() => navigate('taktiikka/woodpecker')} />
         <HubItem title={T('Laskenta')} sub={T('Sokkotehtävät, laske loppuun, ehdokassiirrot')} onClick={() => navigate('taktiikka/laskenta')} />
         <HubItem title={T('Näe uhka')} sub={T('Mitä vastustaja uhkaa? Estä möhläykset')} onClick={() => navigate('taktiikka/uhka')} />
         <HubItem title={T('Tallennetut tehtävät')} sub={T`${favPuzzles.get().length} tallennettu`} onClick={() => navigate('taktiikka/suosikit')} />
@@ -96,7 +96,7 @@ function Hub() {
             <HubItem
               key={l.id}
               title={l.title}
-              sub={`${l.level}${p ? ` · ${p.solved}/${p.tried} oikein` : ''}`}
+              sub={`${l.level}${p ? T` · ${p.solved}/${p.tried} oikein` : ''}`}
               onClick={() => navigate(`taktiikka/oppitunti/${l.id}`)}
             />
           );
