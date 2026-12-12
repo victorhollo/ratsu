@@ -9,7 +9,6 @@ import queen from '../assets/art/queen.webp';
 import steps from '../assets/art/steps.webp';
 import { SAN } from '../lib/moveLinks';
 import { Icon } from './Icon';
-import { playMoveSound } from '../lib/sound';
 export { ClsIcon } from './ClsIcon';
 
 export function Card({ title, children, actions, className = '' }: { title?: ReactNode; children: ReactNode; actions?: ReactNode; className?: string }) {
@@ -276,7 +275,8 @@ export function Reveal({ children }: { children: ReactNode }) {
 
 /** A calm goal moment (boss beaten, lessons done): one big number and a success sound, no confetti. */
 export function Milestone({ big, text }: { big: string; text: string }) {
-  useEffect(() => playMoveSound('success'), []);
+  // loaded on demand: the sound module would otherwise pull the board code into the first download
+  useEffect(() => void import('../lib/sound').then((m) => m.playMoveSound('success')), []);
   return (
     <div className="milestone" role="status">
       <b>{big}</b>

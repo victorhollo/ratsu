@@ -128,6 +128,7 @@ Työkalut: `npm run build` → `npm run ui-check` (kaikki sivut 3 koossa, vaalea
 | 9 Perusteet, yksi polku, pelin opetus | valmis 2026-12-12 |
 | 10 Viikkokatsaus, haku, pikanäppäimet, jatka | valmis 2026-12-12 |
 | 11 Saavutettavuus, virhetilat, päivitys, P3 | valmis 2026-12-12 |
+| 12 Lisenssit, oma ilme, tietosuoja, AI valinnainen | valmis 2026-12-12 |
 
 ## Mittaukset (npm run perf, puhelinkoko, CPU ×4, välimuisti pois)
 
@@ -206,3 +207,10 @@ Työkalut: `npm run build` → `npm run ui-check` (kaikki sivut 3 koossa, vaalea
 - 4.7 Aloittelijan sanasto (data/glossary.ts, 12 sanaa): pisteviivalla alleviivattu sana sääntöjen, perusteiden ja taktiikan oppituntien teksteissä avaa selityksen ja pienen laudan. check-content tarkistaa asemat.
 - Jo valmiina: 1.10 (erä-analyysi vain napista), 3.9 (maskable-kuvake, statuspalkin väri seuraa teemaa), 5.4 (Jaa kuvana, Kopioi PGN, vapaalla laudalla Kopioi FEN).
 - 5.5 Taukomuistutus jätettiin pois: ilman palvelinta selain ei voi ilmoittaa luotettavasti, kun sovellus on kiinni (iOS vaatii push-palvelimen).
+
+## Kierros 12
+- 7.1 `LICENSE` (GPLv3) repoon. Asetukset → Tietoja: lisenssi, lähdekoodi, käytetyt osat (Stockfish GPLv3, chess.js BSD-2, react-chessboard MIT, Lichessin data CC0, nappulat cburnett GPLv2+ / california, maestro, staunty CC BY-NC-SA 4.0, Geist OFL, äänet CC0). Huom: CC BY-NC-SA -nappulat eivät käy maksulliseen versioon; ilmainen + lahjoitukset on kunnossa.
+- 7.2 Oma ilme: siirtoluokat uusilla nimillä (Briljantti → Nerokas, Loistava → Löytö, Erinomainen → Tarkka), omat merkit (Paras = maalitaulu, Tarkka = rasti, Hyvä = piste, Teoria = viivat), omat värit, ei liukuvärikiiltoa. Hakutulos: "Ratsu"-nimistä shakkisovellusta ei löytynyt Google Playsta eikä App Storesta.
+- 7.4 Asetukset → Tietosuoja: ei analytiikkaa, mitä lähtee laitteelta (pelilistat Chess.comista/Lichessistä, loppupeliasema Lichessin taulukkoon, AI vain napista omalla avaimella, synkronointi omaan Driveen), tietojen poisto.
+- 7.5 AI valinnainen: ainoa nappi, joka ei toiminut ilman avainta (Tavoite → Pyydä AI-arvio), näyttää nyt "Lisää AI-avain". Valmentajan chat vastasi jo moottorilla.
+- Ensilataus kasvoi kierroksella 11 (434 → 465 kt: tavoitehetken ääni toi laudan koodin mukaan). Ääni ladataan nyt tarvittaessa → 435 kt.

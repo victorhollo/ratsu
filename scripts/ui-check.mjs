@@ -16,7 +16,7 @@ const PAGES = {
   home: '', harjoittele: 'harjoittele', analysoi: 'analyysi', peli: `peli/${firstId}`, pelaa: 'pelaa',
   taktiikka: 'taktiikka', tehtavat: 'taktiikka/tehtavat', avaukset: 'avaukset', loppupelit: 'loppupelit',
   strategia: 'strategia', kertaus: 'kertaus', saannot: 'saannot', valmentaja: 'valmentaja', tilastot: 'tilastot',
-  kampanja: 'kampanja', perusteet: 'perusteet', perusteet1: 'perusteet/ratsu', saavutukset: 'saavutukset', asetukset: 'asetukset',
+  kampanja: 'kampanja', perusteet: 'perusteet', perusteet1: 'perusteet/ratsu', saavutukset: 'saavutukset', asetukset: 'asetukset', tietoja: 'tietoja', tietosuoja: 'tietosuoja',
 };
 const SIZES = args.quick ? [[390, 844, 'm'], [1675, 1040, 'd']] : [[390, 844, 'm'], [1024, 768, 't'], [1675, 1040, 'd']];
 const only = args.only ? String(args.only).split(',') : null;

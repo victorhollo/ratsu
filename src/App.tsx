@@ -4,7 +4,6 @@ import { Home } from './pages/Home';
 import { navigate, useRoute } from './lib/router';
 import { Icon } from './components/Icon';
 import { Go, PageHead } from './components/ui';
-import { ClsDefs } from './components/ClsIcon';
 import { Spinner } from './components/ui';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Notices } from './components/Notices';
@@ -19,6 +18,8 @@ const Play = lazy(() => import('./pages/Play').then((m) => ({ default: m.Play })
 const Review = lazy(() => import('./pages/Review').then((m) => ({ default: m.Review })));
 const Settings = lazy(() => import('./pages/Settings').then((m) => ({ default: m.Settings })));
 const Tactics = lazy(() => import('./pages/Tactics').then((m) => ({ default: m.Tactics })));
+const About = lazy(() => import('./pages/About').then((m) => ({ default: m.About })));
+const Privacy = lazy(() => import('./pages/About').then((m) => ({ default: m.Privacy })));
 const Practice = lazy(() => import('./pages/Practice').then((m) => ({ default: m.Practice })));
 const Endgames = lazy(() => import('./pages/Endgames').then((m) => ({ default: m.Endgames })));
 const Coords = lazy(() => import('./pages/Coords').then((m) => ({ default: m.Coords })));
@@ -156,6 +157,12 @@ export function App() {
     case 'asetukset':
       page = <Settings />;
       break;
+    case 'tietoja':
+      page = <About />;
+      break;
+    case 'tietosuoja':
+      page = <Privacy />;
+      break;
     default:
       page = (
         <div className="page">
@@ -167,7 +174,6 @@ export function App() {
 
   return (
     <div className="app">
-      <ClsDefs />
       <Shortcuts />
       <aside className="sidebar">
         <a className="brand" href="#/">

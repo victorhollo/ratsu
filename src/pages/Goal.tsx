@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Back, Card, Go, Markdown, PageHead, Progress, Spinner } from '../components/ui';
-import { askAI, CoachError, profileContext } from '../lib/ai';
+import { aiKey, askAI, CoachError, profileContext } from '../lib/ai';
 import {
   buildPlan, currentRating, currentWeek, feasibility, filterHistory, goalContext, goalStore, mainPool, ratingHistory, TC_FI, weekdayMon,
   type Goal, type GoalPlan, type RatingPoint, type TimeClass,
@@ -340,7 +340,9 @@ function AiPlan({ goal, cur, plan, data }: { goal: Goal; cur: number; plan: Goal
       {shown ? <Markdown text={shown} /> : !busy && <p className="muted">AI lukee tilastosi ja tavoitteesi ja kirjoittaa sinulle henkilökohtaisen suunnitelman. Pyyntö lähtee vain, kun painat nappia.</p>}
       {busy && !text && <Spinner text="Valmentaja miettii…" />}
       {err && <p className="error-text">{err}</p>}
-      {!busy && (!saved || saved.key !== key) && (
+      {!busy && !saved && !aiKey(getSettings()) ? (
+        <button className="btn" onClick={() => navigate('asetukset')}>Lisää AI-avain</button>
+      ) : !busy && (!saved || saved.key !== key) && (
         <button className="btn primary" onClick={run}>{saved ? 'Päivitä arvio uusilla tiedoilla' : 'Pyydä AI-arvio'}</button>
       )}
     </Card>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { BOARD_THEMES, PIECE_SETS, pieceUrl } from '../components/Board';
-import { Card, PageHead } from '../components/ui';
+import { Card, HubItem, PageHead } from '../components/ui';
+import { navigate } from '../lib/router';
 import { AI_MODELS, GEMINI_MODELS, GROQ_MODELS, aiKey, askAI, cleanKey, type AiProvider } from '../lib/ai';
 import { GOOGLE_CLIENT_ID, signOut, syncNow, syncState } from '../lib/sync';
 import { clearAllGames, exportBackup, getSettings, importBackup, saveSettings, useSettings } from '../lib/storage';
@@ -324,6 +325,11 @@ export function Settings() {
       <Card title="Pikanäppäimet">
         <p className="small">Paina <kbd>?</kbd> missä tahansa nähdäksesi näppäimet. Esimerkiksi <kbd>T</kbd> vie etusivulle ja <kbd>A</kbd> analyysiin.</p>
         <button className="btn" onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }))}>Näytä pikanäppäimet</button>
+      </Card>
+
+      <Card title="Ratsu">
+        <HubItem title="Tietoja" sub="Lisenssit ja lähdekoodi" onClick={() => navigate('tietoja')} />
+        <HubItem title="Tietosuoja" sub="Mitä lähtee laitteelta" onClick={() => navigate('tietosuoja')} />
       </Card>
     </div>
   );

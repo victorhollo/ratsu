@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { chromiumPath, seedGames, startServer } from './browser.mjs';
 const seed = JSON.parse(readFileSync(new URL('../tests/fixtures/games.json', import.meta.url)));
 const axe = readFileSync(new URL('../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8');
-const pages = ['', 'harjoittele', 'analyysi', `peli/${seed[0].summary.id}`, 'pelaa', 'taktiikka/tehtavat', 'avaukset', 'kertaus', 'saannot', 'tilastot', 'kampanja', 'perusteet/ratsu', 'asetukset', 'valmentaja'];
+const pages = ['', 'harjoittele', 'analyysi', `peli/${seed[0].summary.id}`, 'pelaa', 'taktiikka/tehtavat', 'avaukset', 'kertaus', 'saannot', 'tilastot', 'kampanja', 'perusteet/ratsu', 'asetukset', 'valmentaja', 'tietoja', 'tietosuoja'];
 const { url, stop } = await startServer(4178);
 let n = 0;
 const b = await chromium.launch({ executablePath: chromiumPath() });

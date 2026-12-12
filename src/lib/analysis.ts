@@ -13,16 +13,16 @@ export type Cls =
   | 'inaccuracy' | 'mistake' | 'miss' | 'blunder' | 'forced';
 
 export const CLS_INFO: Record<Cls, { label: string; sym: string; color: string }> = {
-  brilliant: { label: 'Briljantti', sym: '!!', color: '#1ec8b6' },
-  great: { label: 'Loistava', sym: '!', color: '#3d8ef0' },
-  best: { label: 'Paras', sym: '★', color: '#5ac447' },
-  excellent: { label: 'Erinomainen', sym: '👍', color: '#82c341' },
-  good: { label: 'Hyvä', sym: '✓', color: '#93ad87' },
-  book: { label: 'Teoria', sym: '📖', color: '#b98c5c' },
-  inaccuracy: { label: 'Epätarkkuus', sym: '?!', color: '#f7c331' },
-  mistake: { label: 'Virhe', sym: '?', color: '#ff9500' },
-  miss: { label: 'Huti', sym: '✗', color: '#ff6b5a' },
-  blunder: { label: 'Möhläys', sym: '??', color: '#ff3b30' },
+  brilliant: { label: 'Nerokas', sym: '!!', color: '#8a63d2' },
+  great: { label: 'Löytö', sym: '!', color: '#2a9bb0' },
+  best: { label: 'Paras', sym: '◎', color: '#3f9a5b' },
+  excellent: { label: 'Tarkka', sym: '✓', color: '#76a84f' },
+  good: { label: 'Hyvä', sym: '·', color: '#99a08d' },
+  book: { label: 'Teoria', sym: '≡', color: '#a68a6d' },
+  inaccuracy: { label: 'Epätarkkuus', sym: '?!', color: '#e2ad35' },
+  mistake: { label: 'Virhe', sym: '?', color: '#e5803a' },
+  miss: { label: 'Huti', sym: '✗', color: '#d8604a' },
+  blunder: { label: 'Möhläys', sym: '??', color: '#c8372d' },
   forced: { label: 'Pakkosiirto', sym: '□', color: '#8e8e93' },
 };
 
@@ -635,17 +635,17 @@ function explainMove(a: ExplainArgs): string {
     case 'forced':
       return 'Ainoa laillinen siirto.';
     case 'brilliant':
-      return `Briljantti uhraus! ${m.san} antaa materiaalia, mutta asema pysyy erinomaisena.`;
+      return `Nerokas uhraus! ${m.san} antaa materiaalia, mutta asema pysyy erinomaisena.`;
     case 'great': {
       const motifs = motifsAfterMove(m.after, m.from, m.to);
-      return `Loistava siirto – ainoa hyvä vaihtoehto tässä asemassa${motifs[0] ? ` (${motifs[0].text})` : ''}.`;
+      return `Löytö – ainoa hyvä siirto tässä asemassa${motifs[0] ? ` (${motifs[0].text})` : ''}.`;
     }
     case 'best': {
       const motifs = motifsAfterMove(m.after, m.from, m.to);
       return motifs[0] ? `Paras siirto: ${motifs[0].text}!` : 'Paras siirto.';
     }
     case 'excellent':
-      return `Erinomainen siirto. ${bestSan && bestSan !== m.san ? `Moottori pitää ${bestSan} hieman parempana.` : ''}`.trim();
+      return `Tarkka siirto. ${bestSan && bestSan !== m.san ? `Moottori pitää ${bestSan} hieman parempana.` : ''}`.trim();
     case 'good':
       return `Hyvä siirto, mutta ${bestSan} oli tarkempi.`;
     case 'inaccuracy': {

@@ -197,7 +197,7 @@ export function buildProfile(games: StoredGame[]): Profile | null {
 
   const strengths: string[] = [];
   const avgAcc = accSum / n;
-  if (per.brilliant + per.great > 0) strengths.push(`Löysit ${per.brilliant + per.great} loistavaa tai briljanttia siirtoa.`);
+  if (per.brilliant + per.great > 0) strengths.push(`Löysit ${per.brilliant + per.great} nerokasta tai ainoaa hyvää siirtoa.`);
   if (avgAcc >= 80) strengths.push(`Keskimääräinen tarkkuutesi on vahva (${n1(avgAcc)} %).`);
   if (ph.length >= 2) {
     const best = [...ph].sort((a, b) => b[1] - a[1])[0];
