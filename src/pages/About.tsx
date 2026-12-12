@@ -15,6 +15,7 @@ export function About() {
     ['Nappulat california, maestro ja staunty', 'CC BY-NC-SA 4.0 (ei kaupalliseen käyttöön)'],
     ['Fontti Geist', 'SIL OFL 1.1'],
     ['Siirtoäänet (Freesound: taure, JJTaynos)', 'CC0'],
+    ['3D-nappulat (Poly Haven, Chess Set)', 'CC0'],
   ];
   return (
     <div className="page narrow">
@@ -35,7 +36,7 @@ export function About() {
             </li>
           ))}
         </ul>
-        <p className="muted small">Kuvitus ja sävelet on tehty Ratsua varten.</p>
+        <p className="muted small">Kuvat on renderöity ja sävelet tehty Ratsua varten.</p>
       </Card>
     </div>
   );

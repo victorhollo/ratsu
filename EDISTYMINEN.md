@@ -129,6 +129,7 @@ Työkalut: `npm run build` → `npm run ui-check` (kaikki sivut 3 koossa, vaalea
 | 10 Viikkokatsaus, haku, pikanäppäimet, jatka | valmis 2026-12-12 |
 | 11 Saavutettavuus, virhetilat, päivitys, P3 | valmis 2026-12-12 |
 | 12 Lisenssit, oma ilme, tietosuoja, AI valinnainen | valmis 2026-12-12 |
+| 13 Kotisivu, palaute, lahjoitusrivi | valmis 2026-12-12 |
 
 ## Mittaukset (npm run perf, puhelinkoko, CPU ×4, välimuisti pois)
 
@@ -214,3 +215,9 @@ Työkalut: `npm run build` → `npm run ui-check` (kaikki sivut 3 koossa, vaalea
 - 7.4 Asetukset → Tietosuoja: ei analytiikkaa, mitä lähtee laitteelta (pelilistat Chess.comista/Lichessistä, loppupeliasema Lichessin taulukkoon, AI vain napista omalla avaimella, synkronointi omaan Driveen), tietojen poisto.
 - 7.5 AI valinnainen: ainoa nappi, joka ei toiminut ilman avainta (Tavoite → Pyydä AI-arvio), näyttää nyt "Lisää AI-avain". Valmentajan chat vastasi jo moottorilla.
 - Ensilataus kasvoi kierroksella 11 (434 → 465 kt: tavoitehetken ääni toi laudan koodin mukaan). Ääni ladataan nyt tarvittaessa → 435 kt.
+
+## Kierros 13
+- 7.6 Kotisivu osoitteessa /esittely/: otsikko, 3 kuvaa sovelluksesta, "Miksi Ratsu", asennusohjeet iPhonelle ja Androidille, GPLv3- ja tietosuojalinkit. Ei kuulu sovelluksen välimuistiin.
+- 7.8 Asetukset → "Tue Ratsua" -rivi on valmiina, mutta piilossa, kunnes `DONATE`-osoite (Settings.tsx) on asetettu. Tarvitaan GitHub Sponsors- tai Ko-fi-tili.
+- 7.9 Asetukset → Anna palautetta: avaa GitHub-issuen valmiilla pohjalla (selain, näytön koko, 3 viimeisintä virhettä). Mitään ei lähde ilman käyttäjän omaa lähetystä.
+- 7.3 Englanti siirretty: noin 3000 merkkijonoa + 160 kt opetustekstiä. Vaatii erillisen päätöksen.

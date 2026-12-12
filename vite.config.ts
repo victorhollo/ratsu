@@ -21,7 +21,7 @@ function precache(): Plugin {
           if (statSync(p).isDirectory()) walk(p);
           else {
             const r = relative(out, p).split('\\').join('/');
-            if (r === 'sw.js' || r.startsWith('.')) continue;
+            if (r === 'sw.js' || r.startsWith('.') || r.startsWith('esittely')) continue; // the landing page is not part of the app
             files[r] = createHash('sha1').update(readFileSync(p)).digest('hex').slice(0, 12);
           }
         }

@@ -23,6 +23,17 @@ const POWER_NOTE: Record<Settings['power'], string> = {
 };
 import { clearErrors, errorReport, errors } from '../lib/errorLog';
 
+const REPO = 'https://github.com/victorhollo/ratsu';
+/** Donation page (GitHub Sponsors / Ko-fi). The row stays hidden until this is set. */
+const DONATE = '';
+
+/** Opens a pre-filled GitHub issue. Nothing is sent before the user presses Submit on GitHub, and they see the text first. */
+function sendFeedback() {
+  const errs = errors().slice(-3).map((e) => `- ${e.t} ${e.at}: ${e.msg}`).join('\n');
+  const body = `Mitä tapahtui tai mitä toivot?\n\n\n---\nSelain: ${navigator.userAgent}\nNäyttö: ${innerWidth}×${innerHeight}${errs ? `\n\nViimeisimmät virheet:\n${errs}` : ''}`;
+  window.open(`${REPO}/issues/new?body=${encodeURIComponent(body)}`, '_blank', 'noopener');
+}
+
 function ErrorLogCard() {
   const [n, setN] = useState(() => errors().length);
   const [copied, setCopied] = useState(false);
@@ -330,6 +341,8 @@ export function Settings() {
       <Card title="Ratsu">
         <HubItem title="Tietoja" sub="Lisenssit ja lähdekoodi" onClick={() => navigate('tietoja')} />
         <HubItem title="Tietosuoja" sub="Mitä lähtee laitteelta" onClick={() => navigate('tietosuoja')} />
+        <HubItem title="Anna palautetta" sub="GitHubissa, valmis pohja" onClick={sendFeedback} />
+        {DONATE && <HubItem title="Tue Ratsua" sub="Ratsu on ilmainen ja ilman mainoksia" onClick={() => window.open(DONATE, '_blank', 'noopener')} />}
       </Card>
     </div>
   );
