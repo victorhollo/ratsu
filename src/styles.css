@@ -747,7 +747,7 @@ section > .sec-h { margin-bottom: 16px; }
 
 /* ---------------------------------------------------------------- pieces & move animation */
 .pc, .pc > svg { display: block; width: 100%; height: 100%; }
-.board [data-piece] { transition-timing-function: cubic-bezier(0.25, 0.8, 0.3, 1) !important; will-change: transform; }
+.board [data-piece] { transition-timing-function: cubic-bezier(0.25, 0.8, 0.3, 1) !important; }
 .capout-w [data-piece^="w"], .capout-b [data-piece^="b"] { animation: capout 0.21s cubic-bezier(0.4, 0, 0.6, 1) forwards; }
 /* rule starts matching only when the square switches to the captured piece, so the fade-in starts then */
 .capin-w [data-piece^="w"], .capin-b [data-piece^="b"] { animation: capin 0.18s ease-out; }

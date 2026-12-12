@@ -418,7 +418,9 @@ function Game({ initial, eg, review, back, onNew }: { initial: GameState; eg?: E
   const leftOf = (c: 'w' | 'b') => (!g.clock ? 0 : g.clock[c] - (c === turn && !g.over && g.moves.length ? performance.now() - turnStart.current : 0));
   useEffect(() => {
     if (!g.clock || g.over || !g.moves.length) return;
-    const id = setInterval(() => {
+    // wake when the shown second changes (the clock shows whole seconds)
+    const l = leftOf(turn);
+    const id = window.setTimeout(() => {
       setNow(performance.now());
       if (leftOf(turn) <= 0) {
         gen.current++;
@@ -427,8 +429,8 @@ function Game({ initial, eg, review, back, onNew }: { initial: GameState; eg?: E
         playMoveSound('end');
         setG((x) => ({ ...x, clock: x.clock && { ...x.clock, [turn]: 0 }, over: turn === x.user ? 'Aikasi loppui.' : 'Botin aika loppui.', result: turn === 'w' ? '0-1' : '1-0' }));
       }
-    }, 250);
-    return () => clearInterval(id);
+    }, Math.max(0, l % 1000 || 1000) + 5);
+    return () => clearTimeout(id);
   }); // eslint-disable-line react-hooks/exhaustive-deps
 
   // bot move

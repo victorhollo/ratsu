@@ -2,7 +2,7 @@
 import { useEffect, useRef } from 'react';
 import { getSettings } from './storage';
 
-const files = import.meta.glob<string>('../sounds/*.wav', { eager: true, query: '?url', import: 'default' });
+const files = import.meta.glob<string>('../sounds/*.mp3', { eager: true, query: '?url', import: 'default' });
 
 export type Sound = 'move' | 'capture' | 'castle' | 'check' | 'promote' | 'end' | 'success' | 'error';
 /** Several takes of the common sounds: the same click over and over sounds like a machine. */

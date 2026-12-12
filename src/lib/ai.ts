@@ -1,5 +1,5 @@
 // Optional AI coach (Claude) – runs directly from the browser with the user's own API key.
-import Anthropic from '@anthropic-ai/sdk';
+// the SDK (~425 kB) is loaded only when a Claude request is actually sent
 import { CLS_INFO, PHASE_FI, formatScore, type GameAnalysis } from './analysis';
 import { explainText, gameMove } from './explain';
 import type { Color } from './chessutil';
@@ -169,6 +169,7 @@ export async function askCoach(opts: {
   maxTokens?: number;
 }): Promise<string> {
   if (!opts.apiKey) throw new CoachError('Lisää Anthropic API -avain asetuksiin, niin AI-valmentaja on käytössä.');
+  const { default: Anthropic } = await import('@anthropic-ai/sdk');
   const client = new Anthropic({ apiKey: opts.apiKey, dangerouslyAllowBrowser: true });
   const model = AI_MODELS.find((m) => m.id === opts.model) ?? AI_MODELS[0];
   try {

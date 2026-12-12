@@ -305,8 +305,15 @@ function Rush() {
 
   useEffect(() => {
     if (!endAt || over) return;
-    const t = setInterval(() => setNow(Date.now()), 250);
-    return () => clearInterval(t);
+    // re-render only when the shown second changes
+    let t = 0;
+    const step = () => {
+      const n = Date.now();
+      setNow(n);
+      t = window.setTimeout(step, ((endAt - n) % 1000 || 1000) + 5);
+    };
+    step();
+    return () => clearTimeout(t);
   }, [endAt, over]);
   const left = Math.max(0, endAt - now);
   useEffect(() => {
@@ -579,8 +586,15 @@ function MateSprint() {
 
   useEffect(() => {
     if (!endAt || over) return;
-    const t = setInterval(() => setNow(Date.now()), 200);
-    return () => clearInterval(t);
+    // re-render only when the shown second changes
+    let t = 0;
+    const step = () => {
+      const n = Date.now();
+      setNow(n);
+      t = window.setTimeout(step, ((endAt - n) % 1000 || 1000) + 5);
+    };
+    step();
+    return () => clearTimeout(t);
   }, [endAt, over]);
   const left = Math.max(0, endAt - now);
   useEffect(() => {

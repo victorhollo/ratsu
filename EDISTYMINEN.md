@@ -119,17 +119,18 @@ Työkalut: `npm run build` → `npm run ui-check` (kaikki sivut 3 koossa, vaalea
 |---|---|
 | 1 Mittari, kuvatesti, CSS-törmäykset | valmis 2026-12-12 |
 | 2 Akku: tehotila, tauko taustalla, moottorien vapautus | valmis 2026-12-12 |
+| 3 Nopeus: AI-kirjasto ja kurssidata tarvittaessa, kellot, äänet, kuva | valmis 2026-12-12 |
 
 ## Mittaukset (npm run perf, puhelinkoko, CPU ×4, välimuisti pois)
 
-| Mittaus | Lähtötaso 2026-12-12 | Kierros 2 |
-|---|---|---|
-| Etusivu: ladattu kt / JS kt / latausaika ms / pääsäikeen työ ms | 829 / 164 / 880 / 866 |
-| Peli | 418 / 311 / 1018 / 756 |
-| Tehtävät | 539 / 209 / 1264 / 531 |
-| Harjoittele | 512 / 228 / 1048 / 806 |
-| Valmentaja | 413 / 305 / 1030 / 770 |
-| CPU-s / 15 s pelisivulla: selaus · moottori päällä · moottori päällä + piilossa | 0,5 · 3,5 · 4,7 | 0,5 · 0,5 · – (normaali); Täysi: 0,5 · 3,6 · 0,5 |
+| Mittaus | Lähtötaso 2026-12-12 | Kierros 2 | Kierros 3 |
+|---|---|---|---|
+| Etusivu: ladattu kt / JS kt / latausaika ms / pääsäikeen työ ms | 829 / 164 / 880 / 866 | – | 746 / 166 / 876 / 860 |
+| Peli | 418 / 311 / 1018 / 756 | – | 349 / 242 / 1025 / 759 |
+| Tehtävät | 539 / 209 / 1264 / 531 | – | 523 / 197 / 1223 / 494 |
+| Harjoittele | 512 / 228 / 1048 / 806 | – | 531 / 248 / 1063 / 825 |
+| Valmentaja | 413 / 305 / 1030 / 770 | – | 346 / 238 / 1015 / 756 |
+| CPU-s / 15 s pelisivulla: selaus · moottori päällä · moottori päällä + piilossa | 0,5 · 3,5 · 4,7 | 0,5 · 0,5 · – (normaali); Täysi: 0,5 · 3,6 · 0,5 | 0,5 · 0,6 · 0,6 |
 
 ## Kierros 1
 - 6.2 `scripts/ui-check.mjs`: 17 sivua. Vakavat (kaatuu julkaisun): sivuvirheet, sivuttaisvieritys. Varoitukset: leikattu teksti, alle 44 px kohteet (vain puhelinleveys), viimeinen nappi navin alla. Lähtötilanne: 0 vakavaa. Havainto: alanavigaatio EI peitä sisältöä (aiempi havainto oli koko sivun kuvan harha) → 2.1 on vain tarkistus.
@@ -139,3 +140,10 @@ Työkalut: `npm run build` → `npm run ui-check` (kaikki sivut 3 koossa, vaalea
 ## Kierros 2
 - `lib/visible.ts` (isHidden/onVisibility/whenVisible). Live-moottori pysähtyy piilossa ja jatkaa näkyviin tullessa; sivumoottori (variation) ja pelianalyysi odottavat näkyvyyttä. Jaettu moottori ja sivumoottori sammutetaan 30 s käyttämättömänä.
 - `lib/power.ts` + Asetukset › Moottorin teho (Auto/Säästö/Normaali/Täysi). Auto: puhelin Säästö (syvyys 16, 1 linja, 4 s, 1 säie), kone Normaali (20, 3 linjaa, 10 s). Täysi = vanha käytös. Laitekohtainen, ei vientiin/synkkaan.
+
+## Kierros 3
+- 1.5 Anthropic-SDK (410 kt) ladataan `await import()`:lla vasta Claude-pyynnössä. Kertausjonon kurssi-/gambiittidata (`lib/reviewKeys.ts`) ladataan tarvittaessa → index.js 518 → 417 kt (gzip 169 → 139). Alle 350 kt ei onnistu ilman isompaa muutosta: react-dom yksin ~180 kt.
+- 1.6 Tehtävä- ja pelikello päivittyvät vain kun näytetty sekunti vaihtuu (ennen 4–5×/s koko sivu).
+- 1.7 `will-change` pois laudan nappuloilta.
+- 1.8 Äänet WAV → MP3 64 kt (312 → 52 kt, Chromium poistaa enkooderiviiveen, alku sama). stage.webp 2450 → 1800 px, 137 → 50 kt. dist ilman moottoria 3,6 Mt.
+- Huom: etusivun "ladattu kt" on enimmäkseen puzzles.json (735 kt pakkaamattomana; preview ei pakkaa, GitHub Pages pakkaa).

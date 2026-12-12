@@ -223,7 +223,7 @@ function Full({ h }: { h: HomeData }) {
       <div className="ha-top">
         <Head h={h} />
         <section className="stage">
-          <img src={stage} alt="" width={2450} height={980} draggable={false} />
+          <img src={stage} alt="" width={1800} height={720} draggable={false} />
           {h.d && (
             <Go wide onClick={() => (h.next ? runPlan(h.next.action) : navigate('taktiikka/tehtavat'))}>
               <b>{h.next ? h.next.title : 'Ratkaise lisää tehtäviä'}</b>
