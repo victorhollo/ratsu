@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "data": "node scripts/build-data.mjs",
     "check-content": "node scripts/check-content.mjs",
-    "test": "vitest run && node scripts/css-dupes.mjs",
+    "test": "vitest run && node scripts/css-dupes.mjs && node scripts/i18n.mjs",
     "ui-check": "node scripts/ui-check.mjs",
     "perf": "node scripts/perf.mjs",
     "a11y": "node scripts/a11y.mjs"

@@ -1,3 +1,4 @@
+import { EN_READY, LANG, setLang, T } from '../lib/i18n';
 import { useState } from 'react';
 import { BOARD_THEMES, PIECE_SETS, pieceUrl } from '../components/Board';
 import { Card, HubItem, PageHead } from '../components/ui';
@@ -38,8 +39,8 @@ function ErrorLogCard() {
   const [n, setN] = useState(() => errors().length);
   const [copied, setCopied] = useState(false);
   return (
-    <Card title="Virheloki">
-      <p className="muted small">{n ? `${n} ${n === 1 ? "virhe" : "virhettä"} tallessa tällä laitteella.` : 'Ei virheitä.'} Loki ei lähde mihinkään itsestään.</p>
+    <Card title={T('Virheloki')}>
+      <p className="muted small">{n ? T`${n} ${n === 1 ? T('virhe') : T('virhettä')} tallessa tällä laitteella.` : T('Ei virheitä.')} {T('Loki ei lähde mihinkään itsestään.')}</p>
       {n > 0 && (
         <div className="row wrap">
           <button
@@ -51,10 +52,10 @@ function ErrorLogCard() {
               })
             }
           >
-            {copied ? 'Kopioitu' : 'Kopioi virheraportti'}
+            {copied ? T('Kopioitu') : T('Kopioi virheraportti')}
           </button>
           <button className="btn ghost" onClick={() => (clearErrors(), setN(0))}>
-            Tyhjennä loki
+            {T('Tyhjennä loki')}
           </button>
         </div>
       )}
@@ -128,20 +129,32 @@ export function Settings() {
 
   return (
     <div className="page narrow settings">
-      <PageHead title="Asetukset." grey="Ratsu sinun tapaasi." />
+      <PageHead title={T('Asetukset.')} grey={T('Ratsu sinun tapaasi.')} />
 
-      <Card title="Ulkoasu">
-        <div className="seg" role="radiogroup" aria-label="Teema">
+      <Card title={T('Ulkoasu')}>
+        <div className="seg" role="radiogroup" aria-label={T('Teema')}>
           {([['auto', 'Järjestelmä'], ['light', 'Vaalea'], ['dark', 'Tumma']] as const).map(([v, l]) => (
             <button key={v} role="radio" aria-checked={s.theme === v} className={s.theme === v ? "on" : ""} onClick={() => saveSettings({ theme: v })}>
               {l}
             </button>
           ))}
         </div>
+        {(EN_READY || LANG === 'en') && (
+          <>
+            <div className="pick-label">Kieli · Language</div>
+            <div className="seg" role="radiogroup" aria-label={T('Kieli')}>
+              {([['fi', 'Suomi'], ['en', 'English']] as const).map(([v, l]) => (
+                <button key={v} role="radio" aria-checked={LANG === v} className={LANG === v ? 'on' : ''} onClick={() => LANG !== v && setLang(v)}>
+                  {l}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
       </Card>
 
-      <Card title="Lauta ja nappulat">
-        <div className="pick-label">Laudan väri</div>
+      <Card title={T('Lauta ja nappulat')}>
+        <div className="pick-label">{T('Laudan väri')}</div>
         <div className="pick-row">
           {Object.entries(BOARD_THEMES).map(([id, t]) => (
             <button key={id} className={`pick ${s.boardTheme === id ? 'on' : ''}`} onClick={() => saveSettings({ boardTheme: id })}>
@@ -152,7 +165,7 @@ export function Settings() {
             </button>
           ))}
         </div>
-        <div className="pick-label">Nappulat</div>
+        <div className="pick-label">{T('Nappulat')}</div>
         <div className="pick-row">
           {PIECE_SETS.map((p) => {
             const t = BOARD_THEMES[s.boardTheme] ?? BOARD_THEMES.kivi;
@@ -169,27 +182,27 @@ export function Settings() {
         </div>
         <label className="check-row">
           <input type="checkbox" checked={s.coords} onChange={(e) => saveSettings({ coords: e.target.checked })} />
-          Näytä koordinaatit laudalla
+          {T('Näytä koordinaatit laudalla')}
         </label>
       </Card>
 
-      <Card title="Käyttäjätunnukset">
-        <p className="muted small">Näillä haetaan pelisi ja tunnistetaan, kummalla värillä pelasit.</p>
+      <Card title={T('Käyttäjätunnukset')}>
+        <p className="muted small">{T('Näillä haetaan pelisi ja tunnistetaan, kummalla värillä pelasit.')}</p>
         <div className="form-grid">
           <label>
-            Chess.com
-            <input value={s.chesscom} onChange={(e) => saveSettings({ chesscom: e.target.value.trim() })} placeholder="käyttäjänimi" autoCapitalize="off" />
+            {T('Chess.com')}
+            <input value={s.chesscom} onChange={(e) => saveSettings({ chesscom: e.target.value.trim() })} placeholder={T('käyttäjänimi')} autoCapitalize="off" />
           </label>
           <label>
-            Lichess
-            <input value={s.lichess} onChange={(e) => saveSettings({ lichess: e.target.value.trim() })} placeholder="käyttäjänimi" autoCapitalize="off" />
+            {T('Lichess')}
+            <input value={s.lichess} onChange={(e) => saveSettings({ lichess: e.target.value.trim() })} placeholder={T('käyttäjänimi')} autoCapitalize="off" />
           </label>
         </div>
       </Card>
 
-      <Card title="Analyysi">
+      <Card title={T('Analyysi')}>
         <div className="depth-row">
-          <span>Oletussyvyys</span>
+          <span>{T('Oletussyvyys')}</span>
           <div className="seg">
             {DEPTHS.map((d) => (
               <button key={d.d} className={s.depth === d.d ? 'on' : ''} onClick={() => saveSettings({ depth: d.d })}>
@@ -199,8 +212,8 @@ export function Settings() {
           </div>
         </div>
         <div className="depth-row">
-          <span>Moottorin teho</span>
-          <div className="seg" role="radiogroup" aria-label="Moottorin teho">
+          <span>{T('Moottorin teho')}</span>
+          <div className="seg" role="radiogroup" aria-label={T('Moottorin teho')}>
             {POWERS.map((p) => (
               <button key={p.v} role="radio" aria-checked={s.power === p.v} className={s.power === p.v ? 'on' : ''} onClick={() => saveSettings({ power: p.v })}>
                 {p.label}
@@ -210,50 +223,46 @@ export function Settings() {
         </div>
         <p className="muted small">{POWER_NOTE[s.power]}</p>
         <label className="row">
-          <input type="checkbox" checked={s.sound} onChange={(e) => saveSettings({ sound: e.target.checked })} /> Siirtoäänet
+          <input type="checkbox" checked={s.sound} onChange={(e) => saveSettings({ sound: e.target.checked })} /> {T('Siirtoäänet')}
         </label>
         <label className="row">
-          <input type="checkbox" checked={s.vibrate} onChange={(e) => saveSettings({ vibrate: e.target.checked })} /> Värinä oikeasta ja väärästä siirrosta
+          <input type="checkbox" checked={s.vibrate} onChange={(e) => saveSettings({ vibrate: e.target.checked })} /> {T('Värinä oikeasta ja väärästä siirrosta')}
         </label>
       </Card>
 
-      <Card title="AI-valmentaja (valinnainen)">
+      <Card title={T('AI-valmentaja (valinnainen)')}>
         <p className="small">
-          Sääntöpohjainen valmentaja, analyysi, tehtävät ja avauskurssit toimivat ilman avainta. Tekoälyvalmentajan kanssa voit
-          keskustella peleistäsi, kun lisäät avaimen.
+          {T('Sääntöpohjainen valmentaja, analyysi, tehtävät ja avauskurssit toimivat ilman avainta. Tekoälyvalmentajan kanssa voit keskustella peleistäsi, kun lisäät avaimen.')}
         </p>
         <div className="seg">
-          <button className={gemini ? 'on' : ''} onClick={() => saveSettings({ aiProvider: 'gemini' })}>Gemini</button>
-          <button className={groq ? 'on' : ''} onClick={() => saveSettings({ aiProvider: 'groq' })}>Groq</button>
-          <button className={!free ? 'on' : ''} onClick={() => saveSettings({ aiProvider: 'anthropic' })}>Claude</button>
+          <button className={gemini ? 'on' : ''} onClick={() => saveSettings({ aiProvider: 'gemini' })}>{T('Gemini')}</button>
+          <button className={groq ? 'on' : ''} onClick={() => saveSettings({ aiProvider: 'groq' })}>{T('Groq')}</button>
+          <button className={!free ? 'on' : ''} onClick={() => saveSettings({ aiProvider: 'anthropic' })}>{T('Claude')}</button>
         </div>
         {gemini ? (
           <ol className="small steps">
             <li>
-              Avaa <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">aistudio.google.com/apikey</a> ja kirjaudu
-              Google-tilillä. Ilmainen, luottokorttia ei tarvita. Gemini puhuu ilmaisista vaihtoehdoista selvästi parhaiten suomea.
+              {T('Avaa')} <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">{T('aistudio.google.com/apikey')}</a> {T('ja kirjaudu Google-tilillä. Ilmainen, luottokorttia ei tarvita. Gemini puhuu ilmaisista vaihtoehdoista selvästi parhaiten suomea.')}
             </li>
-            <li>Paina <strong>Create API key</strong> ja kopioi avain.</li>
-            <li>Liitä avain alle ja paina Tallenna.</li>
+            <li>{T('Paina')} <strong>{T('Create API key')}</strong> {T('ja kopioi avain.')}</li>
+            <li>{T('Liitä avain alle ja paina Tallenna.')}</li>
           </ol>
         ) : groq ? (
           <ol className="small steps">
             <li>
-              Avaa <a href="https://console.groq.com/keys" target="_blank" rel="noreferrer">console.groq.com/keys</a> ja kirjaudu
-              (esim. Google-tilillä). Ilmainen, luottokorttia ei tarvita.
+              {T('Avaa')} <a href="https://console.groq.com/keys" target="_blank" rel="noreferrer">{T('console.groq.com/keys')}</a> {T('ja kirjaudu (esim. Google-tilillä). Ilmainen, luottokorttia ei tarvita.')}
             </li>
-            <li>Paina <strong>Create API Key</strong>, anna sille nimi (esim. Ratsu) ja kopioi avain.</li>
-            <li>Liitä avain alle ja paina Tallenna.</li>
+            <li>{T('Paina')} <strong>{T('Create API Key')}</strong>{T(', anna sille nimi (esim. Ratsu) ja kopioi avain.')}</li>
+            <li>{T('Liitä avain alle ja paina Tallenna.')}</li>
           </ol>
         ) : (
           <p className="small">
-            Claude on maksullinen. Lisää oma{' '}
-            <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer">Anthropic API -avain</a>. Maksat
-            vain käytöstä, tyypillisesti senttejä kysymykseltä. Paras valmennuslaatu.
+            {T('Claude on maksullinen. Lisää oma')}{' '}
+            <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer">{T('Anthropic API -avain')}</a>{T('. Maksat vain käytöstä, tyypillisesti senttejä kysymykseltä. Paras valmennuslaatu.')}
           </p>
         )}
         <p className="muted small">
-          Avain tallennetaan vain tämän selaimen paikalliseen muistiin ja lähetetään ainoastaan {gemini ? 'Googlelle' : groq ? 'Groqille' : 'Anthropicille'}.
+          {T('Avain tallennetaan vain tämän selaimen paikalliseen muistiin ja lähetetään ainoastaan')} {gemini ? T('Googlelle') : groq ? T('Groqille') : T('Anthropicille')}.
         </p>
         <div className="row">
           <input
@@ -261,22 +270,22 @@ export function Settings() {
             type={show ? 'text' : 'password'}
             value={key}
             onChange={(e) => setKey(e.target.value)}
-            placeholder={gemini ? 'AQ... tai AIza...' : groq ? 'gsk_...' : 'sk-ant-...'}
+            placeholder={gemini ? T('AQ... tai AIza...') : groq ? T('gsk_...') : T('sk-ant-...')}
             autoComplete="off"
           />
-          <button className="btn small ghost" onClick={() => setShow(!show)}>{show ? 'Piilota' : 'Näytä'}</button>
-          <button className="btn small primary" onClick={saveKey} disabled={cleanKey(key) === curKey}>Tallenna</button>
+          <button className="btn small ghost" onClick={() => setShow(!show)}>{show ? T('Piilota') : T('Näytä')}</button>
+          <button className="btn small primary" onClick={saveKey} disabled={cleanKey(key) === curKey}>{T('Tallenna')}</button>
         </div>
         {(curKey || cleanKey(key)) && (
           <div className="row wrap key-btns">
-            <button className="btn small" onClick={runTest} disabled={!cleanKey(key) || (!!shown && shown.ok === undefined)}>Testaa avain</button>
-            {curKey && <button className="btn small ghost" onClick={() => { setKey(''); setTest(null); saveSettings(keyPatch('')); }}>Poista avain</button>}
+            <button className="btn small" onClick={runTest} disabled={!cleanKey(key) || (!!shown && shown.ok === undefined)}>{T('Testaa avain')}</button>
+            {curKey && <button className="btn small ghost" onClick={() => { setKey(''); setTest(null); saveSettings(keyPatch('')); }}>{T('Poista avain')}</button>}
           </div>
         )}
-        {saved && <p className="ok-text small">Tallennettu.</p>}
-        {shown && <p className={`small ${shown.ok ? 'ok-text' : shown.ok === false ? 'error-text' : 'muted'}`} role="status">{shown.text}{shown.ok && shown.key !== curKey ? ' Paina vielä Tallenna.' : ''}</p>}
+        {saved && <p className="ok-text small">{T('Tallennettu.')}</p>}
+        {shown && <p className={`small ${shown.ok ? 'ok-text' : shown.ok === false ? 'error-text' : 'muted'}`} role="status">{shown.text}{shown.ok && shown.key !== curKey ? T(' Paina vielä Tallenna.') : ''}</p>}
 
-        <h3>Malli</h3>
+        <h3>{T('Malli')}</h3>
         <div className="model-list">
           {free
             ? (gemini ? GEMINI_MODELS : GROQ_MODELS).map((m) => {
@@ -288,7 +297,7 @@ export function Settings() {
                     <strong>{m.name}</strong>
                     <span className="muted small block">{m.desc}</span>
                   </span>
-                  <span className="muted small">Ilmainen</span>
+                  <span className="muted small">{T('Ilmainen')}</span>
                 </label>
                 );
               })
@@ -299,50 +308,50 @@ export function Settings() {
                     <strong>{m.name}</strong>
                     <span className="muted small block">{m.desc}</span>
                   </span>
-                  <span className="muted small">{m.price} / milj. tok.</span>
+                  <span className="muted small">{T`${m.price} / milj. tok.`}</span>
                 </label>
               ))}
         </div>
         <p className="muted small">
           {free
-            ? 'Ilmaisessa tasossa on minuutti- ja päiväkohtaiset käyttörajat. Jos raja tulee vastaan, odota hetki tai vaihda mallia.'
-            : 'Jos valittu malli on ruuhkautunut, Opus ja Sonnet vaihtavat automaattisesti varamalliin, jotta vastaus tulee silti.'}
+            ? T('Ilmaisessa tasossa on minuutti- ja päiväkohtaiset käyttörajat. Jos raja tulee vastaan, odota hetki tai vaihda mallia.')
+            : T('Jos valittu malli on ruuhkautunut, Opus ja Sonnet vaihtavat automaattisesti varamalliin, jotta vastaus tulee silti.')}
         </p>
 
-        <h3>Vastausten perusteellisuus</h3>
+        <h3>{T('Vastausten perusteellisuus')}</h3>
         <div className="seg">
-          <button className={s.coachEffort === 'low' ? 'on' : ''} onClick={() => saveSettings({ coachEffort: 'low' })}>Nopea</button>
-          <button className={s.coachEffort === 'medium' ? 'on' : ''} onClick={() => saveSettings({ coachEffort: 'medium' })}>Perusteellinen</button>
+          <button className={s.coachEffort === 'low' ? 'on' : ''} onClick={() => saveSettings({ coachEffort: 'low' })}>{T('Nopea')}</button>
+          <button className={s.coachEffort === 'medium' ? 'on' : ''} onClick={() => saveSettings({ coachEffort: 'medium' })}>{T('Perusteellinen')}</button>
         </div>
       </Card>
 
       {GOOGLE_CLIENT_ID && <SyncCard />}
 
-      <Card title="Tiedot">
-        <p className="muted small">Kaikki tiedot (pelit, analyysit, edistyminen) säilyvät vain tässä selaimessa. Varmuuskopiolla siirrät ne toiselle laitteelle. AI-avaimet eivät tule mukaan.</p>
+      <Card title={T('Tiedot')}>
+        <p className="muted small">{T('Kaikki tiedot (pelit, analyysit, edistyminen) säilyvät vain tässä selaimessa. Varmuuskopiolla siirrät ne toiselle laitteelle. AI-avaimet eivät tule mukaan.')}</p>
         <div className="row wrap">
-          <button className="btn" onClick={backup}>Lataa varmuuskopio</button>
+          <button className="btn" onClick={backup}>{T('Lataa varmuuskopio')}</button>
           <label className="btn">
-            Palauta varmuuskopio
+            {T('Palauta varmuuskopio')}
             <input type="file" accept=".json,application/json" hidden onChange={(e) => { restore(e.target.files?.[0]); e.target.value = ''; }} />
           </label>
-          <button className="btn ghost danger" onClick={reset}>Tyhjennä kaikki tiedot</button>
+          <button className="btn ghost danger" onClick={reset}>{T('Tyhjennä kaikki tiedot')}</button>
         </div>
         {bk && <p className="small">{bk}</p>}
       </Card>
 
       <ErrorLogCard />
 
-      <Card title="Pikanäppäimet">
-        <p className="small">Paina <kbd>?</kbd> missä tahansa nähdäksesi näppäimet. Esimerkiksi <kbd>T</kbd> vie etusivulle ja <kbd>A</kbd> analyysiin.</p>
-        <button className="btn" onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }))}>Näytä pikanäppäimet</button>
+      <Card title={T('Pikanäppäimet')}>
+        <p className="small">{T('Paina')} <kbd>?</kbd> {T('missä tahansa nähdäksesi näppäimet. Esimerkiksi')} <kbd>T</kbd> {T('vie etusivulle ja')} <kbd>A</kbd> {T('analyysiin.')}</p>
+        <button className="btn" onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }))}>{T('Näytä pikanäppäimet')}</button>
       </Card>
 
-      <Card title="Ratsu">
-        <HubItem title="Tietoja" sub="Lisenssit ja lähdekoodi" onClick={() => navigate('tietoja')} />
-        <HubItem title="Tietosuoja" sub="Mitä lähtee laitteelta" onClick={() => navigate('tietosuoja')} />
-        <HubItem title="Anna palautetta" sub="GitHubissa, valmis pohja" onClick={sendFeedback} />
-        {DONATE && <HubItem title="Tue Ratsua" sub="Ratsu on ilmainen ja ilman mainoksia" onClick={() => window.open(DONATE, '_blank', 'noopener')} />}
+      <Card title={T('Ratsu')}>
+        <HubItem title={T('Tietoja')} sub={T('Lisenssit ja lähdekoodi')} onClick={() => navigate('tietoja')} />
+        <HubItem title={T('Tietosuoja')} sub={T('Mitä lähtee laitteelta')} onClick={() => navigate('tietosuoja')} />
+        <HubItem title={T('Anna palautetta')} sub={T('GitHubissa, valmis pohja')} onClick={sendFeedback} />
+        {DONATE && <HubItem title={T('Tue Ratsua')} sub={T('Ratsu on ilmainen ja ilman mainoksia')} onClick={() => window.open(DONATE, '_blank', 'noopener')} />}
       </Card>
     </div>
   );
@@ -355,17 +364,17 @@ function SyncCard() {
   };
   const when = st.last ? new Date(st.last).toLocaleString('fi-FI', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
   return (
-    <Card title="Synkronointi">
+    <Card title={T('Synkronointi')}>
       <p className="muted small">
         {st.on
-          ? `Tiedot kulkevat Google Driven kautta kaikille laitteillesi, joilla olet kirjautunut. ${when ? `Viimeksi ${when}.` : ''}`
-          : 'Kirjaudu samalla Google-tilillä Macilla ja puhelimella, niin pelit ja edistyminen ovat molemmissa. AI-avaimet eivät siirry.'}
+          ? T`Tiedot kulkevat Google Driven kautta kaikille laitteillesi, joilla olet kirjautunut. ${when ? T`Viimeksi ${when}.` : ''}`
+          : T('Kirjaudu samalla Google-tilillä Macilla ja puhelimella, niin pelit ja edistyminen ovat molemmissa. AI-avaimet eivät siirry.')}
       </p>
       <div className="row wrap">
         <button className="btn" onClick={run} disabled={st.busy}>
-          {st.busy ? 'Synkronoidaan…' : st.on ? 'Synkronoi nyt' : 'Kirjaudu Googlella'}
+          {st.busy ? T('Synkronoidaan…') : st.on ? T('Synkronoi nyt') : T('Kirjaudu Googlella')}
         </button>
-        {st.on && <button className="btn ghost" onClick={signOut}>Kirjaudu ulos</button>}
+        {st.on && <button className="btn ghost" onClick={signOut}>{T('Kirjaudu ulos')}</button>}
       </div>
       {st.error && <p className="small danger">{st.error}</p>}
     </Card>

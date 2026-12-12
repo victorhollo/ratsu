@@ -3,6 +3,7 @@ import { Board } from '../components/Board';
 import { Back, Card, Go, PageHead, Spinner } from '../components/ui';
 import { fiOpeningName, loadOpenings } from '../lib/openings';
 import { createLocalStore } from '../lib/storage';
+import { T } from '../lib/i18n';
 
 export const quizBest = createLocalStore<number>('ratsu.quiz', 0);
 const ROUNDS = 10;
@@ -73,7 +74,7 @@ export function Quiz() {
   useEffect(() => {
     loadOpenings().then(setDb);
   }, []);
-  if (!db) return <Spinner text="Ladataan avauksia…" />;
+  if (!db) return <Spinner text={T('Ladataan avauksia…')} />;
   const start = () => {
     setQs(buildQuiz(db));
     setI(0);
@@ -103,10 +104,10 @@ export function Quiz() {
         <Board fen={q?.fen ?? 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'} interactive={false} animate={false} />
       </div>
       <div className="side-col">
-        <Back to="avaukset">Avaukset</Back>
-        <PageHead title="Avausvisa." grey="Tunnista avaus asemasta." />
+        <Back to="avaukset">{T('Avaukset')}</Back>
+        <PageHead title={T('Avausvisa.')} grey={T('Tunnista avaus asemasta.')} />
         {q ? (
-          <Card title={`Kysymys ${i + 1}/${qs!.length}`} actions={<span className="muted small">{score} oikein</span>}>
+          <Card title={T`Kysymys ${i + 1}/${qs!.length}`} actions={<span className="muted small">{T`${score} oikein`}</span>}>
             <div className="quiz-opts">
               {q.options.map((o) => (
                 <button
@@ -121,16 +122,16 @@ export function Quiz() {
             </div>
             {picked && (
               <>
-                <p className="small">{picked === q.answer ? 'Oikein! ' : 'Väärin. '}<strong>{fiOpeningName(q.name)}</strong></p>
-                <button className="btn primary" onClick={next}>{i + 1 < qs!.length ? 'Seuraava' : 'Näytä tulos'}</button>
+                <p className="small">{picked === q.answer ? T('Oikein! ') : T('Väärin. ')}<strong>{fiOpeningName(q.name)}</strong></p>
+                <button className="btn primary" onClick={next}>{i + 1 < qs!.length ? T('Seuraava') : T('Näytä tulos')}</button>
               </>
             )}
           </Card>
         ) : (
-          <Card title={done ? `Tulos ${score}/${qs!.length}${record ? ' – ennätys!' : ''}` : 'Mikä avaus?'}>
-            <p className="small">Laudalla on asema avauksesta. Valitse oikea nimi neljästä. {ROUNDS} kysymystä.</p>
-            <p className="muted small">Ennätys: {best}/{ROUNDS}</p>
-            <Go onClick={start}>{done ? 'Uusi visa' : 'Aloita'}</Go>
+          <Card title={done ? T`Tulos ${score}/${qs!.length}${record ? T(' – ennätys!') : ''}` : T('Mikä avaus?')}>
+            <p className="small">{T`Laudalla on asema avauksesta. Valitse oikea nimi neljästä. ${ROUNDS} kysymystä.`}</p>
+            <p className="muted small">{T`Ennätys: ${best}/${ROUNDS}`}</p>
+            <Go onClick={start}>{done ? T('Uusi visa') : T('Aloita')}</Go>
           </Card>
         )}
       </div>

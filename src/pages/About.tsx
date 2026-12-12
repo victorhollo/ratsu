@@ -1,4 +1,5 @@
 import { Back, Card, PageHead } from '../components/ui';
+import { T } from '../lib/i18n';
 
 const REPO = 'https://github.com/victorhollo/ratsu';
 
@@ -19,16 +20,16 @@ export function About() {
   ];
   return (
     <div className="page narrow">
-      <Back to="asetukset">Asetukset</Back>
-      <PageHead title="Tietoja." grey="Ilmainen ja avoin." />
-      <Card className="dark" title="Ratsu">
-        <p>Ilmainen shakkisovellus, joka tekee harjoitukset omista peleistäsi. Ei mainoksia, ei tiliä, toimii ilman nettiä.</p>
-        <p>Lisenssi GPLv3: saat käyttää, muuttaa ja jakaa koodia vapaasti.</p>
+      <Back to="asetukset">{T('Asetukset')}</Back>
+      <PageHead title={T('Tietoja.')} grey={T('Ilmainen ja avoin.')} />
+      <Card className="dark" title={T('Ratsu')}>
+        <p>{T('Ilmainen shakkisovellus, joka tekee harjoitukset omista peleistäsi. Ei mainoksia, ei tiliä, toimii ilman nettiä.')}</p>
+        <p>{T('Lisenssi GPLv3: saat käyttää, muuttaa ja jakaa koodia vapaasti.')}</p>
         <a className="btn" href={REPO} target="_blank" rel="noreferrer">
-          Lähdekoodi GitHubissa
+          {T('Lähdekoodi GitHubissa')}
         </a>
       </Card>
-      <Card title="Käytetyt osat">
+      <Card title={T('Käytetyt osat')}>
         <ul>
           {rows.map(([a, b]) => (
             <li key={a}>
@@ -36,7 +37,7 @@ export function About() {
             </li>
           ))}
         </ul>
-        <p className="muted small">Kuvat on renderöity ja sävelet tehty Ratsua varten.</p>
+        <p className="muted small">{T('Kuvat on renderöity ja sävelet tehty Ratsua varten.')}</p>
       </Card>
     </div>
   );
@@ -46,21 +47,21 @@ export function About() {
 export function Privacy() {
   return (
     <div className="page narrow">
-      <Back to="asetukset">Asetukset</Back>
-      <PageHead title="Tietosuoja." grey="Tietosi pysyvät laitteellasi." />
-      <Card className="dark" title="Lyhyesti">
-        <p>Ratsu ei kerää tietoja. Ei analytiikkaa, ei mainoksia, ei tiliä. Pelit, analyysit ja edistyminen tallentuvat vain tähän selaimeen.</p>
+      <Back to="asetukset">{T('Asetukset')}</Back>
+      <PageHead title={T('Tietosuoja.')} grey={T('Tietosi pysyvät laitteellasi.')} />
+      <Card className="dark" title={T('Lyhyesti')}>
+        <p>{T('Ratsu ei kerää tietoja. Ei analytiikkaa, ei mainoksia, ei tiliä. Pelit, analyysit ja edistyminen tallentuvat vain tähän selaimeen.')}</p>
       </Card>
-      <Card title="Mitä lähtee laitteelta">
+      <Card title={T('Mitä lähtee laitteelta')}>
         <ul>
-          <li>Jos annat Chess.com- tai Lichess-tunnuksen, Ratsu hakee pelisi niiden julkisesta rajapinnasta. Mitään ei lähetetä niille.</li>
-          <li>Loppupeliharjoituksissa asema kysytään Lichessin loppupelitaulukosta (vain asema, ei muuta).</li>
-          <li>AI-valmentaja on valinnainen. Se käyttää omaa avaintasi ja lähettää pelin tiedot valitsemallesi palvelulle (Google Gemini, Groq tai Anthropic) vain, kun painat nappia.</li>
-          <li>Synkronointi on valinnainen. Se tallentaa tiedot omaan Google Driveesi. AI-avaimet eivät lähde mukaan.</li>
+          <li>{T('Jos annat Chess.com- tai Lichess-tunnuksen, Ratsu hakee pelisi niiden julkisesta rajapinnasta. Mitään ei lähetetä niille.')}</li>
+          <li>{T('Loppupeliharjoituksissa asema kysytään Lichessin loppupelitaulukosta (vain asema, ei muuta).')}</li>
+          <li>{T('AI-valmentaja on valinnainen. Se käyttää omaa avaintasi ja lähettää pelin tiedot valitsemallesi palvelulle (Google Gemini, Groq tai Anthropic) vain, kun painat nappia.')}</li>
+          <li>{T('Synkronointi on valinnainen. Se tallentaa tiedot omaan Google Driveesi. AI-avaimet eivät lähde mukaan.')}</li>
         </ul>
       </Card>
-      <Card title="Tietojen poisto">
-        <p>Asetukset → Tyhjennä kaikki tiedot poistaa kaiken tästä selaimesta.</p>
+      <Card title={T('Tietojen poisto')}>
+        <p>{T('Asetukset → Tyhjennä kaikki tiedot poistaa kaiken tästä selaimesta.')}</p>
       </Card>
     </div>
   );

@@ -3,6 +3,7 @@ import { Chess } from 'chess.js';
 import { MiniBoard } from '../components/Board';
 import { Back, PageHead, Spinner } from '../components/ui';
 import { loadPuzzles, pickPuzzle, puzzleStats, type Puzzle } from '../lib/puzzles';
+import { T } from '../lib/i18n';
 
 const N = 12;
 interface Item { fen: string; side: 'w' | 'b'; answer: string; rating: number }
@@ -40,28 +41,28 @@ export function PrintSheet() {
       setItems(out);
     });
   }, [n]);
-  if (!items) return <Spinner text="Kootaan tehtäviä…" />;
+  if (!items) return <Spinner text={T('Kootaan tehtäviä…')} />;
   return (
     <div className="page print-page">
       <div className="no-print">
-        <Back to="taktiikka">Taktiikka</Back>
-        <PageHead title="Tehtäväarkki." grey="Ratkaise paperilla." sub={`${N} tehtävää tasollasi (${puzzleStats.get().rating}). Vastaukset ovat lopussa.`} />
+        <Back to="taktiikka">{T('Taktiikka')}</Back>
+        <PageHead title={T('Tehtäväarkki.')} grey={T('Ratkaise paperilla.')} sub={T`${N} tehtävää tasollasi (${puzzleStats.get().rating}). Vastaukset ovat lopussa.`} />
         <div className="row wrap">
-          <button className="btn primary" onClick={() => window.print()}>Tulosta</button>
-          <button className="btn" onClick={() => setN(n + 1)}>Uudet tehtävät</button>
+          <button className="btn primary" onClick={() => window.print()}>{T('Tulosta')}</button>
+          <button className="btn" onClick={() => setN(n + 1)}>{T('Uudet tehtävät')}</button>
         </div>
       </div>
-      <h1 className="print-only">Ratsu – tehtäväarkki</h1>
+      <h1 className="print-only">{T('Ratsu – tehtäväarkki')}</h1>
       <div className="sheet-grid">
         {items.map((it, i) => (
           <figure key={i} className="sheet-item">
             <MiniBoard fen={it.fen} orientation={it.side === 'w' ? 'white' : 'black'} />
-            <figcaption><strong>{i + 1}.</strong> {it.side === 'w' ? 'Valkea' : 'Musta'} siirtää</figcaption>
+            <figcaption><strong>{i + 1}.</strong> {it.side === 'w' ? T('Valkea') : T('Musta')} {T('siirtää')}</figcaption>
           </figure>
         ))}
       </div>
       <section className="sheet-answers">
-        <h2 className="sec-h">Vastaukset</h2>
+        <h2 className="sec-h">{T('Vastaukset')}</h2>
         <ol>
           {items.map((it, i) => (
             <li key={i}>{it.answer} <span className="muted small">({it.rating})</span></li>

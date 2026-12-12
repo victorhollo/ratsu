@@ -5,6 +5,7 @@ import { courseForOpening } from '../lib/coach';
 import { navigate } from '../lib/router';
 import { loadAllGames, n1, shortDate, useGameIndex, type GameSummary, type StoredGame } from '../lib/storage';
 import { importPgn, repGaps, repStore, repToPgn } from '../lib/repertoire';
+import { T } from '../lib/i18n';
 
 interface Row {
   name: string;
@@ -54,18 +55,18 @@ export function Repertoire() {
   const own = Object.keys(rep[side]).length;
   return (
     <div className="page">
-      <PageHead title="Repertuaari." grey="Mitä oikeasti pelaat." sub="Avauksesi omista analysoiduista peleistäsi." art="pawns" />
+      <PageHead title={T('Repertuaari.')} grey={T('Mitä oikeasti pelaat.')} sub={T('Avauksesi omista analysoiduista peleistäsi.')} art="pawns" />
       <div className="row wrap rep-top">
         <div className="seg">
-          <button className={side === 'w' ? 'on' : ''} onClick={() => setSide('w')}>Valkeilla</button>
-          <button className={side === 'b' ? 'on' : ''} onClick={() => setSide('b')}>Mustilla</button>
+          <button className={side === 'w' ? 'on' : ''} onClick={() => setSide('w')}>{T('Valkeilla')}</button>
+          <button className={side === 'b' ? 'on' : ''} onClick={() => setSide('b')}>{T('Mustilla')}</button>
         </div>
-        <button className="btn primary" onClick={() => navigate(`repertuaari/rakenna?vari=${side}`)}>Rakenna repertuaari</button>
-        <button className="btn" onClick={() => navigate('avauspuu')}>Avauspuu</button>
-        <button className="btn ghost" onClick={() => navigate('tilastot')}>Tilastot</button>
+        <button className="btn primary" onClick={() => navigate(`repertuaari/rakenna?vari=${side}`)}>{T('Rakenna repertuaari')}</button>
+        <button className="btn" onClick={() => navigate('avauspuu')}>{T('Avauspuu')}</button>
+        <button className="btn ghost" onClick={() => navigate('tilastot')}>{T('Tilastot')}</button>
       </div>
       {gaps.length > 0 && (
-        <Card title="Aukot" actions={<span className="muted small">omista peleistä</span>}>
+        <Card title={T('Aukot')} actions={<span className="muted small">{T('omista peleistä')}</span>}>
           <div className="gap-list">
             {gaps.map((g) => {
               const n = g.path.length;
@@ -73,9 +74,9 @@ export function Repertoire() {
               return (
                 <div key={g.fen} className="gap-row">
                   <p className="small">
-                    Vastustajat pelaavat <strong>{mv}</strong> sinua vastaan {g.pct} % ajasta ({g.n} {g.n === 1 ? 'peli' : 'peliä'}), eikä sinulla ole siihen valmista vastausta.
+                    {T('Vastustajat pelaavat')} <strong>{mv}</strong> {T('sinua vastaan')} {g.pct} {T('% ajasta (')}{g.n} {g.n === 1 ? T('peli') : T('peliä')}{T('), eikä sinulla ole siihen valmista vastausta.')}
                   </p>
-                  <button className="btn small" onClick={() => navigate(`repertuaari/rakenna?vari=${side}&polku=${encodeURIComponent(g.path.join(' '))}`)}>Lisää vastaus</button>
+                  <button className="btn small" onClick={() => navigate(`repertuaari/rakenna?vari=${side}&polku=${encodeURIComponent(g.path.join(' '))}`)}>{T('Lisää vastaus')}</button>
                 </div>
               );
             })}
@@ -83,9 +84,9 @@ export function Repertoire() {
         </Card>
       )}
       {!list.length ? (
-        <Card title="Ei vielä pelejä">
-          <p className="small">Analysoi pelejäsi, niin näet täällä avauksesi ja niiden tulokset.</p>
-          <button className="btn primary" onClick={() => navigate('analyysi')}>Analysoi pelejä</button>
+        <Card title={T('Ei vielä pelejä')}>
+          <p className="small">{T('Analysoi pelejäsi, niin näet täällä avauksesi ja niiden tulokset.')}</p>
+          <button className="btn primary" onClick={() => navigate('analyysi')}>{T('Analysoi pelejä')}</button>
         </Card>
       ) : (
         <Card>
@@ -101,7 +102,7 @@ export function Repertoire() {
                     <span className="rep-name">
                       <strong>{r.name}</strong>
                       <span className="muted small">
-                        {r.games.length} {r.games.length === 1 ? 'peli' : 'peliä'} · +{r.w} ={r.d} −{r.l} · tarkkuus {n1(r.acc)}
+                        {r.games.length} {r.games.length === 1 ? T('peli') : T('peliä')} · +{r.w} ={r.d} −{r.l} {T('· tarkkuus')} {n1(r.acc)}
                       </span>
                     </span>
                     <span className={`rep-pct ${pct >= 55 ? 'good' : pct < 45 ? 'bad' : ''}`}>{pct} %</span>
@@ -114,13 +115,13 @@ export function Repertoire() {
                   {on && (
                     <div className="rep-games">
                       {cid && (
-                        <button className="chip on" onClick={() => navigate(`avaukset/${cid}`)}>Kurssi: {courseById(cid)?.name}</button>
+                        <button className="chip on" onClick={() => navigate(`avaukset/${cid}`)}>{T`Kurssi: ${courseById(cid)?.name}`}</button>
                       )}
                       {r.games.map((g) => (
                         <a key={g.id} className="rep-game" href={`#/peli/${g.id}`}>
                           <span>{g.white} – {g.black}</span>
                           <span className="muted small">
-                            {g.result} · {g.opening?.split(':')[1]?.trim() || 'pääjatko'}{g.date ? ` · ${shortDate(g.date)}` : ''}
+                            {g.result} · {g.opening?.split(':')[1]?.trim() || T('pääjatko')}{g.date ? ` · ${shortDate(g.date)}` : ''}
                           </span>
                         </a>
                       ))}
@@ -155,12 +156,12 @@ function PgnCard({ side, own }: { side: 'w' | 'b'; own: number }) {
     if (n) setText('');
   };
   return (
-    <Card title="PGN" actions={<span className="muted small">{own} omaa siirtoa {side === 'w' ? 'valkeilla' : 'mustilla'}</span>}>
-      <p className="small muted">Tuo repertuaari Lichess-studiosta tai ChessBasesta. Muunnelmat mukaan lukien. Siirtosi {side === 'w' ? 'valkeilla' : 'mustilla'} lisätään, olemassa olevia ei muuteta.</p>
-      <textarea className="pgn-in" rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder="1. e4 e5 2. Nf3 (2. Bc4) Nc6 …" />
+    <Card title={T('PGN')} actions={<span className="muted small">{own} {T('omaa siirtoa')} {side === 'w' ? T('valkeilla') : T('mustilla')}</span>}>
+      <p className="small muted">{T('Tuo repertuaari Lichess-studiosta tai ChessBasesta. Muunnelmat mukaan lukien. Siirtosi')} {side === 'w' ? T('valkeilla') : T('mustilla')} {T('lisätään, olemassa olevia ei muuteta.')}</p>
+      <textarea className="pgn-in" rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder={T('1. e4 e5 2. Nf3 (2. Bc4) Nc6 …')} />
       <div className="row wrap">
-        <button className="btn" onClick={load} disabled={!text.trim()}>Tuo PGN</button>
-        <button className="btn ghost" onClick={save} disabled={!own}>Vie PGN</button>
+        <button className="btn" onClick={load} disabled={!text.trim()}>{T('Tuo PGN')}</button>
+        <button className="btn ghost" onClick={save} disabled={!own}>{T('Vie PGN')}</button>
         {msg && <span className="small ok-text">{msg}</span>}
       </div>
     </Card>

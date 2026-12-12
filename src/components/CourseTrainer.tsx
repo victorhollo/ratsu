@@ -15,6 +15,7 @@ import { Board, uciArrow, type BoardMove } from './Board';
 import { EngineLines, useLiveEval } from './EngineLines';
 import { Icon } from './Icon';
 import { Card, Go } from './ui';
+import { T } from '../lib/i18n';
 
 const START = new Chess().fen();
 const ORANGE = 'rgba(233, 80, 31, 0.85)';
@@ -360,12 +361,12 @@ export function CourseTrainer({ course, lineId }: { course: Course; lineId?: str
   return (
     <div className="trainer">
       <header className="tr-head">
-        <a href={course.group === 'gambit' ? '#/gambiitit' : '#/avaukset'} className="tr-back" aria-label="Takaisin">
+        <a href={course.group === 'gambit' ? '#/gambiitit' : '#/avaukset'} className="tr-back" aria-label={T('Takaisin')}>
           <Icon name="back" />
         </a>
         <h1>
           <small>{course.name}</small>
-          {mode === 'learn' || finished || run.over ? line.name : mode === 'review' ? 'Ulkoa' : 'Putki'}
+          {mode === 'learn' || finished || run.over ? line.name : mode === 'review' ? T('Ulkoa') : T('Putki')}
         </h1>
         <span className="tr-count">
           {mode === 'streak' ? (
@@ -408,26 +409,26 @@ export function CourseTrainer({ course, lineId }: { course: Course; lineId?: str
       <div className="tr-actions">
         {ana ? (
           <>
-            <button className="tr-nav" onClick={() => anaStep(-1)} disabled={!ana.i} aria-label="Edellinen siirto"><Icon name="back" /></button>
-            <button className="tr-nav" onClick={() => anaStep(1)} disabled={ana.i >= ana.moves.length} aria-label="Seuraava siirto"><Icon name="chev" /></button>
-            <button className="btn primary grow" onClick={closeAna}>Jatka harjoitusta</button>
+            <button className="tr-nav" onClick={() => anaStep(-1)} disabled={!ana.i} aria-label={T('Edellinen siirto')}><Icon name="back" /></button>
+            <button className="tr-nav" onClick={() => anaStep(1)} disabled={ana.i >= ana.moves.length} aria-label={T('Seuraava siirto')}><Icon name="chev" /></button>
+            <button className="btn primary grow" onClick={closeAna}>{T('Jatka harjoitusta')}</button>
           </>
         ) : run.over ? (
-          <Go wide onClick={next}>Uusi putki</Go>
+          <Go wide onClick={next}>{T('Uusi putki')}</Go>
         ) : finished && mode !== 'streak' ? (
           <Go wide onClick={next}>
-            {mode === 'review' && left ? 'Seuraava linja' : upcoming ? `${mode === 'learn' ? 'Seuraava' : 'Opettele'}: ${upcoming.name}` : mode === 'learn' ? 'Kertaa kaikki ulkoa' : 'Uusi kierros'}
+            {mode === 'review' && left ? T('Seuraava linja') : upcoming ? `${mode === 'learn' ? 'Seuraava' : 'Opettele'}: ${upcoming.name}` : mode === 'learn' ? T('Kertaa kaikki ulkoa') : T('Uusi kierros')}
           </Go>
         ) : mode === 'streak' ? (
-          <p className="muted small tr-note">{best ? `Paras putki ${best}. ` : ''}Yksi virhe katkaisee putken.</p>
+          <p className="muted small tr-note">{best ? T`Paras putki ${best}. ` : ''}{T('Yksi virhe katkaisee putken.')}</p>
         ) : (
           <>
-            <button className="tr-nav" onClick={() => step(prev)} disabled={!canPrev} aria-label="Edellinen siirto"><Icon name="back" /></button>
-            <button className="tr-nav" onClick={() => step(fwd)} disabled={!canNext} aria-label="Seuraava siirto"><Icon name="chev" /></button>
+            <button className="tr-nav" onClick={() => step(prev)} disabled={!canPrev} aria-label={T('Edellinen siirto')}><Icon name="back" /></button>
+            <button className="tr-nav" onClick={() => step(fwd)} disabled={!canNext} aria-label={T('Seuraava siirto')}><Icon name="chev" /></button>
             {mode === 'review' && (
-              <button className="btn grow" onClick={giveHint} disabled={!asking || hinted > 1}><Icon name="bulb" /> Vihje</button>
+              <button className="btn grow" onClick={giveHint} disabled={!asking || hinted > 1}><Icon name="bulb" /> {T('Vihje')}</button>
             )}
-            <button className="btn grow" onClick={openAna}>{miss ? `Miksi ei ${miss.san}?` : 'Analysoi'}</button>
+            <button className="btn grow" onClick={openAna}>{miss ? T`Miksi ei ${miss.san}?` : T('Analysoi')}</button>
           </>
         )}
       </div>
@@ -440,25 +441,25 @@ export function CourseTrainer({ course, lineId }: { course: Course; lineId?: str
         )}
         {!ana && (run.over || (finished && mode !== 'streak')) && (
           <div className="tr-more">
-            {mode === 'learn' && <button className="btn" onClick={() => start(reviewRun(course, line))}>Toista ulkoa</button>}
-            {mode === 'review' && !left && upcoming && <button className="btn" onClick={() => start(reviewRun(course))}>Uusi kierros</button>}
+            {mode === 'learn' && <button className="btn" onClick={() => start(reviewRun(course, line))}>{T('Toista ulkoa')}</button>}
+            {mode === 'review' && !left && upcoming && <button className="btn" onClick={() => start(reviewRun(course))}>{T('Uusi kierros')}</button>}
             {run.over ? (
-              <button className="btn" onClick={() => start(newRun('learn', line.id))}>Opettele tämä linja</button>
+              <button className="btn" onClick={() => start(newRun('learn', line.id))}>{T('Opettele tämä linja')}</button>
             ) : (
               <>
-                <button className="btn" onClick={openAna}>Analysoi</button>
-                <button className="btn" onClick={() => navigate(`pelaa?fen=${encodeURIComponent(fen)}&vari=${side}&kurssi=${course.id}`)}>Pelaa tästä bottia vastaan</button>
+                <button className="btn" onClick={openAna}>{T('Analysoi')}</button>
+                <button className="btn" onClick={() => navigate(`pelaa?fen=${encodeURIComponent(fen)}&vari=${side}&kurssi=${course.id}`)}>{T('Pelaa tästä bottia vastaan')}</button>
               </>
             )}
           </div>
         )}
         {course.group === 'gambit' && !ana && <Compensation fen={fen} side={course.side} />}
-        <div className="seg full tr-modes" role="group" aria-label="Harjoitustapa">
-          <button className={mode === 'learn' ? 'on' : ''} aria-pressed={mode === 'learn'} onClick={() => switchTo('learn')}>Opettele</button>
-          <button className={mode === 'review' ? 'on' : ''} aria-pressed={mode === 'review'} onClick={() => switchTo('review')}>Ulkoa</button>
-          <button className={mode === 'streak' ? 'on' : ''} aria-pressed={mode === 'streak'} onClick={() => switchTo('streak')}>Putki</button>
+        <div className="seg full tr-modes" role="group" aria-label={T('Harjoitustapa')}>
+          <button className={mode === 'learn' ? 'on' : ''} aria-pressed={mode === 'learn'} onClick={() => switchTo('learn')}>{T('Opettele')}</button>
+          <button className={mode === 'review' ? 'on' : ''} aria-pressed={mode === 'review'} onClick={() => switchTo('review')}>{T('Ulkoa')}</button>
+          <button className={mode === 'streak' ? 'on' : ''} aria-pressed={mode === 'streak'} onClick={() => switchTo('streak')}>{T('Putki')}</button>
         </div>
-        <Card title="Linjat" actions={<span className="muted small">{learned}/{course.lines.length} opittu</span>}>
+        <Card title={T('Linjat')} actions={<span className="muted small">{T`${learned}/${course.lines.length} opittu`}</span>}>
           <div className="line-list">
             {course.lines.map((l, i) => {
               const p = lineProgress(course, l, prog);
@@ -474,7 +475,7 @@ export function CourseTrainer({ course, lineId }: { course: Course; lineId?: str
                 >
                   <span className={`tr-mark ${p.perfect ? 'star' : known ? 'known' : ''}`}>{p.perfect ? <Icon name="star" /> : known ? <Icon name="check" /> : i + 1}</span>
                   <strong className="grow">{l.name}</strong>
-                  <span className="line-status">{p.perfect ? 'Osaat ulkoa' : known ? 'Opittu' : ''}</span>
+                  <span className="line-status">{p.perfect ? T('Osaat ulkoa') : known ? T('Opittu') : ''}</span>
                 </button>
               );
             })}
@@ -482,7 +483,7 @@ export function CourseTrainer({ course, lineId }: { course: Course; lineId?: str
         </Card>
         <Card>
           <details className="sk-how tr-ideas">
-            <summary>Avauksen ideat</summary>
+            <summary>{T('Avauksen ideat')}</summary>
             <p>{course.intro}</p>
             <ul>
               {course.ideas.map((x, i) => (
@@ -510,11 +511,11 @@ function Compensation({ fen, side }: { fen: string; side: Color }) {
   const mat = material(b, side) - material(b, o);
   const yn = (x: boolean) => (x ? 'kyllä' : 'ei');
   return (
-    <div className="comp" aria-label="Kompensaatio">
-      <span className="muted">Sinä–vastustaja</span>
-      <span>Materiaali <b className={mat < 0 ? 'neg' : ''}>{mat > 0 ? `+${mat}` : mat < 0 ? `−${-mat}` : '0'}</b></span>
-      <span>Kehitys <b>{developed(b, side)}–{developed(b, o)}</b></span>
-      <span>Linnoitettu <b>{yn(castled(b, side))}–{yn(castled(b, o))}</b></span>
+    <div className="comp" aria-label={T('Kompensaatio')}>
+      <span className="muted">{T('Sinä–vastustaja')}</span>
+      <span>{T('Materiaali')} <b className={mat < 0 ? 'neg' : ''}>{mat > 0 ? `+${mat}` : mat < 0 ? `−${-mat}` : '0'}</b></span>
+      <span>{T('Kehitys')} <b>{developed(b, side)}–{developed(b, o)}</b></span>
+      <span>{T('Linnoitettu')} <b>{yn(castled(b, side))}–{yn(castled(b, o))}</b></span>
     </div>
   );
 }

@@ -12,6 +12,7 @@ import type { BoardArrow, BoardMove } from './Board';
 import { ClsIcon } from './ClsIcon';
 import { Icon } from './Icon';
 import { Card, Go, Steady } from './ui';
+import { T } from '../lib/i18n';
 
 const MAX = 4;
 const FRAME_MS = 1100;
@@ -192,17 +193,17 @@ export function LessonCard({ l, onTouch }: { l: ReturnType<typeof useLesson>; on
   };
   if (!moments.length)
     return (
-      <Card title="Oppitunti">
-        <p className="muted">{l.me ? 'Et tehnyt tässä pelissä selviä virheitä. Hienoa!' : 'Tässä pelissä ei ollut selviä virheitä.'}</p>
+      <Card title={T('Oppitunti')}>
+        <p className="muted">{l.me ? T('Et tehnyt tässä pelissä selviä virheitä. Hienoa!') : T('Tässä pelissä ei ollut selviä virheitä.')}</p>
       </Card>
     );
   if (!l.on || !p)
     return (
-      <Card title="Oppitunti">
+      <Card title={T('Oppitunti')}>
         <p>
-          {moments.length === 1 ? 'Pelin tärkein hetki' : `Pelin ${moments.length} tärkeintä hetkeä`} laudalla: katso mitä tapahtui ja etsi itse parempi siirto.
+          {moments.length === 1 ? T('Pelin tärkein hetki') : T`Pelin ${moments.length} tärkeintä hetkeä`} {T('laudalla: katso mitä tapahtui ja etsi itse parempi siirto.')}
         </p>
-        <Go wide onClick={act(l.start)}>Aloita oppitunti</Go>
+        <Go wide onClick={act(l.start)}>{T('Aloita oppitunti')}</Go>
       </Card>
     );
   const last = i === moments.length - 1;
@@ -213,24 +214,24 @@ export function LessonCard({ l, onTouch }: { l: ReturnType<typeof useLesson>; on
       title={
         <span className="ls-dots">
           {moments.map((m, j) => (
-            <button key={m.ply} className={`ls-dot ${j === i ? 'on' : ''}`} onClick={act(() => l.enter('bad', j))} aria-label={`Hetki ${j + 1}: ${label(m)}`}>
+            <button key={m.ply} className={`ls-dot ${j === i ? 'on' : ''}`} onClick={act(() => l.enter('bad', j))} aria-label={T`Hetki ${j + 1}: ${label(m)}`}>
               {l.found.has(j) ? <Icon name="check" /> : j + 1}
             </button>
           ))}
         </span>
       }
-      actions={<button className="btn small ghost" onClick={act(l.stop)}>Lopeta</button>}
+      actions={<button className="btn small ghost" onClick={act(l.stop)}>{T('Lopeta')}</button>}
     >
       <h2>
         {ph === 'good' ? (
           <>
-            <ClsIcon cls="best" size={24} /> Parempi oli {p.bestSan}
+            <ClsIcon cls="best" size={24} /> {T('Parempi oli')} {p.bestSan}
           </>
         ) : ph === 'try' ? (
-          `Löydä parempi siirto ${p.color === 'w' ? 'valkeilla' : 'mustilla'}`
+          T`Löydä parempi siirto ${p.color === 'w' ? T('valkeilla') : T('mustilla')}`
         ) : (
           <>
-            <ClsIcon cls={p.cls} size={24} /> {l.me ? 'Pelasit' : 'Pelattiin'} {label(p)}
+            <ClsIcon cls={p.cls} size={24} /> {l.me ? T('Pelasit') : T('Pelattiin')} {label(p)}
           </>
         )}
       </h2>
@@ -241,12 +242,12 @@ export function LessonCard({ l, onTouch }: { l: ReturnType<typeof useLesson>; on
           <p className={tried?.state === 'wrong' ? 'error-text' : tried ? 'muted' : undefined}>
             {!tried
               ? l.hint
-                ? 'Siirrä sinisellä merkittyä nappulaa.'
-                : 'Tee siirto laudalla.'
+                ? T('Siirrä sinisellä merkittyä nappulaa.')
+                : T('Tee siirto laudalla.')
               : tried.state === 'check'
-                ? 'Tarkistetaan…'
+                ? T('Tarkistetaan…')
                 : tried.state === 'unknown'
-                  ? 'Siirtoa ei saatu arvioitua. Yritä uudelleen.'
+                  ? T('Siirtoa ei saatu arvioitua. Yritä uudelleen.')
                   : `${tried.m.uci === p.uci ? `${tried.m.san} on sama siirto kuin pelissä` : `${tried.m.san} ei ole riittävän hyvä`}${tried.replySan ? `: ${opp} ${tried.replySan}` : ''}.`}
           </p>
         )}
@@ -255,23 +256,23 @@ export function LessonCard({ l, onTouch }: { l: ReturnType<typeof useLesson>; on
         {ph === 'try' ? (
           <>
             {tried ? (
-              <button className="btn primary" disabled={tried.state === 'check'} onClick={act(l.retry)}>Yritä uudelleen</button>
+              <button className="btn primary" disabled={tried.state === 'check'} onClick={act(l.retry)}>{T('Yritä uudelleen')}</button>
             ) : (
               <button className="btn" disabled={l.hint} onClick={act(l.giveHint)}>
-                <Icon name="bulb" /> Vihje
+                <Icon name="bulb" /> {T('Vihje')}
               </button>
             )}
-            <button className="btn" onClick={act(() => l.enter('good'))}>Näytä ratkaisu</button>
+            <button className="btn" onClick={act(() => l.enter('good'))}>{T('Näytä ratkaisu')}</button>
           </>
         ) : (
           <>
-            <button className="btn" onClick={act(() => l.enter(ph))}>Katso uudelleen</button>
+            <button className="btn" onClick={act(() => l.enter(ph))}>{T('Katso uudelleen')}</button>
             {ph === 'bad' ? (
-              <button className="btn primary" onClick={act(() => l.enter('try'))}>Kokeile itse</button>
+              <button className="btn primary" onClick={act(() => l.enter('try'))}>{T('Kokeile itse')}</button>
             ) : last ? (
-              <button className="btn primary" onClick={act(l.stop)}>Valmis</button>
+              <button className="btn primary" onClick={act(l.stop)}>{T('Valmis')}</button>
             ) : (
-              <button className="btn primary" onClick={act(() => l.enter('bad', i + 1))}>Seuraava hetki</button>
+              <button className="btn primary" onClick={act(() => l.enter('bad', i + 1))}>{T('Seuraava hetki')}</button>
             )}
           </>
         )}

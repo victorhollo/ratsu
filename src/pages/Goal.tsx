@@ -12,6 +12,7 @@ import { useProfile, type ProfileData } from '../lib/useProfile';
 import { BatchImport, runPlan } from './Coach';
 import { DailyPlan } from '../components/DailyPlan';
 import { useSkills } from '../lib/useDaily';
+import { T } from '../lib/i18n';
 
 const DAYS = ['Ma', 'Ti', 'Ke', 'To', 'Pe', 'La', 'Su'];
 const SRC_FI: Record<string, string> = { 'chess.com': 'Chess.com', lichess: 'Lichess', '': 'Kaikki' };
@@ -21,16 +22,16 @@ export function GoalCoach() {
   const goal = goalStore.use();
   const [edit, setEdit] = useState(false);
   const hist = useMemo(() => (data ? ratingHistory(data.games) : []), [data]);
-  if (!data) return <Spinner text="Ladataan pelejäsi…" />;
+  if (!data) return <Spinner text={T('Ladataan pelejäsi…')} />;
   const p = data.profile;
   return (
     <div className="page goal-page">
-      <Back to="valmentaja">Valmentaja</Back>
-      <PageHead title="Tavoite." grey="Askel kerrallaan ylös." art="steps" />
+      <Back to="valmentaja">{T('Valmentaja')}</Back>
+      <PageHead title={T('Tavoite.')} grey={T('Askel kerrallaan ylös.')} art="steps" />
       {!p ? (
         <>
-          <Card title="Aloita analysoimalla pelisi">
-            <p>Tavoitevalmentaja vertaa peliesi tilastoja tavoitetasosi pelaajiin ja tekee niiden perusteella viikko-ohjelman. Analysoi ensin vähintään 5–10 viimeisintä peliäsi.</p>
+          <Card title={T('Aloita analysoimalla pelisi')}>
+            <p>{T('Tavoitevalmentaja vertaa peliesi tilastoja tavoitetasosi pelaajiin ja tekee niiden perusteella viikko-ohjelman. Analysoi ensin vähintään 5–10 viimeisintä peliäsi.')}</p>
           </Card>
           <BatchImport />
         </>
@@ -73,9 +74,9 @@ function GoalSetup({ hist, data, old, onDone }: { hist: RatingPoint[]; data: Pro
   }
 
   return (
-    <Card title={old ? 'Muokkaa tavoitetta' : 'Aseta tavoite'}>
+    <Card title={old ? T('Muokkaa tavoitetta') : T('Aseta tavoite')}>
       <div className="goal-form">
-        <label>Aikaluokka</label>
+        <label>{T('Aikaluokka')}</label>
         <div className="seg">
           {(['bullet', 'blitz', 'rapid', 'daily'] as TimeClass[]).map((t) => (
             <button key={t} className={t === tc ? 'on' : ''} onClick={() => { setTc(t); setManual(null); }}>
@@ -85,7 +86,7 @@ function GoalSetup({ hist, data, old, onDone }: { hist: RatingPoint[]; data: Pro
         </div>
         {sources.length > 1 && (
           <>
-            <label>Palvelu</label>
+            <label>{T('Palvelu')}</label>
             <div className="seg">
               {['', ...sources].map((s) => (
                 <button key={s} className={s === source ? 'on' : ''} onClick={() => { setSource(s); setManual(null); }}>
@@ -95,12 +96,12 @@ function GoalSetup({ hist, data, old, onDone }: { hist: RatingPoint[]; data: Pro
             </div>
           </>
         )}
-        <label>Nykyinen vahvuus</label>
+        <label>{T('Nykyinen vahvuus')}</label>
         <div className="row wrap">
           <input type="number" className="num-input" value={cur} min={100} max={3200} step={10} onChange={(e) => setManual(+e.target.value || null)} />
-          <span className="muted small">{detected ? `viimeisimmistä peleistäsi (${h.length} kpl)` : 'arvio analyysin perusteella – voit korjata'}</span>
+          <span className="muted small">{detected ? T`viimeisimmistä peleistäsi (${h.length} kpl)` : T('arvio analyysin perusteella – voit korjata')}</span>
         </div>
-        <label>Tavoite</label>
+        <label>{T('Tavoite')}</label>
         <div className="row wrap">
           <input type="number" className="num-input" value={target} min={cur} max={3200} step={25} onChange={(e) => setTarget(+e.target.value)} />
           <div className="chips">
@@ -109,15 +110,15 @@ function GoalSetup({ hist, data, old, onDone }: { hist: RatingPoint[]; data: Pro
             ))}
           </div>
         </div>
-        <label>Aikaa tavoitteelle</label>
+        <label>{T('Aikaa tavoitteelle')}</label>
         <div className="seg">
           {[4, 8, 12, 26, 52].map((w) => (
             <button key={w} className={w === weeks ? 'on' : ''} onClick={() => setWeeks(w)}>
-              {w < 26 ? `${w} vk` : w === 26 ? '6 kk' : '1 v'}
+              {w < 26 ? T`${w} vk` : w === 26 ? T('6 kk') : T('1 v')}
             </button>
           ))}
         </div>
-        <label>Minuuttia päivässä</label>
+        <label>{T('Minuuttia päivässä')}</label>
         <div className="seg">
           {[15, 30, 45, 60, 90].map((m) => (
             <button key={m} className={m === minutes ? 'on' : ''} onClick={() => setMinutes(m)}>{m}</button>
@@ -125,12 +126,12 @@ function GoalSetup({ hist, data, old, onDone }: { hist: RatingPoint[]; data: Pro
         </div>
       </div>
       <p className={`goal-feas ${f.tone}`}>
-        <strong>{f.label}</strong> – tällä harjoitusmäärällä tyypillinen kehitys on noin <strong>{f.expected}</strong> {weeks} viikossa.
-        {target <= cur && ' Tavoite on jo saavutettu – nosta rimaa!'}
+        <strong>{f.label}</strong> {T('– tällä harjoitusmäärällä tyypillinen kehitys on noin')} <strong>{f.expected}</strong> {weeks} {T('viikossa.')}
+        {target <= cur && T(' Tavoite on jo saavutettu – nosta rimaa!')}
       </p>
       <div className="row">
-        <Go disabled={target <= cur} onClick={save}>{old ? 'Tallenna' : 'Tee suunnitelma'}</Go>
-        {old && <button className="btn ghost" onClick={onDone}>Peruuta</button>}
+        <Go disabled={target <= cur} onClick={save}>{old ? T('Tallenna') : T('Tee suunnitelma')}</Go>
+        {old && <button className="btn ghost" onClick={onDone}>{T('Peruuta')}</button>}
       </div>
     </Card>
   );
@@ -158,31 +159,31 @@ function GoalView({ goal, hist, data, onEdit }: { goal: Goal; hist: RatingPoint[
     <>
       <div className="goal-hero dark">
         <div className="goal-nums">
-          <div><small>Alku</small><strong>{goal.startRating}</strong></div>
-          <div className="now"><small>Nyt</small><strong>{cur}</strong></div>
-          <div><small>Tavoite</small><strong>{goal.target}</strong></div>
+          <div><small>{T('Alku')}</small><strong>{goal.startRating}</strong></div>
+          <div className="now"><small>{T('Nyt')}</small><strong>{cur}</strong></div>
+          <div><small>{T('Tavoite')}</small><strong>{goal.target}</strong></div>
         </div>
         <Progress value={progress} max={1} label={`${Math.round(progress * 100)} %`} />
         <div className="row wrap small">
           <span className={`goal-status ${reached || cur >= expected - 30 ? 'good' : 'bad'}`}>{status}</span>
           <span className="muted">
-            {TC_FI[goal.tc]}{goal.source ? ` · ${SRC_FI[goal.source]}` : ''} · viikko {wk}/{goal.weeks} · {days} pv jäljellä · aikataulun mukaan nyt ~{expected}
+            {TC_FI[goal.tc]}{goal.source ? ` · ${SRC_FI[goal.source]}` : ''} {T('· viikko')} {wk}/{goal.weeks} · {days} {T('pv jäljellä · aikataulun mukaan nyt ~')}{expected}
           </span>
           <span className="grow" />
-          <button className="btn small ghost" onClick={onEdit}>Muokkaa</button>
+          <button className="btn small ghost" onClick={onEdit}>{T('Muokkaa')}</button>
         </div>
       </div>
 
       <DailyPlan data={data} skills={skills} />
 
       <div className="two-col">
-        <Card title="Vahvuuden kehitys">
+        <Card title={T('Vahvuuden kehitys')}>
           <RatingChart pts={pts} goal={goal} />
           <p className="muted small">
-            {pts.length} analysoitua {TC_FI[goal.tc].toLowerCase()}-peliä. Yläviiva on tavoite {goal.target}, katkoviiva aikataulu sinne. Analysoi uusia pelejä, niin käyrä päivittyy.
+            {T`${pts.length} analysoitua ${TC_FI[goal.tc].toLowerCase()}-peliä. Yläviiva on tavoite ${goal.target}, katkoviiva aikataulu sinne. Analysoi uusia pelejä, niin käyrä päivittyy.`}
           </p>
         </Card>
-        <Card title={`Ero ${goal.target}-tasoon`}>
+        <Card title={T`Ero ${goal.target}-tasoon`}>
           <div className="gaps">
             {plan.focus.map((g) => (
               <div key={g.area} className="goal-gap">
@@ -200,17 +201,17 @@ function GoalView({ goal, hist, data, onEdit }: { goal: Goal; hist: RatingPoint[
           </div>
           {goal.startAcc !== undefined && (
             <p className="small">
-              Aloituksesta: tarkkuus {n1(goal.startAcc)} → {n1(p.avgAcc)} %, möhläykset {goal.startBlunders !== undefined && n1(goal.startBlunders)} → {n1(p.perGame.blunder)} / peli.
+              {T('Aloituksesta: tarkkuus')} {n1(goal.startAcc)} → {n1(p.avgAcc)} {T('%, möhläykset')} {goal.startBlunders !== undefined && n1(goal.startBlunders)} → {n1(p.perGame.blunder)} {T('/ peli.')}
             </p>
           )}
         </Card>
       </div>
 
-      <Card title="Suunnitelma">
+      <Card title={T('Suunnitelma')}>
         <div className="milestones">
           {plan.milestones.map((m) => (
             <div key={m.week} className={`ms ${cur >= m.rating ? 'done' : wk >= m.week ? 'late' : ''}`}>
-              <small>Viikko {m.week}</small>
+              <small>{T`Viikko ${m.week}`}</small>
               <strong>{m.rating}</strong>
               <span className="muted small">{m.text}</span>
             </div>
@@ -228,14 +229,14 @@ function GoalView({ goal, hist, data, onEdit }: { goal: Goal; hist: RatingPoint[
           if (!w) return null;
           return (
             <>
-              <p><strong>Viikko {w.n} · {w.block}</strong><br /><span className="muted small">{w.focus}</span></p>
+              <p><strong>{T`Viikko ${w.n} · ${w.block}`}</strong><br /><span className="muted small">{w.focus}</span></p>
               <div className="week-grid">
                 {w.days.map((items, d) => (
                   <div key={d} className={`wday ${w.n === wk && d === weekdayMon() ? 'today' : ''}`}>
                     <strong>{DAYS[d]}</strong>
                     {items.map((it, i) => (
                       <button key={i} className="wday-it" onClick={() => runPlan(it.action)}>
-                        {it.title} <span className="muted">{it.minutes} min</span>
+                        {it.title} <span className="muted">{T`${it.minutes} min`}</span>
                       </button>
                     ))}
                   </div>
@@ -250,7 +251,7 @@ function GoalView({ goal, hist, data, onEdit }: { goal: Goal; hist: RatingPoint[
 
       <BatchImport />
       <p>
-        <button className="btn small ghost" onClick={() => confirm('Poistetaanko tavoite ja sen edistyminen?') && goalStore.set(null)}>Poista tavoite</button>
+        <button className="btn small ghost" onClick={() => confirm('Poistetaanko tavoite ja sen edistyminen?') && goalStore.set(null)}>{T('Poista tavoite')}</button>
       </p>
     </>
   );
@@ -258,7 +259,7 @@ function GoalView({ goal, hist, data, onEdit }: { goal: Goal; hist: RatingPoint[
 
 function RatingChart({ pts, goal }: { pts: RatingPoint[]; goal: Goal }) {
   const shown = pts.slice(-60);
-  if (shown.length < 2) return <p className="muted">Tarvitaan vähintään kaksi analysoitua peliä tästä aikaluokasta.</p>;
+  if (shown.length < 2) return <p className="muted">{T('Tarvitaan vähintään kaksi analysoitua peliä tästä aikaluokasta.')}</p>;
   const W = 320;
   const H = 150;
   const end = goal.start + goal.weeks * 7 * 864e5;
@@ -273,7 +274,7 @@ function RatingChart({ pts, goal }: { pts: RatingPoint[]; goal: Goal }) {
   const rEnd = goal.startRating + ((goal.target - goal.startRating) * (tEnd - goal.start)) / (end - goal.start);
   const d = shown.map((v, i) => `${i ? 'L' : 'M'}${x(v.t).toFixed(1)},${y(v.r).toFixed(1)}`).join('');
   return (
-    <svg viewBox={`-4 -4 ${W + 8} ${H + 8}`} className="trend" role="img" aria-label="Vahvuuden kehitys">
+    <svg viewBox={`-4 -4 ${W + 8} ${H + 8}`} className="trend" role="img" aria-label={T('Vahvuuden kehitys')}>
       <line x1={0} x2={W} y1={y(goal.target)} y2={y(goal.target)} stroke="var(--text)" />
       <line x1={x(goal.start)} y1={y(goal.startRating)} x2={x(tEnd)} y2={y(rEnd)} stroke="var(--muted)" strokeWidth={1.5} strokeDasharray="5 4" />
       <path d={d} fill="none" stroke="var(--text)" strokeWidth={2} strokeLinejoin="round" />
@@ -336,14 +337,14 @@ function AiPlan({ goal, cur, plan, data }: { goal: Goal; cur: number; plan: Goal
   }
 
   return (
-    <Card title="AI-valmentajan arvio">
-      {shown ? <Markdown text={shown} /> : !busy && <p className="muted">AI lukee tilastosi ja tavoitteesi ja kirjoittaa sinulle henkilökohtaisen suunnitelman. Pyyntö lähtee vain, kun painat nappia.</p>}
-      {busy && !text && <Spinner text="Valmentaja miettii…" />}
+    <Card title={T('AI-valmentajan arvio')}>
+      {shown ? <Markdown text={shown} /> : !busy && <p className="muted">{T('AI lukee tilastosi ja tavoitteesi ja kirjoittaa sinulle henkilökohtaisen suunnitelman. Pyyntö lähtee vain, kun painat nappia.')}</p>}
+      {busy && !text && <Spinner text={T('Valmentaja miettii…')} />}
       {err && <p className="error-text">{err}</p>}
       {!busy && !saved && !aiKey(getSettings()) ? (
-        <button className="btn" onClick={() => navigate('asetukset')}>Lisää AI-avain</button>
+        <button className="btn" onClick={() => navigate('asetukset')}>{T('Lisää AI-avain')}</button>
       ) : !busy && (!saved || saved.key !== key) && (
-        <button className="btn primary" onClick={run}>{saved ? 'Päivitä arvio uusilla tiedoilla' : 'Pyydä AI-arvio'}</button>
+        <button className="btn primary" onClick={run}>{saved ? T('Päivitä arvio uusilla tiedoilla') : T('Pyydä AI-arvio')}</button>
       )}
     </Card>
   );

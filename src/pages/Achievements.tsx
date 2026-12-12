@@ -21,6 +21,7 @@ import { guessStats } from './Guess';
 import { quizBest } from './Quiz';
 import { favPuzzles, lessonProgress, sprintBest, threatStats } from './Tactics';
 import { visionBest } from './Vision';
+import { T } from '../lib/i18n';
 
 interface A { title: string; sub: string; v: number; goal: number }
 
@@ -97,11 +98,11 @@ export function Achievements() {
   const got = list.filter((a) => a.v >= a.goal).length;
   return (
     <div className="page">
-      <PageHead title="Saavutukset." grey={`${got}/${list.length} avattu.`} sub="Saavutukset lasketaan siitä, mitä olet jo tehnyt." art="steps" />
+      <PageHead title={T('Saavutukset.')} grey={T`${got}/${list.length} avattu.`} sub={T('Saavutukset lasketaan siitä, mitä olet jo tehnyt.')} art="steps" />
       {got === 0 && (
         <div className="empty-state">
-          <p className="muted">Ensimmäinen avautuu, kun ratkaiset päivän tehtävän.</p>
-          <button className="btn" onClick={() => navigate('taktiikka/paiva')}>Päivän tehtävä</button>
+          <p className="muted">{T('Ensimmäinen avautuu, kun ratkaiset päivän tehtävän.')}</p>
+          <button className="btn" onClick={() => navigate('taktiikka/paiva')}>{T('Päivän tehtävä')}</button>
         </div>
       )}
       <div className="ach-top">

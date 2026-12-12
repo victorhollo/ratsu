@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { BOARD_THEMES } from '../components/Board';
 import { Back, Card, Go, PageHead } from '../components/ui';
 import { createLocalStore, useSettings } from '../lib/storage';
+import { T } from '../lib/i18n';
 
 export const coordBest = createLocalStore<{ w: number; b: number }>('ratsu.coords', { w: 0, b: 0 });
 const FILES = 'abcdefgh';
@@ -63,7 +64,7 @@ export function Coords() {
   return (
     <div className="analysis-layout">
       <div className="board-col">
-        <Back to="harjoittele">Harjoittele</Back>
+        <Back to="harjoittele">{T('Harjoittele')}</Back>
         <div className="coord-board" style={{ '--l': t.light, '--d': t.dark } as CSSProperties}>
           {ranks.map((r) =>
             files.map((f) => {
@@ -83,24 +84,24 @@ export function Coords() {
         </div>
       </div>
       <div className="side-col">
-        <PageHead title="Koordinaatit." grey="Löydä ruutu nopeasti." />
-        <Card title={running ? `${left} s` : last !== null ? `Tulos ${last}` : 'Napauta oikeaa ruutua'}>
+        <PageHead title={T('Koordinaatit.')} grey={T('Löydä ruutu nopeasti.')} />
+        <Card title={running ? T`${left} s` : last !== null ? T`Tulos ${last}` : T('Napauta oikeaa ruutua')}>
           {running ? (
             <p className="coord-stat">
-              <b>{score}</b> oikein · {miss} väärin
+              <b>{score}</b> {T('oikein ·')} {miss} {T('väärin')}
             </p>
           ) : (
             <>
-              <p className="small">Ruudun nimi näkyy laudalla. Napauta ruutua niin monta kertaa kuin ehdit {ROUND} sekunnissa.</p>
+              <p className="small">{T`Ruudun nimi näkyy laudalla. Napauta ruutua niin monta kertaa kuin ehdit ${ROUND} sekunnissa.`}</p>
               <div className="seg">
-                <button className={side === 'w' ? 'on' : ''} onClick={() => setSide('w')}>Valkeat</button>
-                <button className={side === 'b' ? 'on' : ''} onClick={() => setSide('b')}>Mustat</button>
+                <button className={side === 'w' ? 'on' : ''} onClick={() => setSide('w')}>{T('Valkeat')}</button>
+                <button className={side === 'b' ? 'on' : ''} onClick={() => setSide('b')}>{T('Mustat')}</button>
               </div>
-              <p className="muted small">Ennätys: valkeat {best.w} · mustat {best.b}</p>
+              <p className="muted small">{T`Ennätys: valkeat ${best.w} · mustat ${best.b}`}</p>
             </>
           )}
         </Card>
-        {!running && <Go onClick={start}>{last !== null ? 'Uusi kierros' : 'Aloita'}</Go>}
+        {!running && <Go onClick={start}>{last !== null ? T('Uusi kierros') : T('Aloita')}</Go>}
       </div>
     </div>
   );

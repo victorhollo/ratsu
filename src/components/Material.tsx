@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { material, parseFen } from '../lib/chessutil';
 import { useSettings } from '../lib/storage';
 import { pieceUrl } from './Board';
+import { T } from '../lib/i18n';
 
 const ORDER = ['q', 'r', 'b', 'n', 'p'] as const;
 
@@ -23,11 +24,11 @@ export function Material({ fen, color, showEven }: { fen: string; color: 'w' | '
   const mine = color === 'w' ? lead : -lead;
   const opp = color === 'w' ? 'b' : 'w';
   return (
-    <span className="mat" title="Materiaali sotilaina">
+    <span className="mat" title={T('Materiaali sotilaina')}>
       {extra[color].map((t, i) => (
         <img key={i} className={i && extra[color][i - 1] === t ? 'same' : ''} src={pieceUrl(pieceSet, opp + t.toUpperCase())} alt="" />
       ))}
-      {mine > 0 ? <b aria-label={`Materiaalijohto ${mine}`}>+{mine}</b> : mine === 0 && showEven ? <span className="muted"><span className="mat-w">materiaali </span>tasan</span> : null}
+      {mine > 0 ? <b aria-label={T`Materiaalijohto ${mine}`}>+{mine}</b> : mine === 0 && showEven ? <span className="muted"><span className="mat-w">{T('materiaali')} </span>{T('tasan')}</span> : null}
     </span>
   );
 }

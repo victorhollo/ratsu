@@ -4,6 +4,7 @@ import { Back, Card, Go, Progress, Spinner } from '../components/ui';
 import { loadPuzzles, puzzleStats, type Puzzle } from '../lib/puzzles';
 import { SET_SIZE, answer, daysOf, fmtMs, makeSet, nextCycle, startSet, targetDays, woodpeckerStore } from '../lib/woodpecker';
 import { logActivity } from '../lib/activity';
+import { T } from '../lib/i18n';
 
 /** Woodpecker: the same 100 puzzles, again and again, faster each cycle. */
 export function Woodpecker() {
@@ -24,7 +25,7 @@ export function Woodpecker() {
     setDone(null);
   }, [p?.id]);
 
-  if (!list) return <Spinner board text="Ladataan tehtäviä…" />;
+  if (!list) return <Spinner board text={T('Ladataan tehtäviä…')} />;
 
   const start = () => {
     const ids = makeSet(list, st.rating);
@@ -37,13 +38,13 @@ export function Woodpecker() {
   if (!w || !cyc)
     return (
       <div className="page narrow">
-        <Back to="taktiikka">Taktiikka</Back>
-        <Card title="Woodpecker">
-          <p>Sama {SET_SIZE} tehtävän sarja ratkaistaan monta kertaa, joka kierroksella nopeammin. Kuviot jäävät selkärankaan.</p>
+        <Back to="taktiikka">{T('Taktiikka')}</Back>
+        <Card title={T('Woodpecker')}>
+          <p>{T`Sama ${SET_SIZE} tehtävän sarja ratkaistaan monta kertaa, joka kierroksella nopeammin. Kuviot jäävät selkärankaan.`}</p>
           <p className="muted small">
-            Tehtävät ovat vähän tasosi alapuolelta (n. {st.rating - 100}). Tavoite: 1. kierros 2 viikossa, 2. viikossa, sitten yhä nopeammin. Tulokset eivät muuta taktiikkalukuasi.
+            {T`Tehtävät ovat vähän tasosi alapuolelta (n. ${st.rating - 100}). Tavoite: 1. kierros 2 viikossa, 2. viikossa, sitten yhä nopeammin. Tulokset eivät muuta taktiikkalukuasi.`}
           </p>
-          <Go onClick={start}>Aloita sarja</Go>
+          <Go onClick={start}>{T('Aloita sarja')}</Go>
         </Card>
       </div>
     );
@@ -51,23 +52,23 @@ export function Woodpecker() {
   const n = w.cycles.length;
   const best = Math.max(...w.cycles.map((c) => c.ms), 1);
   const history = (
-    <Card title="Kierrokset">
+    <Card title={T('Kierrokset')}>
       {w.cycles.map((c, i) => (
         <div key={c.start} className="wp-row">
           <div className="row small" style={{ justifyContent: 'space-between' }}>
             <span>
-              {i + 1}. kierros{c.end ? '' : ' (kesken)'}
+              {i + 1}{T('. kierros')}{c.end ? '' : T(' (kesken)')}
             </span>
             <span className="muted">
-              {fmtMs(c.ms)} · {daysOf(c)} pv · {c.idx ? Math.round((c.ok / c.idx) * 100) : 0} %
+              {fmtMs(c.ms)} · {daysOf(c)} {T('pv ·')} {c.idx ? Math.round((c.ok / c.idx) * 100) : 0} %
             </span>
           </div>
           <Progress value={c.ms} max={best} />
         </div>
       ))}
-      <p className="muted small">Ratkaisuaika (enintään 3 min tehtävää kohden), kalenteripäivät ja oikein-%.</p>
+      <p className="muted small">{T('Ratkaisuaika (enintään 3 min tehtävää kohden), kalenteripäivät ja oikein-%.')}</p>
       <button className="btn ghost small" onClick={newSet}>
-        Uusi sarja
+        {T('Uusi sarja')}
       </button>
     </Card>
   );
@@ -75,20 +76,20 @@ export function Woodpecker() {
   if (cyc.end)
     return (
       <div className="page narrow">
-        <Back to="taktiikka">Taktiikka</Back>
-        <Card title={`${n}. kierros valmis`}>
+        <Back to="taktiikka">{T('Taktiikka')}</Back>
+        <Card title={T`${n}. kierros valmis`}>
           <p>
-            {cyc.ok}/{w.ids.length} oikein · {fmtMs(cyc.ms)} · {daysOf(cyc)} pv
+            {T`${cyc.ok}/${w.ids.length} oikein · ${fmtMs(cyc.ms)} · ${daysOf(cyc)} pv`}
           </p>
-          {n > 1 && <p className="muted small">Edellinen kierros: {fmtMs(w.cycles[n - 2].ms)}.</p>}
-          <p className="muted small">Seuraavan kierroksen tavoite: {targetDays(n + 1)} pv.</p>
-          <Go onClick={() => woodpeckerStore.set(nextCycle(w))}>Aloita {n + 1}. kierros</Go>
+          {n > 1 && <p className="muted small">{T`Edellinen kierros: ${fmtMs(w.cycles[n - 2].ms)}.`}</p>}
+          <p className="muted small">{T`Seuraavan kierroksen tavoite: ${targetDays(n + 1)} pv.`}</p>
+          <Go onClick={() => woodpeckerStore.set(nextCycle(w))}>{T`Aloita ${n + 1}. kierros`}</Go>
         </Card>
         {history}
       </div>
     );
 
-  if (!p) return <Spinner board text="Ladataan…" />;
+  if (!p) return <Spinner board text={T('Ladataan…')} />;
   const left = targetDays(n) - daysOf(cyc);
 
   return (
@@ -107,20 +108,20 @@ export function Woodpecker() {
                   logActivity('drill', 'woodpecker');
                 }}
               >
-                Seuraava tehtävä
+                {T('Seuraava tehtävä')}
               </button>
             )
           }
         />
       </div>
       <div className="side-col">
-        <Back to="taktiikka">Taktiikka</Back>
-        <Card title={`Woodpecker · ${n}. kierros`}>
+        <Back to="taktiikka">{T('Taktiikka')}</Back>
+        <Card title={T`Woodpecker · ${n}. kierros`}>
           <Progress value={cyc.idx} max={w.ids.length} label={`${cyc.idx}/${w.ids.length}`} />
           <p className="small">
-            {cyc.ok} oikein · aikaa kulunut {fmtMs(cyc.ms)}
+            {T`${cyc.ok} oikein · aikaa kulunut ${fmtMs(cyc.ms)}`}
           </p>
-          <p className="muted small">{left >= 0 ? `Tavoite ${targetDays(n)} pv · ${left} pv jäljellä` : `Tavoite ${targetDays(n)} pv ylittyi. Jatka silti loppuun.`}</p>
+          <p className="muted small">{left >= 0 ? T`Tavoite ${targetDays(n)} pv · ${left} pv jäljellä` : T`Tavoite ${targetDays(n)} pv ylittyi. Jatka silti loppuun.`}</p>
         </Card>
         {history}
       </div>

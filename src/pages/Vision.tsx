@@ -3,6 +3,7 @@ import { MiniBoard } from '../components/Board';
 import { Back, Card, Go, PageHead, Spinner } from '../components/ui';
 import { loadPuzzles, type Puzzle } from '../lib/puzzles';
 import { createLocalStore } from '../lib/storage';
+import { T } from '../lib/i18n';
 
 type Mode = 'vari' | 'ratsu' | 'materiaali';
 export const visionBest = createLocalStore<Record<Mode, number>>('ratsu.vision', { vari: 0, ratsu: 0, materiaali: 0 });
@@ -94,7 +95,7 @@ export function Vision() {
     if (record) visionBest.set((b) => ({ ...b, [mode]: score }));
   }, [left, q]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!puzzles) return <Spinner board text="Ladataan…" />;
+  if (!puzzles) return <Spinner board text={T('Ladataan…')} />;
   const start = () => {
     setScore(0);
     setMiss(0);
@@ -116,8 +117,8 @@ export function Vision() {
   const info = MODES.find((m) => m.id === mode)!;
   return (
     <div className="page narrow">
-      <Back to="harjoittele">Harjoittele</Back>
-      <PageHead title="Näkökyky." grey="Lauta päässä." />
+      <Back to="harjoittele">{T('Harjoittele')}</Back>
+      <PageHead title={T('Näkökyky.')} grey={T('Lauta päässä.')} />
       {!q && (
         <div>
           <div className="seg">
@@ -127,7 +128,7 @@ export function Vision() {
           </div>
         </div>
       )}
-      <Card title={q ? `${left} s · ${score} oikein` : last ? `Tulos ${last.score}${last.record ? ' – uusi ennätys!' : ''}` : info.label}>
+      <Card title={q ? T`${left} s · ${score} oikein` : last ? T`Tulos ${last.score}${last.record ? T(' – uusi ennätys!') : ''}` : info.label}>
         {q ? (
           <div className="vision-q">
             {q.fen && <div className="vision-board"><MiniBoard fen={q.fen} /></div>}
@@ -142,9 +143,9 @@ export function Vision() {
         ) : (
           <>
             <p className="small">{info.info}</p>
-            {last && <p className="muted small">{miss} väärin.</p>}
-            <p className="muted small">Ennätys: {best[mode]}</p>
-            <Go onClick={start}>{last ? 'Uusi kierros' : 'Aloita'}</Go>
+            {last && <p className="muted small">{T`${miss} väärin.`}</p>}
+            <p className="muted small">{T`Ennätys: ${best[mode]}`}</p>
+            <Go onClick={start}>{last ? T('Uusi kierros') : T('Aloita')}</Go>
           </>
         )}
       </Card>

@@ -23,6 +23,7 @@ import { sprintBest, threatStats } from './Tactics';
 import { visionBest } from './Vision';
 import { quizBest } from './Quiz';
 import { woodpeckerStore } from '../lib/woodpecker';
+import { T } from '../lib/i18n';
 
 interface Item {
   title: string;
@@ -164,7 +165,7 @@ export function Practice() {
 
   return (
     <div className="page home">
-      <PageHead title="Harjoittele." grey="Valitse, mitä kehität." />
+      <PageHead title={T('Harjoittele.')} grey={T('Valitse, mitä kehität.')} />
       <div className="psearch">
         <input
           ref={box}
@@ -173,13 +174,13 @@ export function Practice() {
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && hits?.[0] && navigate(hits[0].to)}
-          placeholder="Hae sääntöä, avausta, harjoitusta tai vastustajaa (Ctrl+K)"
-          aria-label="Hae"
+          placeholder={T('Hae sääntöä, avausta, harjoitusta tai vastustajaa (Ctrl+K)')}
+          aria-label={T('Hae')}
         />
       </div>
       {hits ? (
         <div className="hub-card">
-          {hits.length ? hits.slice(0, 12).map((h) => <HubItem key={h.to + h.title} title={h.title} sub={h.sub} onClick={() => navigate(h.to)} />) : <p className="muted">Ei osumia.</p>}
+          {hits.length ? hits.slice(0, 12).map((h) => <HubItem key={h.to + h.title} title={h.title} sub={h.sub} onClick={() => navigate(h.to)} />) : <p className="muted">{T('Ei osumia.')}</p>}
         </div>
       ) : (
         <>
@@ -192,7 +193,7 @@ export function Practice() {
               <p className="area-note small">{a.note}</p>
               <div className="hub">
                 {a.items.map((it, i) => (
-                  <HubItem key={it.to + it.title} title={it.title} sub={a.dark && i === a.rec ? `Suositus · ${it.sub}` : it.sub} onClick={() => navigate(it.to)} />
+                  <HubItem key={it.to + it.title} title={it.title} sub={a.dark && i === a.rec ? T`Suositus · ${it.sub}` : it.sub} onClick={() => navigate(it.to)} />
                 ))}
               </div>
             </section>

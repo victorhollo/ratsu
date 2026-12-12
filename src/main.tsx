@@ -1,16 +1,18 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { App } from './App';
 import './styles.css';
 import { startAutoUpload, syncOnStart } from './lib/sync';
 import { installErrorLog } from './lib/errorLog';
 import { setNotice } from './lib/notice';
+import { loadLang } from './lib/i18n';
 
 installErrorLog();
 
 // Pull in what the other devices did first, so nothing on screen changes under the user afterwards.
-void syncOnStart().then((changed) => {
+// the dictionary loads before App's modules run, so their module-level texts are already translated
+void Promise.all([syncOnStart(), loadLang()]).then(async ([changed]) => {
   if (changed) return location.reload();
+  const { App } = await import('./App');
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <App />

@@ -10,6 +10,7 @@ import { navigate } from '../lib/router';
 import { playMoveSound, playSan } from '../lib/sound';
 import { loadAllGames, type StoredGame } from '../lib/storage';
 import { removeRepMove, repMoveAt, repStore, seenReplies, setRepMove, type Side } from '../lib/repertoire';
+import { T } from '../lib/i18n';
 
 const START = new Chess().fen();
 
@@ -124,61 +125,61 @@ export function RepBuilder({ query }: { query: URLSearchParams }) {
         />
       </div>
       <div className="side-col">
-        <Back to="repertuaari">Repertuaari</Back>
+        <Back to="repertuaari">{T('Repertuaari')}</Back>
         <div className="row wrap">
           <div className="seg">
-            <button className={side === 'w' ? 'on' : ''} onClick={() => switchSide('w')}>Valkeilla</button>
-            <button className={side === 'b' ? 'on' : ''} onClick={() => switchSide('b')}>Mustilla</button>
+            <button className={side === 'w' ? 'on' : ''} onClick={() => switchSide('w')}>{T('Valkeilla')}</button>
+            <button className={side === 'b' ? 'on' : ''} onClick={() => switchSide('b')}>{T('Mustilla')}</button>
           </div>
-          <button className="btn" onClick={() => setDrill(true)} disabled={!repMoveAt(side, START, rep) && side === 'w'}>Harjoittele</button>
+          <button className="btn" onClick={() => setDrill(true)} disabled={!repMoveAt(side, START, rep) && side === 'w'}>{T('Harjoittele')}</button>
         </div>
         <Card
-          title={name ?? (path.length ? 'Oma asema' : 'Alkuasema')}
+          title={name ?? (path.length ? T('Oma asema') : T('Alkuasema'))}
           actions={
             <div className="row">
-              <button className="btn small" disabled={!path.length} onClick={() => setPath(path.slice(0, -1))}>Takaisin</button>
-              <button className="btn small ghost" disabled={!path.length} onClick={() => setPath([])}>Alkuun</button>
+              <button className="btn small" disabled={!path.length} onClick={() => setPath(path.slice(0, -1))}>{T('Takaisin')}</button>
+              <button className="btn small ghost" disabled={!path.length} onClick={() => setPath([])}>{T('Alkuun')}</button>
             </div>
           }
         >
-          <p className="muted small">{path.length ? numbered(path) : `${count} omaa siirtoa ${side === 'w' ? 'valkeilla' : 'mustilla'}.`}</p>
+          <p className="muted small">{path.length ? numbered(path) : T`${count} omaa siirtoa ${side === 'w' ? T('valkeilla') : T('mustilla')}.`}</p>
           {mine ? (
             <>
               {ans ? (
                 <div className="row wrap rb-ans">
                   <span>
-                    Siirtosi: <strong>{ans.san}</strong> <span className="muted small">{ans.from === 'own' ? '' : `· kurssi ${ans.from}`}</span>
+                    {T('Siirtosi:')} <strong>{ans.san}</strong> <span className="muted small">{ans.from === 'own' ? '' : T`· kurssi ${ans.from}`}</span>
                   </span>
-                  <button className="btn small primary" onClick={() => go(ans.san)}>Jatka</button>
-                  {ans.from === 'own' && <button className="btn small ghost" onClick={() => removeRepMove(side, pos.fen)}>Poista</button>}
+                  <button className="btn small primary" onClick={() => go(ans.san)}>{T('Jatka')}</button>
+                  {ans.from === 'own' && <button className="btn small ghost" onClick={() => removeRepMove(side, pos.fen)}>{T('Poista')}</button>}
                 </div>
               ) : (
-                <p className="small">Sinun vuorosi. Siirto laudalla tallentuu repertuaariisi.</p>
+                <p className="small">{T('Sinun vuorosi. Siirto laudalla tallentuu repertuaariisi.')}</p>
               )}
-              <h3 className="rb-h">Ehdotukset</h3>
+              <h3 className="rb-h">{T('Ehdotukset')}</h3>
               <div className="tree-list">
-                {!engine && <p className="muted small">Moottori laskee…</p>}
+                {!engine && <p className="muted small">{T('Moottori laskee…')}</p>}
                 {(engine ?? []).map((e) => (
                   <button key={e.uci} className="tree-row rb-row" onClick={() => choose(e.san)}>
                     <strong>{e.san}</strong>
                     <span className="muted small">{e.s}</span>
                     <span className="small">{seenMine(games, side, pos.fen, e.san)}</span>
-                    <span className="small rb-pick">{ans?.san === e.san ? '✓' : 'Valitse'}</span>
+                    <span className="small rb-pick">{ans?.san === e.san ? '✓' : T('Valitse')}</span>
                   </button>
                 ))}
               </div>
             </>
           ) : (
             <>
-              <p className="small">Vastustajan vuoro. Valitse siirto, johon haluat vastauksen.</p>
+              <p className="small">{T('Vastustajan vuoro. Valitse siirto, johon haluat vastauksen.')}</p>
               <div className="tree-list">
-                {!replies.length && <p className="muted small">Moottori laskee…</p>}
+                {!replies.length && <p className="muted small">{T('Moottori laskee…')}</p>}
                 {replies.map((r) => (
                   <button key={r.san} className="tree-row rb-row" onClick={() => go(r.san)}>
                     <strong>{r.san}</strong>
                     <span className="muted small">{r.eng ?? ''}</span>
-                    <span className="small">{r.n ? `${Math.round((r.n / total) * 100)} % peleistäsi` : ''}</span>
-                    <span className={`small ${r.ready ? 'ok-text' : 'error-text'}`}>{r.ready ? 'Valmis' : 'Aukko'}</span>
+                    <span className="small">{r.n ? T`${Math.round((r.n / total) * 100)} % peleistäsi` : ''}</span>
+                    <span className={`small ${r.ready ? 'ok-text' : 'error-text'}`}>{r.ready ? T('Valmis') : T('Aukko')}</span>
                   </button>
                 ))}
               </div>
@@ -272,19 +273,19 @@ function Drill({ side, games, onExit }: { side: Side; games: StoredGame[]; onExi
         />
       </div>
       <div className="side-col">
-        <button className="btn ghost small" onClick={onExit} style={{ alignSelf: 'flex-start' }}>Takaisin rakentajaan</button>
-        <Card title="Harjoittele repertuaaria" actions={<span className="muted small">{score.ok}/{score.n} oikein</span>}>
-          <p className="muted small">{path.length ? numbered(path) : 'Alkuasema'}</p>
+        <button className="btn ghost small" onClick={onExit} style={{ alignSelf: 'flex-start' }}>{T('Takaisin rakentajaan')}</button>
+        <Card title={T('Harjoittele repertuaaria')} actions={<span className="muted small">{T`${score.ok}/${score.n} oikein`}</span>}>
+          <p className="muted small">{path.length ? numbered(path) : T('Alkuasema')}</p>
           {over ? (
             <>
-              <p className="ok-text">{path.length ? 'Linja loppui. Hyvin pelattu!' : 'Repertuaarissa ei vielä ole siirtoja tälle värille.'}</p>
+              <p className="ok-text">{path.length ? T('Linja loppui. Hyvin pelattu!') : T('Repertuaarissa ei vielä ole siirtoja tälle värille.')}</p>
               <div className="row wrap">
-                <button className="btn primary" onClick={again} disabled={!path.length}>Uusi kierros</button>
-                <button className="btn" onClick={() => navigate(`repertuaari/rakenna?vari=${side}&polku=${encodeURIComponent(path.join(' '))}`)} disabled={!path.length}>Jatka tästä rakentajassa</button>
+                <button className="btn primary" onClick={again} disabled={!path.length}>{T('Uusi kierros')}</button>
+                <button className="btn" onClick={() => navigate(`repertuaari/rakenna?vari=${side}&polku=${encodeURIComponent(path.join(' '))}`)} disabled={!path.length}>{T('Jatka tästä rakentajassa')}</button>
               </div>
             </>
           ) : (
-            <p>{mine ? (misses ? <span className="error-text">Ei tämä – nuoli näyttää siirtosi.</span> : 'Pelaa oma siirtosi.') : <span className="muted">Vastustaja siirtää…</span>}</p>
+            <p>{mine ? (misses ? <span className="error-text">{T('Ei tämä – nuoli näyttää siirtosi.')}</span> : T('Pelaa oma siirtosi.')) : <span className="muted">{T('Vastustaja siirtää…')}</span>}</p>
           )}
         </Card>
       </div>

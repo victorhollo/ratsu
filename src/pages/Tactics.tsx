@@ -17,6 +17,7 @@ import { navigate } from '../lib/router';
 import { Calc, QuietTask, findQuiet, type Quiet } from './Calc';
 import { logActivity } from '../lib/activity';
 import { createLocalStore } from '../lib/storage';
+import { T } from '../lib/i18n';
 
 function usePuzzles(): Puzzle[] | null {
   const [list, setList] = useState<Puzzle[] | null>(null);
@@ -49,35 +50,35 @@ function Hub() {
   const ratings = useMemo(() => themeRatings(3, st), [st]);
   return (
     <div className="page">
-      <PageHead title="Taktiikka." grey="Näe isku ennen muita." art="knight" />
+      <PageHead title={T('Taktiikka.')} grey={T('Näe isku ennen muita.')} art="knight" />
       <div className="hub">
         <HubItem
-          title="Tehtävät"
-          sub={`${st.games} ratkaistu · putki ${st.streak}`}
+          title={T('Tehtävät')}
+          sub={T`${st.games} ratkaistu · putki ${st.streak}`}
           right={<span className="hub-num">{st.rating}</span>}
           onClick={() => navigate('taktiikka/tehtavat')}
         />
         <HubItem
-          title="Päivän tehtävä"
-          sub={st.dailyDone === todayKey() ? 'Ratkaistu tänään' : 'Uusi tehtävä joka päivä'}
+          title={T('Päivän tehtävä')}
+          sub={st.dailyDone === todayKey() ? T('Ratkaistu tänään') : T('Uusi tehtävä joka päivä')}
           onClick={() => navigate('taktiikka/paiva')}
         />
         <HubItem
-          title="Tehtäväryntäys"
-          sub={st.rushBest ? `5 min, 3 virhettä · ennätys ${st.rushBest}` : '5 minuuttia, 3 virhettä'}
+          title={T('Tehtäväryntäys')}
+          sub={st.rushBest ? T`5 min, 3 virhettä · ennätys ${st.rushBest}` : T('5 minuuttia, 3 virhettä')}
           onClick={() => navigate('taktiikka/rush')}
         />
-        <HubItem title="Mattisprintti" sub={`Matti yhdellä, 60 sekuntia${sprintBest.get() ? ` · ennätys ${sprintBest.get()}` : ''}`} onClick={() => navigate('taktiikka/matti')} />
-        <HubItem title="Woodpecker" sub={wp ? `${wp.cycles.length}. kierros · ${wp.cycles[wp.cycles.length - 1].idx}/${wp.ids.length}` : 'Sama 100 tehtävän sarja yhä nopeammin'} onClick={() => navigate('taktiikka/woodpecker')} />
-        <HubItem title="Laskenta" sub="Sokkotehtävät, laske loppuun, ehdokassiirrot" onClick={() => navigate('taktiikka/laskenta')} />
-        <HubItem title="Näe uhka" sub="Mitä vastustaja uhkaa? Estä möhläykset" onClick={() => navigate('taktiikka/uhka')} />
-        <HubItem title="Tallennetut tehtävät" sub={`${favPuzzles.get().length} tallennettu`} onClick={() => navigate('taktiikka/suosikit')} />
-        <HubItem title="Tehtäväarkki" sub="12 tehtävää tulostettavaksi" onClick={() => navigate('tehtavaarkki')} />
+        <HubItem title={T('Mattisprintti')} sub={T`Matti yhdellä, 60 sekuntia${sprintBest.get() ? T` · ennätys ${sprintBest.get()}` : ''}`} onClick={() => navigate('taktiikka/matti')} />
+        <HubItem title={T('Woodpecker')} sub={wp ? T`${wp.cycles.length}. kierros · ${wp.cycles[wp.cycles.length - 1].idx}/${wp.ids.length}` : T('Sama 100 tehtävän sarja yhä nopeammin')} onClick={() => navigate('taktiikka/woodpecker')} />
+        <HubItem title={T('Laskenta')} sub={T('Sokkotehtävät, laske loppuun, ehdokassiirrot')} onClick={() => navigate('taktiikka/laskenta')} />
+        <HubItem title={T('Näe uhka')} sub={T('Mitä vastustaja uhkaa? Estä möhläykset')} onClick={() => navigate('taktiikka/uhka')} />
+        <HubItem title={T('Tallennetut tehtävät')} sub={T`${favPuzzles.get().length} tallennettu`} onClick={() => navigate('taktiikka/suosikit')} />
+        <HubItem title={T('Tehtäväarkki')} sub={T('12 tehtävää tulostettavaksi')} onClick={() => navigate('tehtavaarkki')} />
       </div>
 
       {ratings.length > 0 && <ThemeRatings list={ratings} overall={st.rating} />}
 
-      <Card title="Harjoittele teemaa" actions={<button className="btn small" onClick={() => navigate('taktiikka/teemat')}>Kaikki teemat</button>}>
+      <Card title={T('Harjoittele teemaa')} actions={<button className="btn small" onClick={() => navigate('taktiikka/teemat')}>{T('Kaikki teemat')}</button>}>
         <div className="chips">
           {MAIN_THEMES.map((t) => (
             <button key={t} className="chip" onClick={() => navigate(`taktiikka/tehtavat?teema=${t}`)}>
@@ -87,7 +88,7 @@ function Hub() {
         </div>
       </Card>
 
-      <h2 className="sec-h">Oppitunnit</h2>
+      <h2 className="sec-h">{T('Oppitunnit')}</h2>
       <div className="hub">
         {LESSONS.map((l) => {
           const p = lp[l.id];
@@ -101,7 +102,7 @@ function Hub() {
           );
         })}
       </div>
-      <p className="muted small">Tehtävät: Lichessin avoin tehtävätietokanta (CC0).</p>
+      <p className="muted small">{T('Tehtävät: Lichessin avoin tehtävätietokanta (CC0).')}</p>
     </div>
   );
 }
@@ -114,7 +115,7 @@ function ThemeRatings({ list, overall }: { list: { theme: string; r: number; n: 
   const x = (r: number) => `${(50 + ((r - overall) / span) * 50).toFixed(1)}%`;
   const weakest = list[0];
   return (
-    <Card title="Teemavahvuudet">
+    <Card title={T('Teemavahvuudet')}>
       <div className="tr-list">
         {shown.map((t) => (
           <button key={t.theme} className="tr-row" onClick={() => navigate(`taktiikka/tehtavat?teema=${t.theme}`)}>
@@ -127,10 +128,10 @@ function ThemeRatings({ list, overall }: { list: { theme: string; r: number; n: 
           </button>
         ))}
       </div>
-      <p className="muted small tr-foot">Keskiviiva = tehtävävahvuutesi {overall}. Luku · ratkaistut tehtävät.</p>
+      <p className="muted small tr-foot">{T`Keskiviiva = tehtävävahvuutesi ${overall}. Luku · ratkaistut tehtävät.`}</p>
       <div className="row wrap">
-        <button className="btn primary" onClick={() => navigate(`taktiikka/tehtavat?teema=${weakest.theme}`)}>Harjoittele heikointa: {themeFi(weakest.theme)}</button>
-        {list.length > 6 && <button className="btn" onClick={() => setAll(!all)}>{all ? 'Näytä vähemmän' : `Näytä kaikki ${list.length}`}</button>}
+        <button className="btn primary" onClick={() => navigate(`taktiikka/tehtavat?teema=${weakest.theme}`)}>{T`Harjoittele heikointa: ${themeFi(weakest.theme)}`}</button>
+        {list.length > 6 && <button className="btn" onClick={() => setAll(!all)}>{all ? T('Näytä vähemmän') : T`Näytä kaikki ${list.length}`}</button>}
       </div>
     </Card>
   );
@@ -149,8 +150,8 @@ function Themes() {
   }, [list]);
   return (
     <div className="page">
-      <Back to="taktiikka">Taktiikka</Back>
-      <PageHead title="Teematehtävät." grey="Yksi kuvio kerrallaan." sub="Valitse teema. Tehtävät ovat sinun tasollasi." />
+      <Back to="taktiikka">{T('Taktiikka')}</Back>
+      <PageHead title={T('Teematehtävät.')} grey={T('Yksi kuvio kerrallaan.')} sub={T('Valitse teema. Tehtävät ovat sinun tasollasi.')} />
       {THEME_GROUPS.map((g) => (
         <section key={g.title}>
           <h2 className="sec-h">{g.title}</h2>
@@ -161,8 +162,8 @@ function Themes() {
                 <button key={t} className="theme-tile" onClick={() => navigate(`taktiikka/tehtavat?teema=${t}`)}>
                   <strong>{themeFi(t)}</strong>
                   <span className="muted small">
-                    {list ? `${count.get(t) ?? 0} tehtävää` : '…'}
-                    {s ? ` · ${Math.round((s.ok / s.n) * 100)} % oikein` : ''}
+                    {list ? T`${count.get(t) ?? 0} tehtävää` : '…'}
+                    {s ? T` · ${Math.round((s.ok / s.n) * 100)} % oikein` : ''}
                     {tr.has(t) ? ` · ${tr.get(t)}` : ''}
                   </span>
                 </button>
@@ -206,8 +207,8 @@ function Trainer({ theme }: { theme?: string }) {
     }
   }, [list, theme, n]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!list) return <Spinner board text="Ladataan tehtäviä…" />;
-  if (!p) return <Card title="Ei tehtäviä tälle teemalle">{null}</Card>;
+  if (!list) return <Spinner board text={T('Ladataan tehtäviä…')} />;
+  if (!p) return <Card title={T('Ei tehtäviä tälle teemalle')}>{null}</Card>;
   const tr = theme ? st.themes?.[theme] : undefined;
   return (
     <div className="analysis-layout">
@@ -226,7 +227,7 @@ function Trainer({ theme }: { theme?: string }) {
             footer={(state) =>
               state !== 'playing' && (
                 <button className="btn primary big" onClick={() => { setDelta(null); setN(n + 1); }}>
-                  Seuraava tehtävä
+                  {T('Seuraava tehtävä')}
                 </button>
               )
             }
@@ -234,20 +235,20 @@ function Trainer({ theme }: { theme?: string }) {
         )}
       </div>
       <div className="side-col">
-        {theme ? <Back to="taktiikka/teemat">Teematehtävät</Back> : <Back to="taktiikka">Taktiikka</Back>}
-        <Card title={theme ? themeFi(theme) : 'Tehtävät'}>
+        {theme ? <Back to="taktiikka/teemat">{T('Teematehtävät')}</Back> : <Back to="taktiikka">{T('Taktiikka')}</Back>}
+        <Card title={theme ? themeFi(theme) : T('Tehtävät')}>
           <div className="big-num">
             {st.rating}
             {delta !== null && <span className={delta >= 0 ? 'ok-text' : 'error-text'}> {delta >= 0 ? '+' : ''}{delta}</span>}
           </div>
           <p className="muted small">
-            Tehtävävahvuus · putki {st.streak} · paras {st.best}
-            {tr && <><br />{themeFi(theme!)}: {tr.r} ({tr.n} tehtävää)</>}
+            {T('Tehtävävahvuus · putki')} {st.streak} {T('· paras')} {st.best}
+            {tr && <><br />{themeFi(theme!)}: {tr.r} ({tr.n} {T('tehtävää)')}</>}
           </p>
           {!quiet && <FavButton id={p.id} />}
           {delta !== null && !quiet && (
             <p className="small">
-              Teemat: {p.themes.filter((t) => ALL_THEMES.includes(t)).map(themeFi).join(', ') || '–'}
+              {T('Teemat:')} {p.themes.filter((t) => ALL_THEMES.includes(t)).map(themeFi).join(', ') || '–'}
             </p>
           )}
           <div className="recent-dots">
@@ -264,7 +265,7 @@ function Trainer({ theme }: { theme?: string }) {
 function Daily() {
   const list = usePuzzles();
   const st = puzzleStats.use();
-  if (!list) return <Spinner board text="Ladataan…" />;
+  if (!list) return <Spinner board text={T('Ladataan…')} />;
   const p = dailyPuzzle(list);
   return (
     <div className="analysis-layout">
@@ -280,10 +281,10 @@ function Daily() {
         />
       </div>
       <div className="side-col">
-        <Back to="taktiikka">Taktiikka</Back>
-        <Card title="Päivän tehtävä">
+        <Back to="taktiikka">{T('Taktiikka')}</Back>
+        <Card title={T('Päivän tehtävä')}>
           <p>{new Date().toLocaleDateString('fi-FI', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-          {st.dailyDone === todayKey() && <p className="ok-text">Tämän päivän tehtävä on tehty. Uusi huomenna!</p>}
+          {st.dailyDone === todayKey() && <p className="ok-text">{T('Tämän päivän tehtävä on tehty. Uusi huomenna!')}</p>}
         </Card>
       </div>
     </div>
@@ -325,7 +326,7 @@ function Rush() {
     }
   }, [left, strikes, endAt, over, score, seq, i, results.length]);
 
-  if (!list) return <Spinner board text="Ladataan…" />;
+  if (!list) return <Spinner board text={T('Ladataan…')} />;
   const start = () => {
     setSeq(rushSequence(list));
     setI(0);
@@ -354,36 +355,36 @@ function Rush() {
             }}
           />
         ) : (
-          <Card title="Tehtäväryntäys">
-            <p>Ratkaise niin monta tehtävää kuin ehdit 5 minuutissa. Tehtävät vaikeutuvat koko ajan. Kolmas virhe päättää kierroksen.</p>
+          <Card title={T('Tehtäväryntäys')}>
+            <p>{T('Ratkaise niin monta tehtävää kuin ehdit 5 minuutissa. Tehtävät vaikeutuvat koko ajan. Kolmas virhe päättää kierroksen.')}</p>
             {over && (
               <p className="big-num">
-                {score} <span className="muted small">pistettä{score >= st.rushBest && score > 0 ? ' – uusi ennätys!' : ''}</span>
+                {score} <span className="muted small">{T('pistettä')}{score >= st.rushBest && score > 0 ? T(' – uusi ennätys!') : ''}</span>
               </p>
             )}
-            <Go onClick={start}>{over ? 'Uusi kierros' : 'Aloita'}</Go>
+            <Go onClick={start}>{over ? T('Uusi kierros') : T('Aloita')}</Go>
           </Card>
         )}
       </div>
       <div className="side-col">
-        <Back to="taktiikka">Taktiikka</Back>
-        <Card title="Tilanne">
+        <Back to="taktiikka">{T('Taktiikka')}</Back>
+        <Card title={T('Tilanne')}>
           <div className="rush-stats">
             <div>
               <strong>{score}</strong>
-              <div className="muted small">pisteet</div>
+              <div className="muted small">{T('pisteet')}</div>
             </div>
             <div>
               <strong>{Math.floor(left / 60000)}:{String(Math.floor((left % 60000) / 1000)).padStart(2, '0')}</strong>
-              <div className="muted small">aikaa</div>
+              <div className="muted small">{T('aikaa')}</div>
             </div>
             <div>
-              <div className="strikes" role="img" aria-label={`${strikes}/3 virhettä`}>
+              <div className="strikes" role="img" aria-label={T`${strikes}/3 virhettä`}>
                 {[0, 1, 2].map((k) => (
                   <i key={k} className={k < strikes ? 'on' : ''}>{k < strikes && <Icon name="close" />}</i>
                 ))}
               </div>
-              <div className="muted small">virheet</div>
+              <div className="muted small">{T('virheet')}</div>
             </div>
           </div>
           <div className="recent-dots">
@@ -391,7 +392,7 @@ function Rush() {
               <span key={k} className={r ? 'ok' : 'bad'} />
             ))}
           </div>
-          <p className="muted small">Ennätys: {st.rushBest}</p>
+          <p className="muted small">{T`Ennätys: ${st.rushBest}`}</p>
         </Card>
       </div>
     </div>
@@ -423,7 +424,7 @@ function Lesson({ id }: { id: string }) {
       .sort(() => Math.random() - 0.5)
       .slice(0, 8);
   }, [pool, examples]);
-  if (!lesson) return <Card title="Oppituntia ei löytynyt">{null}</Card>;
+  if (!lesson) return <Card title={T('Oppituntia ei löytynyt')}>{null}</Card>;
   const PRACTICE_N = 8;
 
   return (
@@ -438,10 +439,10 @@ function Lesson({ id }: { id: string }) {
               ))}
             </ul>
             <p>
-              <strong>Pelissä:</strong> {lesson.spot}
+              <strong>{T('Pelissä:')}</strong> {lesson.spot}
             </p>
-            {!list ? <Spinner text="Ladataan esimerkkejä…" /> : (
-              <button className="btn primary big" onClick={() => setStage(examples.length ? 'examples' : 'practice')}>Katso esimerkit</button>
+            {!list ? <Spinner text={T('Ladataan esimerkkejä…')} /> : (
+              <button className="btn primary big" onClick={() => setStage(examples.length ? 'examples' : 'practice')}>{T('Katso esimerkit')}</button>
             )}
           </Card>
         ) : stage === 'examples' && examples[ex] ? (
@@ -450,10 +451,10 @@ function Lesson({ id }: { id: string }) {
             puzzle={examples[ex]}
             footer={(state, reveal) => (
               <div className="row wrap">
-                {state === 'playing' && <button className="btn small" onClick={reveal}>Näytä esimerkki</button>}
+                {state === 'playing' && <button className="btn small" onClick={reveal}>{T('Näytä esimerkki')}</button>}
                 {state !== 'playing' && (
                   <button className="btn primary" onClick={() => (ex + 1 < examples.length ? setEx(ex + 1) : setStage('practice'))}>
-                    {ex + 1 < examples.length ? 'Seuraava esimerkki' : 'Harjoittelemaan'}
+                    {ex + 1 < examples.length ? T('Seuraava esimerkki') : T('Harjoittelemaan')}
                   </button>
                 )}
               </div>
@@ -471,31 +472,31 @@ function Lesson({ id }: { id: string }) {
                 return { ...lp, [lesson.id]: { solved: cur.solved + (r ? 1 : 0), tried: cur.tried + 1 } };
               });
             }}
-            footer={(state) => state !== 'playing' && <button className="btn primary big" onClick={() => setPi(pi + 1)}>Seuraava</button>}
+            footer={(state) => state !== 'playing' && <button className="btn primary big" onClick={() => setPi(pi + 1)}>{T('Seuraava')}</button>}
           />
         ) : (
-          <Card title="Oppitunti suoritettu!">
+          <Card title={T('Oppitunti suoritettu!')}>
             <p className="big-num">{ok}/{answered}</p>
-            <p>{ok >= answered * 0.75 ? 'Hienoa – kuvio alkaa olla hallussa.' : 'Kertaa vielä: tee lisää tämän teeman tehtäviä.'}</p>
+            <p>{ok >= answered * 0.75 ? T('Hienoa – kuvio alkaa olla hallussa.') : T('Kertaa vielä: tee lisää tämän teeman tehtäviä.')}</p>
             <div className="row wrap">
-              <button className="btn" onClick={() => { setPi(0); setOk(0); setAnswered(0); }}>Uudet tehtävät</button>
-              <button className="btn primary" onClick={() => navigate(`taktiikka/tehtavat?teema=${lesson.themes[0]}`)}>Lisää tehtäviä tasollasi</button>
+              <button className="btn" onClick={() => { setPi(0); setOk(0); setAnswered(0); }}>{T('Uudet tehtävät')}</button>
+              <button className="btn primary" onClick={() => navigate(`taktiikka/tehtavat?teema=${lesson.themes[0]}`)}>{T('Lisää tehtäviä tasollasi')}</button>
             </div>
           </Card>
         )}
       </div>
       <div className="side-col">
-        {camp ? <Back to={camp}>{areaById(camp.split('/')[1])?.name ?? 'Tie mestariksi'}</Back> : <Back to="taktiikka">Taktiikka</Back>}
+        {camp ? <Back to={camp}>{areaById(camp.split('/')[1])?.name ?? T('Tie mestariksi')}</Back> : <Back to="taktiikka">{T('Taktiikka')}</Back>}
         <Card title={lesson.title}>
           <div className="seg">
-            <button className={stage === 'read' ? 'on' : ''} onClick={() => setStage('read')}>1. Teoria</button>
-            <button className={stage === 'examples' ? 'on' : ''} onClick={() => { setEx(0); setStage('examples'); }} disabled={!examples.length}>2. Esimerkit</button>
-            <button className={stage === 'practice' ? 'on' : ''} onClick={() => setStage('practice')} disabled={!list}>3. Harjoitus</button>
+            <button className={stage === 'read' ? 'on' : ''} onClick={() => setStage('read')}>{T('1. Teoria')}</button>
+            <button className={stage === 'examples' ? 'on' : ''} onClick={() => { setEx(0); setStage('examples'); }} disabled={!examples.length}>{T('2. Esimerkit')}</button>
+            <button className={stage === 'practice' ? 'on' : ''} onClick={() => setStage('practice')} disabled={!list}>{T('3. Harjoitus')}</button>
           </div>
-          {stage === 'examples' && <p className="muted small">Esimerkki {ex + 1}/{examples.length}. Yritä löytää ratkaisu itse tai katso se.</p>}
+          {stage === 'examples' && <p className="muted small">{T`Esimerkki ${ex + 1}/${examples.length}. Yritä löytää ratkaisu itse tai katso se.`}</p>}
           {stage === 'practice' && (
             <p className="muted small">
-              Tehtävä {Math.min(pi + 1, PRACTICE_N)}/{Math.min(PRACTICE_N, practice.length)} · oikein {ok}
+              {T`Tehtävä ${Math.min(pi + 1, PRACTICE_N)}/${Math.min(PRACTICE_N, practice.length)} · oikein ${ok}`}
             </p>
           )}
           {stage !== 'read' && (
@@ -520,7 +521,7 @@ function FavButton({ id }: { id: string }) {
   const on = favs.includes(id);
   return (
     <button className={`btn small ${on ? 'primary' : ''}`} onClick={() => favPuzzles.set((f) => (on ? f.filter((x) => x !== id) : [id, ...f]))}>
-      {on ? '★ Tallennettu' : '☆ Tallenna tehtävä'}
+      {on ? T('★ Tallennettu') : T('☆ Tallenna tehtävä')}
     </button>
   );
 }
@@ -532,7 +533,7 @@ function Favs() {
   const [i, setI] = useState(0);
   const [n, setN] = useState(0);
   const items = useMemo(() => (list ? favs.map((id) => list.find((p) => p.id === id)).filter((p): p is Puzzle => !!p) : []), [list, favs]);
-  if (!list) return <Spinner board text="Ladataan…" />;
+  if (!list) return <Spinner board text={T('Ladataan…')} />;
   const p = items.length ? items[i % items.length] : null;
   return (
     <div className="analysis-layout">
@@ -543,23 +544,23 @@ function Favs() {
             puzzle={p}
             footer={(state) =>
               state !== 'playing' && (
-                <button className="btn primary big" onClick={() => { setI(i + 1); setN(n + 1); }}>Seuraava</button>
+                <button className="btn primary big" onClick={() => { setI(i + 1); setN(n + 1); }}>{T('Seuraava')}</button>
               )
             }
           />
         ) : (
-          <Card title="Ei tallennettuja tehtäviä">
-            <p className="small">Tallenna tehtävä tähdellä, kun ratkaiset tehtäviä. Ne kootaan tänne kerrattaviksi.</p>
-            <Go onClick={() => navigate('taktiikka/tehtavat')}>Tehtäviin</Go>
+          <Card title={T('Ei tallennettuja tehtäviä')}>
+            <p className="small">{T('Tallenna tehtävä tähdellä, kun ratkaiset tehtäviä. Ne kootaan tänne kerrattaviksi.')}</p>
+            <Go onClick={() => navigate('taktiikka/tehtavat')}>{T('Tehtäviin')}</Go>
           </Card>
         )}
       </div>
       <div className="side-col">
-        <Back to="taktiikka">Taktiikka</Back>
-        <PageHead title="Tallennetut." grey="Kertaa ne uudelleen." />
+        <Back to="taktiikka">{T('Taktiikka')}</Back>
+        <PageHead title={T('Tallennetut.')} grey={T('Kertaa ne uudelleen.')} />
         {p && (
-          <Card title={`Tehtävä ${(i % items.length) + 1}/${items.length}`}>
-            <p className="muted small">Kertaus ei muuta tehtävävahvuutta.</p>
+          <Card title={T`Tehtävä ${(i % items.length) + 1}/${items.length}`}>
+            <p className="muted small">{T('Kertaus ei muuta tehtävävahvuutta.')}</p>
             <FavButton id={p.id} />
           </Card>
         )}
@@ -607,7 +608,7 @@ function MateSprint() {
     }
   }, [left, endAt, over, score, miss, seq, i]);
 
-  if (!list) return <Spinner board text="Ladataan…" />;
+  if (!list) return <Spinner board text={T('Ladataan…')} />;
   const start = () => {
     const mates = list.filter((p) => p.themes.includes('mateIn1'));
     for (let k = mates.length - 1; k > 0; k--) {
@@ -639,35 +640,35 @@ function MateSprint() {
             }}
           />
         ) : (
-          <Card title="Mattisprintti">
-            <p>Jokaisessa asemassa on matti yhdellä siirrolla. Löydä niin monta kuin ehdit minuutissa.</p>
+          <Card title={T('Mattisprintti')}>
+            <p>{T('Jokaisessa asemassa on matti yhdellä siirrolla. Löydä niin monta kuin ehdit minuutissa.')}</p>
             {over && (
               <p className="big-num">
-                {score} <span className="muted small">mattia{record ? ' – uusi ennätys!' : ''}</span>
+                {score} <span className="muted small">{T('mattia')}{record ? T(' – uusi ennätys!') : ''}</span>
               </p>
             )}
-            <Go onClick={start}>{over ? 'Uusi kierros' : 'Aloita'}</Go>
+            <Go onClick={start}>{over ? T('Uusi kierros') : T('Aloita')}</Go>
           </Card>
         )}
       </div>
       <div className="side-col">
-        <Back to="taktiikka">Taktiikka</Back>
-        <Card title="Tilanne">
+        <Back to="taktiikka">{T('Taktiikka')}</Back>
+        <Card title={T('Tilanne')}>
           <div className="rush-stats">
             <div>
               <strong>{score}</strong>
-              <div className="muted small">mattia</div>
+              <div className="muted small">{T('mattia')}</div>
             </div>
             <div>
               <strong>{Math.ceil(left / 1000)}</strong>
-              <div className="muted small">sekuntia</div>
+              <div className="muted small">{T('sekuntia')}</div>
             </div>
             <div>
               <strong>{best}</strong>
-              <div className="muted small">ennätys</div>
+              <div className="muted small">{T('ennätys')}</div>
             </div>
           </div>
-          {miss > 0 && <p className="muted small">{miss} ohi</p>}
+          {miss > 0 && <p className="muted small">{T`${miss} ohi`}</p>}
         </Card>
       </div>
     </div>
@@ -700,7 +701,7 @@ function Threat() {
     return { fen, san0: m0.san, from0: m0.from, to0: m0.to, me: m0.color, threat: tm.san, mate: p.themes.includes('mateIn1') || p.themes.includes('mateIn2') };
   }, [p]);
 
-  if (!list || !p || !pos) return <Spinner board text="Ladataan…" />;
+  if (!list || !p || !pos) return <Spinner board text={T('Ladataan…')} />;
   const settle = (ok: boolean, uci?: string) => {
     setAnswer({ ok, uci });
     threatStats.set((s) => ({ ok: s.ok + (ok ? 1 : 0), n: s.n + 1 }));
@@ -723,25 +724,25 @@ function Threat() {
         />
       </div>
       <div className="side-col">
-        <Back to="taktiikka">Taktiikka</Back>
-        <PageHead title="Näe uhka." grey="Mitä siirtosi salli?" />
-        <Card title={answer ? (answer.ok ? 'Oikein!' : 'Ei aivan') : `Pelasit juuri ${pos.san0}`}>
+        <Back to="taktiikka">{T('Taktiikka')}</Back>
+        <PageHead title={T('Näe uhka.')} grey={T('Mitä siirtosi salli?')} />
+        <Card title={answer ? (answer.ok ? T('Oikein!') : T('Ei aivan')) : T`Pelasit juuri ${pos.san0}`}>
           {answer ? (
             <p className="small">
-              Vastustajan isku oli <strong>{pos.threat}</strong>
-              {pos.mate ? ' – se johtaa mattiin.' : '.'} Ennen omaa siirtoa kysy aina: mitä vastustaja voi tehdä seuraavaksi?
+              {T('Vastustajan isku oli')} <strong>{pos.threat}</strong>
+              {pos.mate ? T(' – se johtaa mattiin.') : '.'} {T('Ennen omaa siirtoa kysy aina: mitä vastustaja voi tehdä seuraavaksi?')}
             </p>
           ) : (
-            <p className="small">Siirtosi salli vastustajalle iskun. Tee vastustajan paras siirto laudalla.</p>
+            <p className="small">{T('Siirtosi salli vastustajalle iskun. Tee vastustajan paras siirto laudalla.')}</p>
           )}
           <div className="row wrap">
             {answer ? (
-              <button className="btn primary" onClick={() => setN(n + 1)}>Seuraava</button>
+              <button className="btn primary" onClick={() => setN(n + 1)}>{T('Seuraava')}</button>
             ) : (
-              <button className="btn ghost" onClick={() => settle(false)}>Näytä uhka</button>
+              <button className="btn ghost" onClick={() => settle(false)}>{T('Näytä uhka')}</button>
             )}
           </div>
-          {stats.n > 0 && <p className="muted small">{stats.ok}/{stats.n} oikein ({Math.round((stats.ok / stats.n) * 100)} %)</p>}
+          {stats.n > 0 && <p className="muted small">{T`${stats.ok}/${stats.n} oikein (${Math.round((stats.ok / stats.n) * 100)} %)`}</p>}
         </Card>
       </div>
     </div>

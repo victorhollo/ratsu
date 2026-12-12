@@ -5,6 +5,7 @@ import { fetchChessCom, fetchLichess, splitPgns, timeClassFi, type RemoteGame } 
 import { cancelJob, runAnalysis, useJob } from '../lib/jobs';
 import { navigate } from '../lib/router';
 import { deleteGame, gameId, saveSettings, shortDate, useGameIndex, useSettings, type GameSummary } from '../lib/storage';
+import { T } from '../lib/i18n';
 
 export const DEPTHS = [
   { d: 12, label: 'Nopea', desc: 'n. 10–20 s' },
@@ -37,13 +38,13 @@ export function JobBanner() {
   if (job.error)
     return (
       <div className="job error">
-        Analyysi epäonnistui: {job.error} <button className="btn small" onClick={cancelJob}>Sulje</button>
+        {T('Analyysi epäonnistui:')} {job.error} <button className="btn small" onClick={cancelJob}>{T('Sulje')}</button>
       </div>
     );
   if (job.finished)
     return (
       <div className="job done">
-        Analyysi valmis. <button className="btn small primary" onClick={() => { cancelJob(); navigate(`peli/${job.id}`); }}>Avaa katsaus</button>
+        {T('Analyysi valmis.')} <button className="btn small primary" onClick={() => { cancelJob(); navigate(`peli/${job.id}`); }}>{T('Avaa katsaus')}</button>
       </div>
     );
   return <JobProgress done={job.done} total={job.total} startedAt={job.startedAt} id={job.id} />;
@@ -61,9 +62,9 @@ function JobProgress({ done, total, startedAt, id }: { done: number; total: numb
       <div className="job-row">
         <span className="job-spin" aria-hidden="true" />
         <span className="job-t">
-          <strong>Analysoidaan peliä</strong>
+          <strong>{T('Analysoidaan peliä')}</strong>
           <small>
-            {!total ? 'Käynnistetään moottoria…' : `${done}/${total} asemaa${left !== null ? ` · noin ${left} s jäljellä` : ''}`}
+            {!total ? T('Käynnistetään moottoria…') : T`${done}/${total} asemaa${left !== null ? T` · noin ${left} s jäljellä` : ''}`}
           </small>
         </span>
         <b className="job-pct">{pct}%</b>
@@ -71,7 +72,7 @@ function JobProgress({ done, total, startedAt, id }: { done: number; total: numb
       <div className="job-bar">
         <i style={{ width: `${pct}%` }} />
       </div>
-      <button className="btn small ghost" onClick={cancelJob}>Peruuta</button>
+      <button className="btn small ghost" onClick={cancelJob}>{T('Peruuta')}</button>
     </div>
   );
 }
@@ -143,11 +144,11 @@ export function Analyze() {
   return (
     <div className="page analyze">
       <JobBanner />
-      <PageHead title="Analyysi." grey="Katso, missä peli ratkesi." art="queen" />
-      <Card title="Tuo peli">
+      <PageHead title={T('Analyysi.')} grey={T('Katso, missä peli ratkesi.')} art="queen" />
+      <Card title={T('Tuo peli')}>
         <div className="seg seg-row">
-          <button className={mode === 'fetch' ? 'on' : ''} onClick={() => setMode('fetch')}>Hae pelit</button>
-          <button className={mode === 'pgn' ? 'on' : ''} onClick={() => setMode('pgn')}>Liitä PGN</button>
+          <button className={mode === 'fetch' ? 'on' : ''} onClick={() => setMode('fetch')}>{T('Hae pelit')}</button>
+          <button className={mode === 'pgn' ? 'on' : ''} onClick={() => setMode('pgn')}>{T('Liitä PGN')}</button>
         </div>
         {mode === 'fetch' ? (
           <form
@@ -158,25 +159,25 @@ export function Analyze() {
             }}
           >
             <label>
-              Chess.com-tunnus
-              <input value={user.chesscom} onChange={(e) => setUser({ ...user, chesscom: e.target.value })} placeholder="esim. hikaru" autoCapitalize="off" autoCorrect="off" />
+              {T('Chess.com-tunnus')}
+              <input value={user.chesscom} onChange={(e) => setUser({ ...user, chesscom: e.target.value })} placeholder={T('esim. hikaru')} autoCapitalize="off" autoCorrect="off" />
             </label>
             <label>
-              Lichess-tunnus
-              <input value={user.lichess} onChange={(e) => setUser({ ...user, lichess: e.target.value })} placeholder="esim. DrNykterstein" autoCapitalize="off" autoCorrect="off" />
+              {T('Lichess-tunnus')}
+              <input value={user.lichess} onChange={(e) => setUser({ ...user, lichess: e.target.value })} placeholder={T('esim. DrNykterstein')} autoCapitalize="off" autoCorrect="off" />
             </label>
             <button className="btn primary" disabled={loading}>
-              {loading ? 'Haetaan…' : 'Hae viimeisimmät pelit'}
+              {loading ? T('Haetaan…') : T('Hae viimeisimmät pelit')}
             </button>
           </form>
         ) : (
           <div className="col">
-            <textarea className="pgn-input" value={pgn} onChange={(e) => setPgn(e.target.value)} rows={7} placeholder={'[Event "..."]\n\n1. e4 e5 2. Nf3 ...'} />
-            <button className="btn primary" disabled={busy || !pgn.trim()} onClick={analyzePasted}>Analysoi</button>
+            <textarea className="pgn-input" value={pgn} onChange={(e) => setPgn(e.target.value)} rows={7} placeholder={T('[Event "..."]\n\n1. e4 e5 2. Nf3 ...')} />
+            <button className="btn primary" disabled={busy || !pgn.trim()} onClick={analyzePasted}>{T('Analysoi')}</button>
           </div>
         )}
         <div className="depth-row">
-          <span className="muted small">Analyysin syvyys:</span>
+          <span className="muted small">{T('Analyysin syvyys:')}</span>
           <div className="seg">
             {DEPTHS.map((d) => (
               <button key={d.d} className={s.depth === d.d ? 'on' : ''} onClick={() => saveSettings({ depth: d.d })} title={d.desc}>
@@ -184,20 +185,20 @@ export function Analyze() {
               </button>
             ))}
           </div>
-          <a href="#/lauta" className="tlink">Tyhjä analyysilauta</a>
+          <a href="#/lauta" className="tlink">{T('Tyhjä analyysilauta')}</a>
         </div>
         {err && <p className="error-text">{err}</p>}
         {err && retry && (
           <button className="btn" onClick={() => { setRetry(null); retry(); }}>
-            Yritä uudelleen
+            {T('Yritä uudelleen')}
           </button>
         )}
       </Card>
 
       {(index.length > 0 || (remote?.length ?? 0) > 0) && (
         <div className="list-tools">
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Hae vastustajaa tai avausta" aria-label="Hae pelejä" />
-          <div className="seg" role="group" aria-label="Näytä">
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={T('Hae vastustajaa tai avausta')} aria-label={T('Hae pelejä')} />
+          <div className="seg" role="group" aria-label={T('Näytä')}>
             {FILTERS.map(([f, l]) => (
               <button key={f} className={filter === f ? 'on' : ''} onClick={() => setFilter(f)}>{l}</button>
             ))}
@@ -206,8 +207,8 @@ export function Analyze() {
       )}
 
       {(filter === 'new' || remoteShown.length > 0) && (
-        <Card title={`Viimeisimmät pelit (${remoteShown.length})`}>
-          {!remoteShown.length && <p className="muted">{remote?.length ? 'Kaikki haetut pelit on analysoitu.' : 'Hae ensin pelisi yllä.'}</p>}
+        <Card title={T`Viimeisimmät pelit (${remoteShown.length})`}>
+          {!remoteShown.length && <p className="muted">{remote?.length ? T('Kaikki haetut pelit on analysoitu.') : T('Hae ensin pelisi yllä.')}</p>}
           <div className="game-list">
             {remoteShown.slice(0, more.remote ? undefined : PAGE).map((r) => {
               const id = gameId(r.pgn);
@@ -228,10 +229,10 @@ export function Analyze() {
                     </span>
                   </span>
                   {done.has(id) ? (
-                    <button className="btn small" onClick={() => navigate(`peli/${id}`)}>Avaa</button>
+                    <button className="btn small" onClick={() => navigate(`peli/${id}`)}>{T('Avaa')}</button>
                   ) : (
                     <button className="btn small primary" disabled={busy} onClick={() => analyze(r.pgn, { userColor: r.userColor, source: r.source, url: r.url, ref: r.ref })}>
-                      Analysoi
+                      {T('Analysoi')}
                     </button>
                   )}
                 </div>
@@ -239,25 +240,25 @@ export function Analyze() {
             })}
           </div>
           {!more.remote && remoteShown.length > PAGE && (
-            <button className="btn ghost small more-btn" onClick={() => setMore({ ...more, remote: true })}>Näytä lisää ({remoteShown.length - PAGE})</button>
+            <button className="btn ghost small more-btn" onClick={() => setMore({ ...more, remote: true })}>{T`Näytä lisää (${remoteShown.length - PAGE})`}</button>
           )}
         </Card>
       )}
 
       {filter !== 'new' && (
-        <Card title={`Analysoidut pelit (${ownShown.length})`}>
+        <Card title={T`Analysoidut pelit (${ownShown.length})`}>
           {index.length === 0 ? (
             <div className="empty-state">
-              <p className="muted">Ei vielä pelejä. Pelaa botin kanssa, niin peli tulee tähän.</p>
-              <button className="btn" onClick={() => navigate('pelaa')}>Pelaa</button>
+              <p className="muted">{T('Ei vielä pelejä. Pelaa botin kanssa, niin peli tulee tähän.')}</p>
+              <button className="btn" onClick={() => navigate('pelaa')}>{T('Pelaa')}</button>
             </div>
           ) : !ownShown.length ? (
-            <p className="muted">Ei osumia.</p>
+            <p className="muted">{T('Ei osumia.')}</p>
           ) : (
             <GameList games={more.own ? ownShown : ownShown.slice(0, PAGE)} />
           )}
           {!more.own && ownShown.length > PAGE && (
-            <button className="btn ghost small more-btn" onClick={() => setMore({ ...more, own: true })}>Näytä lisää ({ownShown.length - PAGE})</button>
+            <button className="btn ghost small more-btn" onClick={() => setMore({ ...more, own: true })}>{T`Näytä lisää (${ownShown.length - PAGE})`}</button>
           )}
         </Card>
       )}
@@ -277,7 +278,7 @@ export function GameList({ games, limit }: { games: GameSummary[]; limit?: numbe
             <span className="g-main">
               {me ? (
                 <span className="g-name">
-                  <span className={`pdot ${me}`} title={me === 'w' ? 'Pelasit valkeilla' : 'Pelasit mustilla'} />
+                  <span className={`pdot ${me}`} title={me === 'w' ? T('Pelasit valkeilla') : T('Pelasit mustilla')} />
                   <strong>{me === 'w' ? g.black : g.white}</strong>
                 </span>
               ) : (
@@ -289,14 +290,14 @@ export function GameList({ games, limit }: { games: GameSummary[]; limit?: numbe
                 {[shortDate(g.date), g.opening].filter(Boolean).join(' · ')}
               </span>
             </span>
-            <span className="g-acc" title="Tarkkuus valkea / musta">
+            <span className="g-acc" title={T('Tarkkuus valkea / musta')}>
               <span className={me === 'w' ? 'me' : ''}>{g.accW.toFixed(0)}</span>/<span className={me === 'b' ? 'me' : ''}>{g.accB.toFixed(0)}</span>
             </span>
             {!limit && (
               <button
                 className="icon-btn"
-                aria-label="Poista"
-                title="Poista"
+                aria-label={T('Poista')}
+                title={T('Poista')}
                 onClick={(e) => {
                   e.stopPropagation();
                   if (confirm('Poistetaanko peli?')) void deleteGame(g.id);

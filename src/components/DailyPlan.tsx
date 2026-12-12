@@ -6,6 +6,7 @@ import type { ProfileData } from '../lib/useProfile';
 import { runPlan } from '../lib/runPlan';
 import { Icon } from './Icon';
 import { Card, Spinner } from './ui';
+import { T } from '../lib/i18n';
 
 const DAYS = ['ma', 'ti', 'ke', 'to', 'pe', 'la', 'su'];
 /** actions the app cannot see being done: ticked by hand */
@@ -21,7 +22,7 @@ export function DailyPlan({ data, skills }: { data: ProfileData | null; skills: 
 /** The day's exercises. */
 export function PlanCard({ d }: { d: DailyState | null }) {
   const len = planLen.use();
-  if (!d) return <Card className="daily-card"><Spinner text="Ladataan päivän suunnitelmaa…" /></Card>;
+  if (!d) return <Card className="daily-card"><Spinner text={T('Ladataan päivän suunnitelmaa…')} /></Card>;
   const { plan, progress, done, minutes, streak, week } = d;
   const total = plan.items.length;
   const all = total > 0 && done === total;
@@ -33,24 +34,24 @@ export function PlanCard({ d }: { d: DailyState | null }) {
     <Card className="daily-card">
       <div className="dp-head">
         <div>
-          <h2>Päivän suunnitelma</h2>
-          <small>{all ? 'Kaikki tehty' : `${done}/${total} tehty · noin ${minutes} min`}</small>
+          <h2>{T('Päivän suunnitelma')}</h2>
+          <small>{all ? T('Kaikki tehty') : T`${done}/${total} tehty · noin ${minutes} min`}</small>
         </div>
         {!d.fromGoal && (
-          <div className="seg dp-len" role="group" aria-label="Suunnitelman pituus">
+          <div className="seg dp-len" role="group" aria-label={T('Suunnitelman pituus')}>
             {PLAN_LENS.map((m) => (
               <button key={m} className={m === len ? 'on' : ''} onClick={() => planLen.set(m)}>
-                {m} min
+                {T`${m} min`}
               </button>
             ))}
           </div>
         )}
-        <div className="dp-streak" title={streak ? `${streak} päivän putki – harjoittelit ${streak === 1 ? 'tänään tai eilen' : `${streak} päivänä peräkkäin`}` : 'Tee yksikin harjoitus, niin putki alkaa'}>
+        <div className="dp-streak" title={streak ? T`${streak} päivän putki – harjoittelit ${streak === 1 ? T('tänään tai eilen') : T`${streak} päivänä peräkkäin`}` : T('Tee yksikin harjoitus, niin putki alkaa')}>
           <span className={`dp-flame ${streak ? 'on' : ''}`}>
             <Icon name="flame" />
             {streak}
           </span>
-          <span className="dp-week" aria-label="Tämä viikko">
+          <span className="dp-week" aria-label={T('Tämä viikko')}>
             {week.map((x, i) => (
               <i key={i} className={`${x === 2 ? 'full' : x === 1 ? 'part' : x === null ? 'future' : ''} ${i === today ? 'today' : ''}`} title={DAYS[i]}>
                 {DAYS[i][0].toUpperCase()}
@@ -66,7 +67,7 @@ export function PlanCard({ d }: { d: DailyState | null }) {
           {focus && !d.fromGoal && <> {focus}</>}{' '}
           {h.gameId && (
             <button className="dp-link" onClick={() => navigate(`peli/${h.gameId}${h.ply ? `?siirto=${h.ply}` : ''}`)}>
-              {h.ply ? 'Katso siirto' : 'Avaa peli'}
+              {h.ply ? T('Katso siirto') : T('Avaa peli')}
             </button>
           )}
         </p>
@@ -80,7 +81,7 @@ export function PlanCard({ d }: { d: DailyState | null }) {
           return (
             <div key={it.id} className={`dp-item ${ok ? 'done' : ''} ${it === next ? 'next' : ''}`}>
               {MANUAL.has(it.action.kind) ? (
-                <button className="dp-tick" onClick={() => toggleManual(it.id)} aria-label={ok ? 'Merkitse tekemättömäksi' : 'Merkitse tehdyksi'}>
+                <button className="dp-tick" onClick={() => toggleManual(it.id)} aria-label={ok ? T('Merkitse tekemättömäksi') : T('Merkitse tehdyksi')}>
                   {num}
                 </button>
               ) : (
@@ -93,7 +94,7 @@ export function PlanCard({ d }: { d: DailyState | null }) {
                 </span>
                 <span className="dp-meta">
                   {ok ? (
-                    <b>Tehty</b>
+                    <b>{T('Tehty')}</b>
                   ) : it.target > 1 ? (
                     <>
                       <b>
@@ -104,7 +105,7 @@ export function PlanCard({ d }: { d: DailyState | null }) {
                   ) : (
                     <>
                       <b>{it.minutes}</b>
-                      <small>min</small>
+                      <small>{T('min')}</small>
                     </>
                   )}
                 </span>
@@ -114,7 +115,7 @@ export function PlanCard({ d }: { d: DailyState | null }) {
         })}
       </div>
 
-      {all && <p className="dp-done">Päivän suunnitelma tehty{streak > 1 ? ` – putki jatkuu: ${streak} päivää` : ''}. Huomenna uudet harjoitukset.</p>}
+      {all && <p className="dp-done">{T('Päivän suunnitelma tehty')}{streak > 1 ? T` – putki jatkuu: ${streak} päivää` : ''}{T('. Huomenna uudet harjoitukset.')}</p>}
     </Card>
   );
 }

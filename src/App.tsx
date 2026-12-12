@@ -9,6 +9,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { Notices } from './components/Notices';
 import { SideGoal, SideRecent } from './components/SideExtras';
 import { Shortcuts } from './components/Shortcuts';
+import { T } from './lib/i18n';
 
 // Pages load on first visit, so the start is quick on a phone.
 const Coach = lazy(() => import('./pages/Coach').then((m) => ({ default: m.Coach })));
@@ -166,8 +167,8 @@ export function App() {
     default:
       page = (
         <div className="page">
-          <PageHead title="Sivua ei löytynyt." grey="Osoitteessa on ehkä virhe." />
-          <Go onClick={() => navigate('')}>Etusivulle</Go>
+          <PageHead title={T('Sivua ei löytynyt.')} grey={T('Osoitteessa on ehkä virhe.')} />
+          <Go onClick={() => navigate('')}>{T('Etusivulle')}</Go>
         </div>
       );
   }
@@ -177,10 +178,10 @@ export function App() {
       <Shortcuts />
       <aside className="sidebar">
         <a className="brand" href="#/">
-          Ratsu
+          {T('Ratsu')}
         </a>
         <a href="#/analyysi" className="side-cta">
-          <span>Analysoi peli</span>
+          <span>{T('Analysoi peli')}</span>
           <i className="go-arr"><Icon name="arrow" /></i>
         </a>
         <nav>
@@ -200,14 +201,14 @@ export function App() {
           <SideGoal active={p0 === 'valmentaja' && p1 === 'tavoite'} />
         </div>
         <a href="#/asetukset" className={`side-settings ${p0 === 'asetukset' ? 'on' : ''}`}>
-          Asetukset
+          {T('Asetukset')}
         </a>
       </aside>
       <header className="topbar">
         <a className="brand" href="#/">
-          Ratsu
+          {T('Ratsu')}
         </a>
-        <a href="#/asetukset" className="gear" aria-label="Asetukset"><Icon name="gear" /></a>
+        <a href="#/asetukset" className="gear" aria-label={T('Asetukset')}><Icon name="gear" /></a>
       </header>
       <main className="main">
         <Notices />

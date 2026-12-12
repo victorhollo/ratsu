@@ -24,6 +24,7 @@ import { courseById, sideOf, type Course, type CourseLine } from '../data/openin
 import { stepsOf } from '../lib/courses';
 import { repCard } from '../lib/repertoire';
 import { ruleById } from '../data/principles';
+import { T } from '../lib/i18n';
 
 const PIECE_FI: Record<string, string> = { k: 'Kuningas', q: 'Kuningatar', r: 'Torni', b: 'Lähetti', n: 'Ratsu', p: 'Sotilas' };
 const PIECE_GEN: Record<string, string> = { q: 'kuningattaren', r: 'tornin', b: 'lähetin', n: 'ratsun', p: 'sotilaan' };
@@ -59,17 +60,17 @@ function DrillWhy({ d }: { d: MistakeDrill }) {
           <b>{d.bestSan}</b>
           <small>{Math.round(p.wpBefore)} %</small>
         </span>
-        <span className="bw-vs">vs</span>
+        <span className="bw-vs">{T('vs')}</span>
         <span className="bw bad">
           <b>{d.played}</b>
           <small>{Math.round(p.wpAfter)} %</small>
         </span>
-        <span className="bw-note">voitto&shy;mahdollisuus</span>
+        <span className="bw-note">{T('voitto­mahdollisuus')}</span>
       </div>
       <p className="small">{text}</p>
       {p.rule && ruleById(p.rule.id) && (
         <p className="small">
-          Rikottu sääntö: <b>{ruleById(p.rule.id)!.rule}</b> {p.rule.text}
+          {T('Rikottu sääntö:')} <b>{ruleById(p.rule.id)!.rule}</b> {p.rule.text}
         </p>
       )}
     </div>
@@ -119,7 +120,7 @@ export function Kertaus({ rule, game }: { rule?: string; game?: string }) {
   useEffect(() => {
     loadPuzzles().then(setPuzzles);
   }, []);
-  if (!data || !queue || !puzzles) return <Spinner board text="Ladataan kertausta…" />;
+  if (!data || !queue || !puzzles) return <Spinner board text={T('Ladataan kertausta…')} />;
   if (game) return <Run drills={data.drills} queue={gameQueue(data.drills, puzzles, game)} puzzles={puzzles} game={game} />;
   if (rule) {
     const keys = data.drills.filter((d) => d.move.p.rule?.id === rule).map((d) => 'm:' + d.key);
@@ -169,9 +170,9 @@ function Run({ drills, queue, puzzles, rule, game }: { drills: MistakeDrill[]; q
   };
   const head = (
     <>
-      {game ? <Back to={`peli/${game}`}>Peli</Back> : rule ? <Back to={`saannot/${rule}`}>{ruleById(rule)?.rule ?? 'Säännöt'}</Back> : <Back to="">Etusivu</Back>}
+      {game ? <Back to={`peli/${game}`}>{T('Peli')}</Back> : rule ? <Back to={`saannot/${rule}`}>{ruleById(rule)?.rule ?? T('Säännöt')}</Back> : <Back to="">{T('Etusivu')}</Back>}
       <p className="muted small">
-        {game ? 'Pelin opetus' : rule ? 'Omat virheet' : 'Kertaus'} · {s.i + 1}/{s.keys.length} · {rule ? ruleById(rule)?.rule : TYPE_FI[typeOfKey(key)]}
+        {game ? T('Pelin opetus') : rule ? T('Omat virheet') : T('Kertaus')} · {s.i + 1}/{s.keys.length} · {rule ? ruleById(rule)?.rule : TYPE_FI[typeOfKey(key)]}
       </p>
     </>
   );
@@ -189,19 +190,19 @@ function Done({ s, rule, game }: { s: Session; rule?: string; game?: string }) {
   const streak = reviewStreak(reviewDays.use());
   return (
     <div className="page">
-      <Back to="">Etusivu</Back>
+      <Back to="">{T('Etusivu')}</Back>
       <PageHead
-        title="Kertaus."
-        grey={s.keys.length ? `${s.ok}/${s.keys.length} oikein.` : 'Ei kerrattavaa juuri nyt.'}
+        title={T('Kertaus.')}
+        grey={s.keys.length ? T`${s.ok}/${s.keys.length} oikein.` : T('Ei kerrattavaa juuri nyt.')}
         art="fall"
       />
       <Card>
         <p>
-          {s.keys.length ? 'Väärin menneet tulevat pian uudelleen. ' : ''}
-          {tomorrow ? `Huomenna kerrattavana noin ${tomorrow} ${tomorrow === 1 ? 'kortti' : 'korttia'}.` : 'Uusia kortteja tulee, kun analysoit pelejä, opit avausrivejä tai ratkaiset tehtäviä.'}
+          {s.keys.length ? T('Väärin menneet tulevat pian uudelleen. ') : ''}
+          {tomorrow ? T`Huomenna kerrattavana noin ${tomorrow} ${tomorrow === 1 ? T('kortti') : T('korttia')}.` : T('Uusia kortteja tulee, kun analysoit pelejä, opit avausrivejä tai ratkaiset tehtäviä.')}
         </p>
-        {streak > 0 && <p className="small">Kertausputki: {streak} {streak === 1 ? 'päivä' : 'päivää'}.</p>}
-        {game ? <Go onClick={() => navigate(`peli/${game}`)}>Takaisin peliin</Go> : rule ? <Go onClick={() => navigate(`saannot/${rule}`)}>Takaisin sääntöön</Go> : !s.keys.length && !tomorrow ? <Go onClick={() => navigate('taktiikka/tehtavat')}>Ratkaise tehtäviä</Go> : <Go onClick={() => navigate('')}>Etusivulle</Go>}
+        {streak > 0 && <p className="small">{T('Kertausputki:')} {streak} {streak === 1 ? T('päivä') : T('päivää')}.</p>}
+        {game ? <Go onClick={() => navigate(`peli/${game}`)}>{T('Takaisin peliin')}</Go> : rule ? <Go onClick={() => navigate(`saannot/${rule}`)}>{T('Takaisin sääntöön')}</Go> : !s.keys.length && !tomorrow ? <Go onClick={() => navigate('taktiikka/tehtavat')}>{T('Ratkaise tehtäviä')}</Go> : <Go onClick={() => navigate('')}>{T('Etusivulle')}</Go>}
       </Card>
     </div>
   );
@@ -233,16 +234,16 @@ function EndgameCard({ k, e, head, onAnswer, onNext }: CardProps & { k: string; 
         <div className="eg-card">
           <MiniBoard fen={e.fen} orientation={e.side === 'b' ? 'black' : 'white'} />
           <p className="small">
-            <b>{e.goal === 'win' ? 'Voita' : 'Pidä tasapeli'}.</b> {e.tip}
+            <b>{e.goal === 'win' ? T('Voita') : T('Pidä tasapeli')}.</b> {e.tip}
           </p>
         </div>
         {done ? (
           <>
-            <p>{prog?.last ? 'Onnistui.' : 'Ei vielä. Tulee pian uudelleen.'}</p>
-            <Go onClick={onNext}>Seuraava</Go>
+            <p>{prog?.last ? T('Onnistui.') : T('Ei vielä. Tulee pian uudelleen.')}</p>
+            <Go onClick={onNext}>{T('Seuraava')}</Go>
           </>
         ) : (
-          <Go onClick={() => navigate(`pelaa?loppupeli=${e.id}&kertaus=1`)}>Pelaa loppuun</Go>
+          <Go onClick={() => navigate(`pelaa?loppupeli=${e.id}&kertaus=1`)}>{T('Pelaa loppuun')}</Go>
         )}
       </Card>
     </div>
@@ -300,26 +301,26 @@ function MistakeCard({ d, head, res, setRes, onAnswer, onNext }: CardProps & { d
       </div>
       <div className="side-col">
         {head}
-        <Card title="Löydä parempi siirto">
+        <Card title={T('Löydä parempi siirto')}>
           <p className="muted small">{[d.opponent, shortDate(d.date)].filter(Boolean).join(' · ')}</p>
           <p>
-            Pelasit tässä <strong>{d.played}</strong> <ClsIcon cls={d.cls} size={16} />
+            {T('Pelasit tässä')} <strong>{d.played}</strong> <ClsIcon cls={d.cls} size={16} />
             <br />
-            <span className="muted small">{moveWords(d.fen, d.playedUci)}{res ? '' : ' · punainen nuoli laudalla'}</span>
+            <span className="muted small">{moveWords(d.fen, d.playedUci)}{res ? '' : T(' · punainen nuoli laudalla')}</span>
           </p>
-          {!res && <p>Löydä parempi siirto {d.color === 'w' ? 'valkeilla' : 'mustilla'}.</p>}
+          {!res && <p>{T('Löydä parempi siirto')} {d.color === 'w' ? T('valkeilla') : T('mustilla')}.</p>}
           {res && (
             <>
               <p className={res.ok ? 'ok-text' : checking ? 'muted' : 'error-text'}>{res.text}</p>
               {!checking && (
                 <>
                   <DrillWhy d={d} />
-                  {note && <p className="small">Muistiinpanosi: <i>{note}</i></p>}
-                  {d.bestLine && <p className="small muted">Paras jatko: {d.bestLine}</p>}
+                  {note && <p className="small">{T('Muistiinpanosi:')} <i>{note}</i></p>}
+                  {d.bestLine && <p className="small muted">{T`Paras jatko: ${d.bestLine}`}</p>}
                   <div className="row wrap">
-                    {!res.ok && <button className="btn" onClick={() => setRes(null)}>Yritä uudelleen</button>}
-                    <button className="btn primary" onClick={onNext}>Seuraava</button>
-                    <button className="btn ghost small" onClick={() => navigate(`peli/${d.gameId}?siirto=${d.ply}&paluu=kertaus`)}>Avaa pelissä</button>
+                    {!res.ok && <button className="btn" onClick={() => setRes(null)}>{T('Yritä uudelleen')}</button>}
+                    <button className="btn primary" onClick={onNext}>{T('Seuraava')}</button>
+                    <button className="btn ghost small" onClick={() => navigate(`peli/${d.gameId}?siirto=${d.ply}&paluu=kertaus`)}>{T('Avaa pelissä')}</button>
                   </div>
                 </>
               )}
@@ -347,14 +348,14 @@ function PuzzleCard({ p, head, onAnswer, onNext }: CardProps & { p: Puzzle }) {
             setDone(ok);
             onAnswer(ok);
           }}
-          footer={(state) => state !== 'playing' && <button className="btn primary big" onClick={onNext}>Seuraava</button>}
+          footer={(state) => state !== 'playing' && <button className="btn primary big" onClick={onNext}>{T('Seuraava')}</button>}
         />
       </div>
       <div className="side-col">
         {head}
-        <Card title="Tehtävä, joka meni aiemmin väärin">
-          <p className="small">{done === null ? 'Ratkaise tehtävä.' : done ? 'Oikein! Tehtävä tulee uudelleen myöhemmin, harvemmin.' : 'Tämä tulee pian uudelleen.'}</p>
-          {done !== null && <p className="muted small">Teemat: {p.themes.filter((t) => ALL_THEMES.includes(t)).map(themeFi).join(', ') || '–'}</p>}
+        <Card title={T('Tehtävä, joka meni aiemmin väärin')}>
+          <p className="small">{done === null ? T('Ratkaise tehtävä.') : done ? T('Oikein! Tehtävä tulee uudelleen myöhemmin, harvemmin.') : T('Tämä tulee pian uudelleen.')}</p>
+          {done !== null && <p className="muted small">{T('Teemat:')} {p.themes.filter((t) => ALL_THEMES.includes(t)).map(themeFi).join(', ') || '–'}</p>}
         </Card>
       </div>
     </div>
@@ -434,19 +435,19 @@ function LineCard({ c, l, head, onAnswer, onNext }: CardProps & { c: Course; l: 
         <Card title={c.name}>
           <p className="muted small">{l.name}</p>
           {over === null ? (
-            <p>{myTurn ? `Pelaa rivi muistista ${side === 'w' ? 'valkeilla' : 'mustilla'}.` : flash ? <span className="error-text">Ei tämä – nuoli näyttää oikean.</span> : <span className="muted">Vastustaja siirtää…</span>}</p>
+            <p>{myTurn ? T`Pelaa rivi muistista ${side === 'w' ? T('valkeilla') : T('mustilla')}.` : flash ? <span className="error-text">{T('Ei tämä – nuoli näyttää oikean.')}</span> : <span className="muted">{T('Vastustaja siirtää…')}</span>}</p>
           ) : (
             <>
               <p className={over ? 'ok-text' : 'error-text'}>
-                {misses === 0 ? 'Rivi muistissa!' : over ? 'Melkein: yksi virhe.' : `${misses} virhettä. Rivi tulee pian uudelleen.`}
+                {misses === 0 ? T('Rivi muistissa!') : over ? T('Melkein: yksi virhe.') : T`${misses} virhettä. Rivi tulee pian uudelleen.`}
               </p>
               <div className="row wrap">
-                <button className="btn primary" onClick={onNext}>Seuraava</button>
-                <button className="btn ghost small" onClick={() => { onNext(); navigate(`avaukset/${c.id}/${l.id}`); }}>Avaa kurssilla</button>
+                <button className="btn primary" onClick={onNext}>{T('Seuraava')}</button>
+                <button className="btn ghost small" onClick={() => { onNext(); navigate(`avaukset/${c.id}/${l.id}`); }}>{T('Avaa kurssilla')}</button>
               </div>
             </>
           )}
-          {over === null && <p className="muted small">Siirto {Math.min(ply + 1, steps.length)}/{steps.length}</p>}
+          {over === null && <p className="muted small">{T`Siirto ${Math.min(ply + 1, steps.length)}/${steps.length}`}</p>}
         </Card>
       </div>
     </div>
@@ -497,16 +498,16 @@ function RepCard({ k, r, head, onAnswer, onNext }: CardProps & { k: string; r: N
       </div>
       <div className="side-col">
         {head}
-        <Card title="Oma repertuaari">
-          <p className="muted small">{r.move.path.length ? r.move.path.map((s, i) => (i % 2 ? s : `${i / 2 + 1}.${s}`)).join(' ') : 'Alkuasema'}</p>
+        <Card title={T('Oma repertuaari')}>
+          <p className="muted small">{r.move.path.length ? r.move.path.map((s, i) => (i % 2 ? s : `${i / 2 + 1}.${s}`)).join(' ') : T('Alkuasema')}</p>
           {!done ? (
-            <p>{misses ? <span className="error-text">Ei tämä – nuoli näyttää oman siirtosi.</span> : 'Mikä on oma siirtosi tässä?'}</p>
+            <p>{misses ? <span className="error-text">{T('Ei tämä – nuoli näyttää oman siirtosi.')}</span> : T('Mikä on oma siirtosi tässä?')}</p>
           ) : (
             <>
-              <p className={misses ? 'error-text' : 'ok-text'}>{misses ? `Siirtosi on ${label}. Tulee pian uudelleen.` : `Oikein: ${label}.`}</p>
+              <p className={misses ? 'error-text' : 'ok-text'}>{misses ? T`Siirtosi on ${label}. Tulee pian uudelleen.` : T`Oikein: ${label}.`}</p>
               <div className="row wrap">
-                <button className="btn primary" onClick={onNext}>Seuraava</button>
-                <button className="btn ghost small" onClick={() => { onNext(); navigate(`repertuaari/rakenna?vari=${r.side}&polku=${encodeURIComponent(r.move.path.join(' '))}`); }}>Avaa rakentajassa</button>
+                <button className="btn primary" onClick={onNext}>{T('Seuraava')}</button>
+                <button className="btn ghost small" onClick={() => { onNext(); navigate(`repertuaari/rakenna?vari=${r.side}&polku=${encodeURIComponent(r.move.path.join(' '))}`); }}>{T('Avaa rakentajassa')}</button>
               </div>
             </>
           )}

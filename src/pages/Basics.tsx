@@ -8,6 +8,7 @@ import { navigate } from '../lib/router';
 import { playMoveSound } from '../lib/sound';
 import { buzz } from '../lib/haptic';
 import { basicsStore } from '../data/campaign';
+import { T } from '../lib/i18n';
 
 /** "Perusteet": the list, or one lesson. */
 export function Basics({ id }: { id?: string }) {
@@ -20,14 +21,14 @@ function BasicList() {
   const done = basicsDone(p);
   return (
     <div className="page narrow">
-      <Back to="kampanja">Tie mestariksi</Back>
-      <PageHead title="Perusteet." grey="Shakin säännöt laudalla." />
+      <Back to="kampanja">{T('Tie mestariksi')}</Back>
+      <PageHead title={T('Perusteet.')} grey={T('Shakin säännöt laudalla.')} />
       <Card>
-        <Progress value={done} max={BASICS.length} label={`${done}/${BASICS.length} oppituntia`} />
+        <Progress value={done} max={BASICS.length} label={T`${done}/${BASICS.length} oppituntia`} />
       </Card>
       <Card>
         {BASICS.map((l, i) => (
-          <HubItem key={l.id} title={`${i + 1}. ${l.title}`} sub={p[l.id] ? 'Tehty' : '3 tehtävää'} onClick={() => navigate(`perusteet/${l.id}`)} />
+          <HubItem key={l.id} title={`${i + 1}. ${l.title}`} sub={p[l.id] ? T('Tehty') : T('3 tehtävää')} onClick={() => navigate(`perusteet/${l.id}`)} />
         ))}
       </Card>
     </div>
@@ -74,24 +75,24 @@ function BasicPage({ l }: { l: BasicLesson }) {
         <Board fen={fen} interactive={res === 'ok' || done ? false : 'w'} onMove={onMove} lastMove={last} />
       </div>
       <div className="side-col">
-        <Back to="perusteet">Perusteet</Back>
+        <Back to="perusteet">{T('Perusteet')}</Back>
         <Card title={`${i + 1}. ${l.title}`}>
           <ul>
             {l.points.map((x) => <li key={x}><Gloss>{x}</Gloss></li>)}
           </ul>
         </Card>
-        <Card className="dark" title={done ? 'Valmis' : `Tehtävä ${n + 1}/${l.tasks.length}`}>
+        <Card className="dark" title={done ? T('Valmis') : T`Tehtävä ${n + 1}/${l.tasks.length}`}>
           {done ? (
             <>
-              {after ? <p>Oppitunti tehty.</p> : <Milestone big={`${BASICS.length}/${BASICS.length}`} text="Perusteet osaat nyt." />}
-              {after ? <Go onClick={() => navigate(`perusteet/${after.id}`)}>Seuraava: {after.title}</Go> : <Go onClick={() => navigate('kampanja')}>Tie mestariksi</Go>}
+              {after ? <p>{T('Oppitunti tehty.')}</p> : <Milestone big={`${BASICS.length}/${BASICS.length}`} text={T('Perusteet osaat nyt.')} />}
+              {after ? <Go onClick={() => navigate(`perusteet/${after.id}`)}>{T`Seuraava: ${after.title}`}</Go> : <Go onClick={() => navigate('kampanja')}>{T('Tie mestariksi')}</Go>}
             </>
           ) : (
             <>
               <p>{t.q}</p>
-              {res === 'ok' && <p className="ok-text">Oikein.</p>}
-              {res === 'miss' && <p className="muted">Ei aivan. {t.hint}</p>}
-              {res === 'ok' && <Go onClick={next}>{n + 1 < l.tasks.length ? 'Seuraava tehtävä' : 'Valmis'}</Go>}
+              {res === 'ok' && <p className="ok-text">{T('Oikein.')}</p>}
+              {res === 'miss' && <p className="muted">{T`Ei aivan. ${t.hint}`}</p>}
+              {res === 'ok' && <Go onClick={next}>{n + 1 < l.tasks.length ? T('Seuraava tehtävä') : T('Valmis')}</Go>}
             </>
           )}
         </Card>

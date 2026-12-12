@@ -7,6 +7,7 @@ import { navigate } from '../lib/router';
 import { logActivity } from '../lib/activity';
 import { BASICS, basicsDone } from '../data/basics';
 import { ruleById } from '../data/principles';
+import { T } from '../lib/i18n';
 
 /** "Tie mestariksi": the map, one area, or an area's puzzles. */
 export function Campaign({ id, sub }: { id?: string; sub?: string }) {
@@ -23,20 +24,20 @@ function CampaignMap() {
   const bp = basicsStore.use();
   return (
     <div className="page narrow">
-      <Back to="harjoittele">Harjoittele</Back>
-      <PageHead title="Tie mestariksi." grey="Perusteet ja kymmenen pomoa." />
+      <Back to="harjoittele">{T('Harjoittele')}</Back>
+      <PageHead title={T('Tie mestariksi.')} grey={T('Perusteet ja kymmenen pomoa.')} />
       <Card>
-        <Progress value={done} max={AREAS.length} label={`${done}/${AREAS.length} aluetta`} />
+        <Progress value={done} max={AREAS.length} label={T`${done}/${AREAS.length} aluetta`} />
       </Card>
       <ol className="camp-map">
         <li>
           <button className={`camp-area ${basicsDone(bp) === BASICS.length ? 'won' : ''}`} onClick={() => navigate('perusteet')}>
             <span className="camp-n">0</span>
             <span className="t">
-              <strong>Perusteet</strong>
-              <small>Shakin säännöt</small>
+              <strong>{T('Perusteet')}</strong>
+              <small>{T('Shakin säännöt')}</small>
             </span>
-            <span className="camp-state small">{basicsDone(bp) === BASICS.length ? 'Tehty' : `${basicsDone(bp)}/${BASICS.length} oppituntia`}</span>
+            <span className="camp-state small">{basicsDone(bp) === BASICS.length ? T('Tehty') : T`${basicsDone(bp)}/${BASICS.length} oppituntia`}</span>
           </button>
         </li>
         {AREAS.map((a, i) => {
@@ -50,7 +51,7 @@ function CampaignMap() {
                 <span className="t">
                   <strong>{a.name}</strong>
                   <small>
-                    {a.skill} · pomo ~{a.boss.elo}
+                    {T`${a.skill} · pomo ~${a.boss.elo}`}
                   </small>
                 </span>
                 <span className="camp-state small">{state}</span>
@@ -73,9 +74,9 @@ function AreaPage({ a, i }: { a: Area; i: number }) {
   };
   return (
     <div className="page narrow">
-      <Back to="kampanja">Tie mestariksi</Back>
+      <Back to="kampanja">{T('Tie mestariksi')}</Back>
       <PageHead title={`${i + 1}. ${a.name}.`} grey={a.skill} />
-      <Card title={`1. Oppitunti${p.lesson ? ' ✓' : ''}`}>
+      <Card title={T`1. Oppitunti${p.lesson ? ' ✓' : ''}`}>
         <p>{a.lesson.title}</p>
         <button
           className="btn"
@@ -84,41 +85,41 @@ function AreaPage({ a, i }: { a: Area; i: number }) {
             navigate(`${a.lesson.to}${a.lesson.to.includes('?') ? '&' : '?'}paluu=kampanja/${a.id}`);
           }}
         >
-          Avaa oppitunti
+          {T('Avaa oppitunti')}
         </button>
       </Card>
-      <Card title={`2. Tehtävät${solved >= PUZZLES_PER_AREA ? ' ✓' : ''}`}>
-        <Progress value={solved} max={PUZZLES_PER_AREA} label={`${solved}/${PUZZLES_PER_AREA} oikein`} />
-        <p className="muted small">Ratkaise {PUZZLES_PER_AREA} tehtävää oikein. Väärin mennyt vaihtuu uuteen.</p>
+      <Card title={T`2. Tehtävät${solved >= PUZZLES_PER_AREA ? ' ✓' : ''}`}>
+        <Progress value={solved} max={PUZZLES_PER_AREA} label={T`${solved}/${PUZZLES_PER_AREA} oikein`} />
+        <p className="muted small">{T`Ratkaise ${PUZZLES_PER_AREA} tehtävää oikein. Väärin mennyt vaihtuu uuteen.`}</p>
         {solved < PUZZLES_PER_AREA && (
           <button className="btn" onClick={() => navigate(`kampanja/${a.id}/tehtavat`)}>
-            Ratkaise tehtävät
+            {T('Ratkaise tehtävät')}
           </button>
         )}
       </Card>
-      <Card title="Säännöt, jotka kuuluvat tähän">
+      <Card title={T('Säännöt, jotka kuuluvat tähän')}>
         {a.rules.map((id) => ruleById(id)).filter((r) => !!r).map((r) => (
           <HubItem key={r.id} title={r.rule} onClick={() => navigate(`saannot/${r.id}`)} />
         ))}
       </Card>
-      <Card title={`3. Pomo: ${a.boss.name}${p.boss ? ' ✓' : ''}`}>
+      <Card title={T`3. Pomo: ${a.boss.name}${p.boss ? ' ✓' : ''}`}>
         <p>
           ~{a.boss.elo} · {a.boss.desc}
         </p>
         <p className="muted small">
           {a.boss.goal}
-          {p.tries ? ` Yrityksiä: ${p.tries}.` : ''}
+          {p.tries ? T` Yrityksiä: ${p.tries}.` : ''}
         </p>
         {p.boss ? (
           next ? (
-            <Go onClick={() => navigate(`kampanja/${next.id}`)}>Seuraava alue: {next.name}</Go>
+            <Go onClick={() => navigate(`kampanja/${next.id}`)}>{T`Seuraava alue: ${next.name}`}</Go>
           ) : (
-            <p>Kävit koko tien. Olet voittanut kaikki pomot.</p>
+            <p>{T('Kävit koko tien. Olet voittanut kaikki pomot.')}</p>
           )
         ) : bossOpen(p) ? (
-          <Go onClick={challenge}>Haasta {a.boss.name}</Go>
+          <Go onClick={challenge}>{T`Haasta ${a.boss.name}`}</Go>
         ) : (
-          <p className="muted small">Avautuu, kun oppitunti ja tehtävät on tehty.</p>
+          <p className="muted small">{T('Avautuu, kun oppitunti ja tehtävät on tehty.')}</p>
         )}
       </Card>
     </div>
@@ -143,7 +144,7 @@ function AreaPuzzles({ a }: { a: Area }) {
   }, [list, n]); // eslint-disable-line react-hooks/exhaustive-deps
   const [last, setLast] = useState<boolean | null>(null);
 
-  if (!list || !puzzle) return <Spinner board text="Ladataan tehtäviä…" />;
+  if (!list || !puzzle) return <Spinner board text={T('Ladataan tehtäviä…')} />;
   const finished = solved >= PUZZLES_PER_AREA;
   return (
     <div className="analysis-layout">
@@ -160,10 +161,10 @@ function AreaPuzzles({ a }: { a: Area }) {
           footer={(state) =>
             state !== 'playing' &&
             (finished ? (
-              <Go onClick={() => navigate(`kampanja/${a.id}`)}>Takaisin alueelle</Go>
+              <Go onClick={() => navigate(`kampanja/${a.id}`)}>{T('Takaisin alueelle')}</Go>
             ) : (
               <button className="btn primary big" onClick={() => (setLast(null), setN(n + 1))}>
-                Seuraava tehtävä
+                {T('Seuraava tehtävä')}
               </button>
             ))
           }
@@ -171,10 +172,10 @@ function AreaPuzzles({ a }: { a: Area }) {
       </div>
       <div className="side-col">
         <Back to={`kampanja/${a.id}`}>{a.name}</Back>
-        <Card title={`${a.name} · tehtävät`}>
-          <Progress value={solved} max={PUZZLES_PER_AREA} label={`${solved}/${PUZZLES_PER_AREA} oikein`} />
+        <Card title={T`${a.name} · tehtävät`}>
+          <Progress value={solved} max={PUZZLES_PER_AREA} label={T`${solved}/${PUZZLES_PER_AREA} oikein`} />
           <p className="muted small">
-            {finished ? 'Tehtävät tehty. Pomo odottaa.' : last === false ? 'Ei tällä kertaa. Seuraava tehtävä tulee tilalle.' : a.skill}
+            {finished ? T('Tehtävät tehty. Pomo odottaa.') : last === false ? T('Ei tällä kertaa. Seuraava tehtävä tulee tilalle.') : a.skill}
           </p>
         </Card>
       </div>

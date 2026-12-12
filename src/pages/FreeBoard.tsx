@@ -11,6 +11,7 @@ import { Card, NavButtons, useArrowKeys, useStill } from '../components/ui';
 import { navigate } from '../lib/router';
 import { useStepSound } from '../lib/sound';
 import { copyText, download } from '../lib/share';
+import { T } from '../lib/i18n';
 
 const START = new Chess().fen();
 
@@ -110,7 +111,7 @@ export function FreeBoard({ initialFen }: { initialFen?: string }) {
       <div className="board-col" onWheel={onWheel}>
         <div className="pin">
         <div className="pstrip phone-only">
-          <a className="strip-back" href="#/analyysi" aria-label="Takaisin peleihin">
+          <a className="strip-back" href="#/analyysi" aria-label={T('Takaisin peleihin')}>
             <Icon name="back" />
           </a>
           <strong>{materialText(fen)}</strong>
@@ -121,15 +122,15 @@ export function FreeBoard({ initialFen }: { initialFen?: string }) {
           <Board fen={fen} orientation={flip ? 'black' : 'white'} interactive="both" onMove={onMove} lastMove={last ? [last.from, last.to] : null} arrows={uciArrow(live?.bestmove ?? undefined, ARROW_RGBA.blue)} />
         </div>
         <NavButtons onFirst={() => setIdx(0)} onPrev={() => setIdx(Math.max(0, idx - 1))} onNext={() => setIdx(Math.min(moves.length, idx + 1))} onLast={() => setIdx(moves.length)}>
-          <button onClick={() => setFlip(!flip)} aria-label="Käännä lauta"><Icon name="flip" /></button>
+          <button onClick={() => setFlip(!flip)} aria-label={T('Käännä lauta')}><Icon name="flip" /></button>
         </NavButtons>
         </div>
       </div>
       <div className="side-col" ref={side}>
-        <Card className="fb-engine" title="Analyysilauta" actions={<span className="muted small">{turnText}</span>}>
+        <Card className="fb-engine" title={T('Analyysilauta')} actions={<span className="muted small">{turnText}</span>}>
           <EngineLines fen={fen} result={live} onPlay={playLine} depthTarget={24} rows={multipv} />
           <div className="row wrap">
-            <span className="muted small">Linjoja:</span>
+            <span className="muted small">{T('Linjoja:')}</span>
             <div className="seg">
               {[1, 2, 3, 5].map((k) => (
                 <button key={k} className={multipv === k ? 'on' : ''} onClick={() => setMultipv(k)}>{k}</button>
@@ -142,19 +143,19 @@ export function FreeBoard({ initialFen }: { initialFen?: string }) {
             <MoveList moves={moves} ply={idx} onSelect={setIdx} startColor={startFen.split(' ')[1] as 'w' | 'b'} startNumber={+startFen.split(' ')[5] || 1} />
           </Card>
         )}
-        <Card title="Asema">
+        <Card title={T('Asema')}>
           <div className="col">
           <div className="row">
-            <input value={fenInput} onChange={(e) => setFenInput(e.target.value)} placeholder="Liitä FEN tai PGN" className="grow" />
-            <button className="btn" onClick={loadFen} disabled={!fenInput.trim()}>Lataa</button>
+            <input value={fenInput} onChange={(e) => setFenInput(e.target.value)} placeholder={T('Liitä FEN tai PGN')} className="grow" />
+            <button className="btn" onClick={loadFen} disabled={!fenInput.trim()}>{T('Lataa')}</button>
           </div>
           <div className="row wrap">
-            <button className="btn small" onClick={() => { setStartFen(START); setMoves([]); setIdx(0); }}>Alkuasema</button>
-            <button className="btn small" onClick={() => navigator.clipboard?.writeText(fen)}>Kopioi FEN</button>
-            <button className="btn small" onClick={copyPgn} disabled={!moves.length}>Kopioi PGN</button>
-            <button className="btn small" onClick={() => download('ratsu-lauta.pgn', pgn(), 'application/x-chess-pgn')} disabled={!moves.length}>Lataa PGN</button>
+            <button className="btn small" onClick={() => { setStartFen(START); setMoves([]); setIdx(0); }}>{T('Alkuasema')}</button>
+            <button className="btn small" onClick={() => navigator.clipboard?.writeText(fen)}>{T('Kopioi FEN')}</button>
+            <button className="btn small" onClick={copyPgn} disabled={!moves.length}>{T('Kopioi PGN')}</button>
+            <button className="btn small" onClick={() => download('ratsu-lauta.pgn', pgn(), 'application/x-chess-pgn')} disabled={!moves.length}>{T('Lataa PGN')}</button>
             {done && <span className="muted small" role="status">{done}</span>}
-            <button className="btn small" onClick={() => navigate(`pelaa?fen=${encodeURIComponent(fen)}`)}>Pelaa tästä botteja vastaan</button>
+            <button className="btn small" onClick={() => navigate(`pelaa?fen=${encodeURIComponent(fen)}`)}>{T('Pelaa tästä botteja vastaan')}</button>
           </div>
           </div>
           <p className="muted small mono fen">{fen}</p>

@@ -17,6 +17,7 @@ import { Kertaus } from './Kertaus';
 import { Progress } from '../components/ui';
 import { GoalCoach } from './Goal';
 import { LeakCard } from '../components/LeakCard';
+import { T } from '../lib/i18n';
 
 export { runPlan } from '../lib/runPlan';
 
@@ -24,20 +25,20 @@ export function Coach({ sub }: { sub?: string }) {
   const data = useProfile();
   if (sub === 'tavoite') return <GoalCoach />;
   if (sub === 'virheet') return <Kertaus />;
-  if (!data) return <Spinner text="Ladataan profiilia…" />;
+  if (!data) return <Spinner text={T('Ladataan profiilia…')} />;
   const p = data.profile;
   return (
     <div className="page">
-      <PageHead title="Valmentaja." grey="Tietää, mitä kannattaa treenata." art="king" />
-      <HubItem solo title="Tavoitevalmentaja" sub="Aseta Elo-tavoite ja saa oma viikko-ohjelma" onClick={() => navigate('valmentaja/tavoite')} />
+      <PageHead title={T('Valmentaja.')} grey={T('Tietää, mitä kannattaa treenata.')} art="king" />
+      <HubItem solo title={T('Tavoitevalmentaja')} sub={T('Aseta Elo-tavoite ja saa oma viikko-ohjelma')} onClick={() => navigate('valmentaja/tavoite')} />
       <BatchImport />
       {p ? <ProfileView p={p} due={data.due.length} data={data} /> : (
-        <Card title="Valmentaja tarvitsee pelejäsi">
-          <p>Valmentaja oppii tuntemaan pelisi analysoitujen pelien perusteella: missä teet virheitä, mitkä taktiikat jäävät huomaamatta ja miten avauksesi toimivat. Analysoi vähintään 5–10 peliä, niin profiili alkaa olla luotettava.</p>
+        <Card title={T('Valmentaja tarvitsee pelejäsi')}>
+          <p>{T('Valmentaja oppii tuntemaan pelisi analysoitujen pelien perusteella: missä teet virheitä, mitkä taktiikat jäävät huomaamatta ja miten avauksesi toimivat. Analysoi vähintään 5–10 peliä, niin profiili alkaa olla luotettava.')}</p>
         </Card>
       )}
       {p && (
-        <Card title="Kysy valmentajalta (AI)">
+        <Card title={T('Kysy valmentajalta (AI)')}>
           <CoachChat
             context={() => profileContext(p, data.games)}
             suggestions={[
@@ -88,32 +89,32 @@ export function BatchImport() {
 
   if (batch)
     return (
-      <Card title="Analysoidaan pelejä">
-        <p>Peli {batch.i}/{batch.n}</p>
+      <Card title={T('Analysoidaan pelejä')}>
+        <p>{T`Peli ${batch.i}/${batch.n}`}</p>
         <Progress value={(batch.i - 1) + (job && job.total ? job.done / job.total : 0)} max={batch.n} />
-        <p className="muted small">Voit käyttää sovellusta muuten analyysin aikana. Profiili päivittyy pelien valmistuessa.</p>
-        <button className="btn small" onClick={cancelBatch}>Pysäytä</button>
+        <p className="muted small">{T('Voit käyttää sovellusta muuten analyysin aikana. Profiili päivittyy pelien valmistuessa.')}</p>
+        <button className="btn small" onClick={cancelBatch}>{T('Pysäytä')}</button>
       </Card>
     );
   return (
-    <Card title="Päivitä profiili">
+    <Card title={T('Päivitä profiili')}>
       {has ? (
         <div className="row wrap">
-          <span>Analysoi viimeisimmät</span>
+          <span>{T('Analysoi viimeisimmät')}</span>
           <select value={count} onChange={(e) => setCount(+e.target.value)}>
             {[5, 10, 20, 30].map((k) => (
               <option key={k} value={k}>{k}</option>
             ))}
           </select>
-          <span>peliä ({[s.chesscom && `Chess.com: ${s.chesscom}`, s.lichess && `Lichess: ${s.lichess}`].filter(Boolean).join(', ')})</span>
-          <button className="btn primary" disabled={loading} onClick={go}>{loading ? 'Haetaan…' : 'Aloita'}</button>
+          <span>{T`peliä (${[s.chesscom && `Chess.com: ${s.chesscom}`, s.lichess && `Lichess: ${s.lichess}`].filter(Boolean).join(', ')})`}</span>
+          <button className="btn primary" disabled={loading} onClick={go}>{loading ? T('Haetaan…') : T('Aloita')}</button>
         </div>
       ) : (
         <p>
-          Lisää Chess.com- tai Lichess-tunnuksesi <a href="#/asetukset">asetuksiin</a>, niin voit analysoida pelisi yhdellä napilla.
+          {T('Lisää Chess.com- tai Lichess-tunnuksesi')} <a href="#/asetukset">{T('asetuksiin')}</a>{T(', niin voit analysoida pelisi yhdellä napilla.')}
         </p>
       )}
-      <p className="muted small">Pika-analyysi (syvyys 12). Yksittäisiä pelejä voi analysoida syvemmin Analyysi-sivulla.</p>
+      <p className="muted small">{T('Pika-analyysi (syvyys 12). Yksittäisiä pelejä voi analysoida syvemmin Analyysi-sivulla.')}</p>
       {err && <p className="error-text">{err}</p>}
     </Card>
   );
@@ -130,7 +131,7 @@ function Trend({ p }: { p: Profile }) {
   const y = (v: number) => H - ((v - min) / (max - min)) * H;
   const d = t.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v.acc).toFixed(1)}`).join(' ');
   return (
-    <svg viewBox={`-4 -4 ${W + 8} ${H + 8}`} className="trend" role="img" aria-label="Tarkkuuden kehitys">
+    <svg viewBox={`-4 -4 ${W + 8} ${H + 8}`} className="trend" role="img" aria-label={T('Tarkkuuden kehitys')}>
       <path d={d} fill="none" stroke="var(--text)" strokeWidth={2} />
       {t.map((v, i) => (
         <circle key={i} cx={x(i)} cy={y(v.acc)} r={3.5} className={`tr-${v.result}`} onClick={() => navigate(`peli/${v.id}`)}>
@@ -153,17 +154,17 @@ function ProfileView({ p, due, data }: { p: Profile; due: number; data: ProfileD
       <LeakCard games={data.games} />
 
       <div className="stat-tiles">
-        <div className="stat"><strong>{p.games}</strong><div className="muted small">analysoitua peliä</div></div>
-        <div className="stat"><strong>{n1(p.avgAcc)}</strong><div className="muted small">keskitarkkuus</div></div>
-        <div className="stat"><strong>{st.rating}</strong><div className="muted small">tehtävävahvuus</div></div>
+        <div className="stat"><strong>{p.games}</strong><div className="muted small">{T('analysoitua peliä')}</div></div>
+        <div className="stat"><strong>{n1(p.avgAcc)}</strong><div className="muted small">{T('keskitarkkuus')}</div></div>
+        <div className="stat"><strong>{st.rating}</strong><div className="muted small">{T('tehtävävahvuus')}</div></div>
       </div>
 
       <div className="two-col">
-        <Card title="Tarkkuus peleittäin">
+        <Card title={T('Tarkkuus peleittäin')}>
           <Trend p={p} />
-          <p className="muted small">Vihreä = voitto, harmaa = tasapeli, punainen = tappio. Napauta pistettä avataksesi pelin.</p>
+          <p className="muted small">{T('Vihreä = voitto, harmaa = tasapeli, punainen = tappio. Napauta pistettä avataksesi pelin.')}</p>
         </Card>
-        <Card title="Pelin vaiheet">
+        <Card title={T('Pelin vaiheet')}>
           {(['opening', 'middlegame', 'endgame'] as Phase[]).map((ph) =>
             p.phaseAcc[ph] !== undefined ? (
               <div key={ph} className="bar-row">
@@ -177,32 +178,32 @@ function ProfileView({ p, due, data }: { p: Profile; due: number; data: ProfileD
             <span><ClsIcon cls="mistake" size={16} /> {n1(p.perGame.mistake)}</span>
             <span><ClsIcon cls="inaccuracy" size={16} /> {n1(p.perGame.inaccuracy)}</span>
             <span><ClsIcon cls="miss" size={16} /> {n1(p.perGame.miss)}</span>
-            <span className="muted small">per peli</span>
+            <span className="muted small">{T('per peli')}</span>
           </div>
           {p.timeTroubleShare > 0.15 && (
-            <p className="small">{(p.timeTroubleShare * 100).toFixed(0)} % virheistäsi syntyy aikapulassa.</p>
+            <p className="small">{T`${(p.timeTroubleShare * 100).toFixed(0)} % virheistäsi syntyy aikapulassa.`}</p>
           )}
         </Card>
       </div>
 
       <div className="two-col">
-        <Card title="Kehityskohteet">
-          {p.weaknesses.length === 0 && <p className="muted">Ei selviä toistuvia heikkouksia – hienoa!</p>}
+        <Card title={T('Kehityskohteet')}>
+          {p.weaknesses.length === 0 && <p className="muted">{T('Ei selviä toistuvia heikkouksia – hienoa!')}</p>}
           {p.weaknesses.slice(0, 6).map((w) => (
             <div key={w.key} className="weak">
               <div className="weak-h">
                 <strong>{w.title}</strong>
-                <span className="muted small nowrap">{w.count} kertaa</span>
+                <span className="muted small nowrap">{T`${w.count} kertaa`}</span>
               </div>
               <p className="small">{w.desc}</p>
               <div className="row wrap">
-                {w.theme && <button className="btn small" onClick={() => navigate(`taktiikka/tehtavat?teema=${w.theme}`)}>Tehtäviä</button>}
-                {w.lesson && <button className="btn small ghost" onClick={() => navigate(`taktiikka/oppitunti/${w.lesson}`)}>Oppitunti</button>}
+                {w.theme && <button className="btn small" onClick={() => navigate(`taktiikka/tehtavat?teema=${w.theme}`)}>{T('Tehtäviä')}</button>}
+                {w.lesson && <button className="btn small ghost" onClick={() => navigate(`taktiikka/oppitunti/${w.lesson}`)}>{T('Oppitunti')}</button>}
               </div>
             </div>
           ))}
         </Card>
-        <Card title="Vahvuudet">
+        <Card title={T('Vahvuudet')}>
           {p.strengths.length ? (
             <ul>
               {p.strengths.map((s, i) => (
@@ -210,19 +211,19 @@ function ProfileView({ p, due, data }: { p: Profile; due: number; data: ProfileD
               ))}
             </ul>
           ) : (
-            <p className="muted">Analysoi lisää pelejä.</p>
+            <p className="muted">{T('Analysoi lisää pelejä.')}</p>
           )}
           <button className="btn" onClick={() => navigate('kertaus')}>
-            Opi virheistäsi {due > 0 ? `(${due})` : ''}
+            {T('Opi virheistäsi')} {due > 0 ? `(${due})` : ''}
           </button>
         </Card>
       </div>
 
       {p.openings.length > 0 && (
-        <Card title="Avauksesi">
+        <Card title={T('Avauksesi')}>
           <table className="op-table">
             <thead>
-              <tr><th>Avaus</th><th></th><th>Pelit</th><th>V/T/H</th><th>Tarkkuus</th><th></th></tr>
+              <tr><th>{T('Avaus')}</th><th></th><th>{T('Pelit')}</th><th>{T('V/T/H')}</th><th>{T('Tarkkuus')}</th><th></th></tr>
             </thead>
             <tbody>
               {p.openings.slice(0, 12).map((o) => {
@@ -234,7 +235,7 @@ function ProfileView({ p, due, data }: { p: Profile; due: number; data: ProfileD
                     <td>{o.n}</td>
                     <td><span className="ok-text">{o.w}</span>/{o.d}/<span className="error-text">{o.l}</span></td>
                     <td>{o.acc.toFixed(0)} %</td>
-                    <td>{cid && <a href={`#/avaukset/${cid}`}>Kurssi</a>}</td>
+                    <td>{cid && <a href={`#/avaukset/${cid}`}>{T('Kurssi')}</a>}</td>
                   </tr>
                 );
               })}

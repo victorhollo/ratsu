@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { CLS_INFO, type Cls, type GameAnalysis, type PlyAnalysis } from '../lib/analysis';
 import type { Color } from '../lib/chessutil';
 import { Card } from './ui';
+import { T } from '../lib/i18n';
 
 const ERR = new Set<Cls>(['blunder', 'mistake', 'miss']);
 const PHASE_FI: Record<string, string> = { opening: 'avaukseen', middlegame: 'keskipeliin', endgame: 'loppupeliin' };
@@ -70,11 +71,11 @@ export function TimeUse({ a, side, ply, onSelect }: { a: GameAnalysis; side: Col
   return (
     <Card>
       <div className="ins-head">
-        <h3>Ajankäyttö</h3>
+        <h3>{T('Ajankäyttö')}</h3>
         {a.meta.timeControl && <span className="muted small">{a.meta.timeControl.replace(/^(\d+)/, (s) => (+s >= 60 ? `${+s / 60} min` : `${s} s`))}</span>}
       </div>
       <p className="time-line">{timeLine(ms, base)}</p>
-      <div className="time-bars" role="list" aria-label="Aika siirroittain">
+      <div className="time-bars" role="list" aria-label={T('Aika siirroittain')}>
         {ms.map((m) => (
           <button
             key={m.p.ply}
@@ -89,18 +90,18 @@ export function TimeUse({ a, side, ply, onSelect }: { a: GameAnalysis; side: Col
       </div>
       <dl className="time-stats">
         <div>
-          <dt>Keskimäärin</dt>
+          <dt>{T('Keskimäärin')}</dt>
           <dd>{secs(avg)}</dd>
         </div>
         <div>
-          <dt>Pisin mietintä</dt>
+          <dt>{T('Pisin mietintä')}</dt>
           <dd>
             <button className="link" onClick={() => onSelect(longest.p.ply)}>{secs(longest.spent)}</button>
             <small> {moveNo(longest.p)}</small>
           </dd>
         </div>
         <div>
-          <dt>{errs.length ? 'Virheet aikapulassa' : 'Kelloa jäljellä'}</dt>
+          <dt>{errs.length ? T('Virheet aikapulassa') : T('Kelloa jäljellä')}</dt>
           <dd>{errs.length ? `${trouble}/${errs.length}` : secs(left)}</dd>
         </div>
       </dl>

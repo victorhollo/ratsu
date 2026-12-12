@@ -2,6 +2,7 @@ import { dailyHistory, dailyStreak } from '../lib/daily';
 import { currentWeek, goalStore, TC_FI } from '../lib/goal';
 import { useGameIndex, type GameSummary } from '../lib/storage';
 import { Icon } from './Icon';
+import { T } from '../lib/i18n';
 
 const resultFor = (g: GameSummary) => {
   if (!g.userColor || g.result === '*') return '';
@@ -16,10 +17,10 @@ export function SideRecent({ current }: { current?: string }) {
   const games = useGameIndex().slice(0, 5);
   if (!games.length) return null;
   return (
-    <section className="side-recent" aria-label="Viimeisimmät pelit">
+    <section className="side-recent" aria-label={T('Viimeisimmät pelit')}>
       <div className="side-label">
-        Viimeisimmät
-        <a href="#/analyysi">Kaikki</a>
+        {T('Viimeisimmät')}
+        <a href="#/analyysi">{T('Kaikki')}</a>
       </div>
       {games.map((g) => {
         const r = resultFor(g);
@@ -45,8 +46,8 @@ export function SideGoal({ active }: { active: boolean }) {
     return (
       <a href="#/valmentaja/tavoite" className={`side-goal empty ${active ? 'on' : ''}`}>
         <span>
-          <b>Aseta Elo-tavoite</b>
-          <small>Saat viikoittaisen suunnitelman</small>
+          <b>{T('Aseta Elo-tavoite')}</b>
+          <small>{T('Saat viikoittaisen suunnitelman')}</small>
         </span>
       </a>
     );
@@ -56,11 +57,11 @@ export function SideGoal({ active }: { active: boolean }) {
     <a href="#/valmentaja/tavoite" className={`side-goal ${active ? 'on' : ''}`}>
       <span className="side-goal-top">
         <b>
-          Tavoite {goal.target}
+          {T`Tavoite ${goal.target}`}
         </b>
         <small>{TC_FI[goal.tc]}</small>
         {st > 0 && (
-          <span className="side-streak" title={`${st} päivän putki`}>
+          <span className="side-streak" title={T`${st} päivän putki`}>
             <Icon name="flame" /> {st}
           </span>
         )}
@@ -69,7 +70,7 @@ export function SideGoal({ active }: { active: boolean }) {
         <i style={{ width: `${(wk / goal.weeks) * 100}%` }} />
       </span>
       <small className="side-goal-wk">
-        Viikko {wk}/{goal.weeks}
+        {T`Viikko ${wk}/${goal.weeks}`}
       </small>
     </a>
   );

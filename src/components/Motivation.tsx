@@ -8,6 +8,7 @@ import { shareOrDownload } from '../lib/share';
 import type { StoredGame } from '../lib/storage';
 import { sprintBest } from '../pages/Tactics';
 import { Card, HubItem, Progress } from './ui';
+import { T } from '../lib/i18n';
 
 /** This week's challenge as one row. */
 export function ChallengeItem() {
@@ -17,7 +18,7 @@ export function ChallengeItem() {
   const v = Math.min(c.goal, c.count(acts, days, from));
   return (
     <div className="hub-card challenge">
-      <HubItem title={`Viikkohaaste: ${c.title}`} sub={v >= c.goal ? `Tehty! ${c.desc}` : `${c.desc} ${v}/${c.goal}`} onClick={() => navigate(c.to)} right={<span className="challenge-bar"><Progress value={v} max={c.goal} /></span>} />
+      <HubItem title={T`Viikkohaaste: ${c.title}`} sub={v >= c.goal ? T`Tehty! ${c.desc}` : `${c.desc} ${v}/${c.goal}`} onClick={() => navigate(c.to)} right={<span className="challenge-bar"><Progress value={v} max={c.goal} /></span>} />
     </div>
   );
 }
@@ -39,7 +40,7 @@ export function RecordsCard() {
     ['Paras taktiikkaluku', String(ps.best)],
   ];
   return (
-    <Card title="Ennätykset">
+    <Card title={T('Ennätykset')}>
       <dl className="records">
         {rows.map(([k, v]) => (
           <div key={k}>
@@ -69,13 +70,13 @@ export function BeforeAfterCard({ games }: { games: StoredGame[] }) {
     }
   };
   return (
-    <Card title="Ennen ja nyt">
+    <Card title={T('Ennen ja nyt')}>
       <p>{text}</p>
       <p className="muted small">
-        {ba.games[0]} peliä kuukausi sitten, {ba.games[1]} peliä viimeisen 30 päivän aikana.
+        {T`${ba.games[0]} peliä kuukausi sitten, ${ba.games[1]} peliä viimeisen 30 päivän aikana.`}
       </p>
       <button className="btn" onClick={share} disabled={busy}>
-        Jaa kuvana
+        {T('Jaa kuvana')}
       </button>
     </Card>
   );

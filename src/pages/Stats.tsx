@@ -4,6 +4,7 @@ import { WeekCard } from '../components/WeekCard';
 import { BeforeAfterCard } from '../components/Motivation';
 import { navigate } from '../lib/router';
 import { loadAllGames, n1, type StoredGame } from '../lib/storage';
+import { T } from '../lib/i18n';
 
 type R = 'w' | 'd' | 'l';
 export function userResult(result: string, me: 'w' | 'b'): R | null {
@@ -53,7 +54,7 @@ function group(rows: { r: R; keys: (string | null)[] }[], idx: number, order: st
 }
 
 function Rows({ items }: { items: Bucket[] }) {
-  if (!items.length) return <p className="muted small">Ei tietoa.</p>;
+  if (!items.length) return <p className="muted small">{T('Ei tietoa.')}</p>;
   const best = items.length > 1 ? items.reduce((a, b) => ((b.w + b.d / 2) / (b.w + b.d + b.l) > (a.w + a.d / 2) / (a.w + a.d + a.l) ? b : a)) : null;
   return (
     <div className="stat-rows">
@@ -83,15 +84,15 @@ export function Stats() {
   useEffect(() => {
     loadAllGames(300).then((gs) => setGames(gs.filter((g) => g.summary.userColor)));
   }, []);
-  if (!games) return <Spinner text="Lasketaan tilastoja…" />;
+  if (!games) return <Spinner text={T('Lasketaan tilastoja…')} />;
   if (!games.length)
     return (
       <div className="page narrow">
-        <Back to="analyysi">Pelit</Back>
-        <PageHead title="Tilastot." grey="Milloin pelaat parhaiten?" />
-        <Card title="Ei omia pelejä">
-          <p className="small">Analysoi omia pelejäsi ja lisää käyttäjätunnus asetuksiin.</p>
-          <Go onClick={() => navigate('analyysi')}>Analysoi pelejä</Go>
+        <Back to="analyysi">{T('Pelit')}</Back>
+        <PageHead title={T('Tilastot.')} grey={T('Milloin pelaat parhaiten?')} />
+        <Card title={T('Ei omia pelejä')}>
+          <p className="small">{T('Analysoi omia pelejäsi ja lisää käyttäjätunnus asetuksiin.')}</p>
+          <Go onClick={() => navigate('analyysi')}>{T('Analysoi pelejä')}</Go>
         </Card>
       </div>
     );
@@ -120,17 +121,17 @@ export function Stats() {
   const pctAll = all ? Math.round(((all.w + all.d / 2) / (all.w + all.d + all.l)) * 100) : 0;
   return (
     <div className="page">
-      <Back to="analyysi">Pelit</Back>
-      <PageHead title="Tilastot." grey="Milloin pelaat parhaiten?" sub={`${games.length} omaa analysoitua peliä${all ? ` · +${all.w} =${all.d} −${all.l} · ${pctAll} %` : ''}`} />
+      <Back to="analyysi">{T('Pelit')}</Back>
+      <PageHead title={T('Tilastot.')} grey={T('Milloin pelaat parhaiten?')} sub={T`${games.length} omaa analysoitua peliä${all ? ` · +${all.w} =${all.d} −${all.l} · ${pctAll} %` : ''}`} />
       <WeekCard games={games} always />
       <BeforeAfterCard games={games} />
       <div className="stat-grid">
-        <Card title="Väri"><Rows items={group(rows, 0, ['Valkeilla', 'Mustilla'])} /></Card>
-        <Card title="Aikamuoto"><Rows items={group(rows, 1, ['Bullet', 'Blitz', 'Rapid', 'Klassinen'])} /></Card>
-        <Card title="Kellonaika"><Rows items={group(rows, 3, HOURS.map((h) => h[0]))} /></Card>
-        <Card title="Viikonpäivä"><Rows items={group(rows, 2, ['Ma', 'Ti', 'Ke', 'To', 'Pe', 'La', 'Su'])} /></Card>
-        <Card title="Pelin pituus"><Rows items={group(rows, 4, ['Alle 30 siirtoa', '30–50 siirtoa', 'Yli 50 siirtoa'])} /></Card>
-        <Card title="Tarkkuus pelivaiheittain">
+        <Card title={T('Väri')}><Rows items={group(rows, 0, ['Valkeilla', 'Mustilla'])} /></Card>
+        <Card title={T('Aikamuoto')}><Rows items={group(rows, 1, ['Bullet', 'Blitz', 'Rapid', 'Klassinen'])} /></Card>
+        <Card title={T('Kellonaika')}><Rows items={group(rows, 3, HOURS.map((h) => h[0]))} /></Card>
+        <Card title={T('Viikonpäivä')}><Rows items={group(rows, 2, ['Ma', 'Ti', 'Ke', 'To', 'Pe', 'La', 'Su'])} /></Card>
+        <Card title={T('Pelin pituus')}><Rows items={group(rows, 4, ['Alle 30 siirtoa', '30–50 siirtoa', 'Yli 50 siirtoa'])} /></Card>
+        <Card title={T('Tarkkuus pelivaiheittain')}>
           <div className="stat-rows">
             {(['opening', 'middlegame', 'endgame'] as const).map((k) => {
               const [sum, n] = phase[k];
@@ -145,10 +146,10 @@ export function Stats() {
               );
             })}
           </div>
-          <p className="muted small">Siirtojen keskimääräinen tarkkuus. Numero oikealla on siirtojen määrä.</p>
+          <p className="muted small">{T('Siirtojen keskimääräinen tarkkuus. Numero oikealla on siirtojen määrä.')}</p>
         </Card>
       </div>
-      <p className="muted small">Palkki: voitot, tasapelit ja tappiot. Prosentti on pisteprosentti. ★ on paras.</p>
+      <p className="muted small">{T('Palkki: voitot, tasapelit ja tappiot. Prosentti on pisteprosentti. ★ on paras.')}</p>
     </div>
   );
 }

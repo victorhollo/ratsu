@@ -9,6 +9,7 @@ import queen from '../assets/art/queen.webp';
 import steps from '../assets/art/steps.webp';
 import { SAN } from '../lib/moveLinks';
 import { Icon } from './Icon';
+import { T } from '../lib/i18n';
 export { ClsIcon } from './ClsIcon';
 
 export function Card({ title, children, actions, className = '' }: { title?: ReactNode; children: ReactNode; actions?: ReactNode; className?: string }) {
@@ -28,7 +29,7 @@ export function Card({ title, children, actions, className = '' }: { title?: Rea
 export function Progress({ value, max = 1, label }: { value: number; max?: number; label?: string }) {
   const pct = max ? Math.min(100, (value / max) * 100) : 0;
   return (
-    <div className={`progress ${label ? 'labeled' : ''}`} role="progressbar" aria-label={label ?? 'Edistyminen'} aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
+    <div className={`progress ${label ? 'labeled' : ''}`} role="progressbar" aria-label={label ?? T('Edistyminen')} aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
       <div className="progress-fill" style={{ width: `${pct}%` }} />
       {label && <span className="progress-label">{label}</span>}
     </div>
@@ -43,7 +44,7 @@ export function Spinner({ text, board }: { text?: string; board?: boolean }) {
       <div className="skel-lines">
         <i />
         <i />
-        <span className="muted small">{text ?? 'Ladataan…'}</span>
+        <span className="muted small">{text ?? T('Ladataan…')}</span>
       </div>
     </div>
   );
@@ -116,10 +117,10 @@ export function Steady({ children }: { children: ReactNode }) {
 export function NavButtons({ onFirst, onPrev, onNext, onLast, children }: { onFirst: () => void; onPrev: () => void; onNext: () => void; onLast: () => void; children?: ReactNode }) {
   return (
     <div className="navbtns">
-      <button onClick={onFirst} aria-label="Alkuun"><Icon name="first" /></button>
-      <button onClick={onPrev} aria-label="Edellinen"><Icon name="back" /></button>
-      <button onClick={onNext} aria-label="Seuraava"><Icon name="chev" /></button>
-      <button onClick={onLast} aria-label="Loppuun"><Icon name="last" /></button>
+      <button onClick={onFirst} aria-label={T('Alkuun')}><Icon name="first" /></button>
+      <button onClick={onPrev} aria-label={T('Edellinen')}><Icon name="back" /></button>
+      <button onClick={onNext} aria-label={T('Seuraava')}><Icon name="chev" /></button>
+      <button onClick={onLast} aria-label={T('Loppuun')}><Icon name="last" /></button>
       {children}
     </div>
   );

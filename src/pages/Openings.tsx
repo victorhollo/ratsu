@@ -5,6 +5,7 @@ import { HubItem, PageHead, Progress } from '../components/ui';
 import { COURSES, courseById, type Course } from '../data/openingCourses';
 import { courseDone, courseFen, coursePlace, courseProgress, lastCourse } from '../lib/courses';
 import { navigate } from '../lib/router';
+import { T } from '../lib/i18n';
 
 export function Openings({ id, lineId }: { id?: string; lineId?: string }) {
   const prog = courseProgress.use();
@@ -20,14 +21,14 @@ export function Openings({ id, lineId }: { id?: string; lineId?: string }) {
   ];
   return (
     <div className="page">
-      <PageHead title="Avaukset." grey="Ensimmäiset siirrot kuntoon." sub="Sinä siirrät, vastustaja vastaa." art="pawns" />
+      <PageHead title={T('Avaukset.')} grey={T('Ensimmäiset siirrot kuntoon.')} sub={T('Sinä siirrät, vastustaja vastaa.')} art="pawns" />
       {last && (
-        <HubItem solo title={`Jatka: ${last.name}`} sub={`${courseDone(last, prog)}/${last.lines.length} linjaa opittu`} onClick={() => navigate(`avaukset/${last.id}`)} />
+        <HubItem solo title={T`Jatka: ${last.name}`} sub={T`${courseDone(last, prog)}/${last.lines.length} linjaa opittu`} onClick={() => navigate(`avaukset/${last.id}`)} />
       )}
       <div className="hub">
-        <HubItem title="Avausvisa" sub="Tunnista avaus asemasta, 10 kysymystä" onClick={() => navigate('avausvisa')} />
-        <HubItem title="Avauspuu" sub="Mitä olet itse pelannut, siirto siirrolta" onClick={() => navigate('avauspuu')} />
-        <HubItem title="Gambiitit" sub={`${GAMBITS.length} gambiittia: pelaa, kumoa ja sparraa`} onClick={() => navigate('gambiitit')} />
+        <HubItem title={T('Avausvisa')} sub={T('Tunnista avaus asemasta, 10 kysymystä')} onClick={() => navigate('avausvisa')} />
+        <HubItem title={T('Avauspuu')} sub={T('Mitä olet itse pelannut, siirto siirrolta')} onClick={() => navigate('avauspuu')} />
+        <HubItem title={T('Gambiitit')} sub={T`${GAMBITS.length} gambiittia: pelaa, kumoa ja sparraa`} onClick={() => navigate('gambiitit')} />
       </div>
       {groups.map(([title, list]) => (
         <section key={title}>
@@ -41,7 +42,7 @@ export function Openings({ id, lineId }: { id?: string; lineId?: string }) {
                   <div className="course-body">
                     <strong>{c.name}</strong>
                     <span className="muted small">
-                      {c.level} · {d ? `${d}/${c.lines.length} linjaa` : `${c.lines.length} linjaa`}
+                      {c.level} · {d ? T`${d}/${c.lines.length} linjaa` : T`${c.lines.length} linjaa`}
                     </span>
                     {d > 0 && <Progress value={d} max={c.lines.length} />}
                   </div>

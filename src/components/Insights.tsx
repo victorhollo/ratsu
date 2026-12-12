@@ -8,6 +8,7 @@ import { monotonePath } from './EvalGraph';
 import { Icon } from './Icon';
 import { TimeUse } from './TimeUse';
 import { Card } from './ui';
+import { T } from '../lib/i18n';
 
 /** Per-game insights: comparison bars, a coach line and per-move accuracy for both players. */
 export const Insights = memo(function Insights({
@@ -58,28 +59,28 @@ export const Insights = memo(function Insights({
 
       <Card>
         <div className="ins-head">
-          <h3>Missä olit tässä pelissä</h3>
-          <span className="muted small">{useOwn ? `vs omat ${ownN} peliäsi` : `vs ${band.lo}–${band.hi}`}</span>
+          <h3>{T('Missä olit tässä pelissä')}</h3>
+          <span className="muted small">{useOwn ? T`vs omat ${ownN} peliäsi` : T`vs ${band.lo}–${band.hi}`}</span>
         </div>
         <div className="ins-controls">
           {!me && (
             <div className="seg">
               {(['w', 'b'] as Color[]).map((c) => (
                 <button key={c} className={side === c ? 'on' : ''} onClick={() => setSide(c)}>
-                  {c === 'w' ? 'Valkea' : 'Musta'}
+                  {c === 'w' ? T('Valkea') : T('Musta')}
                 </button>
               ))}
             </div>
           )}
           <div className="seg">
-            <button className={!useOwn ? 'on' : ''} onClick={() => setMode('band')}>Tasoryhmä</button>
+            <button className={!useOwn ? 'on' : ''} onClick={() => setMode('band')}>{T('Tasoryhmä')}</button>
             <button
               className={useOwn ? 'on' : ''}
               disabled={!canOwn}
-              title={canOwn ? undefined : 'Analysoi vähintään 5 omaa peliä'}
+              title={canOwn ? undefined : T('Analysoi vähintään 5 omaa peliä')}
               onClick={() => setMode('own')}
             >
-              Omat pelit
+              {T('Omat pelit')}
             </button>
           </div>
         </div>
@@ -90,8 +91,8 @@ export const Insights = memo(function Insights({
         </div>
         <p className="muted small ins-note">
           {useOwn
-            ? 'Verrattu muihin analysoimiisi peleihin, joissa pelasit samalla nimellä.'
-            : `Verrattu tyypillisiin ${band.lo}–${band.hi}-tasoisiin pelaajiin (arvio).${canOwn ? '' : ' Kun olet analysoinut 5 omaa peliä, voit verrata myös omiin peleihisi.'}`}
+            ? T('Verrattu muihin analysoimiisi peleihin, joissa pelasit samalla nimellä.')
+            : T`Verrattu tyypillisiin ${band.lo}–${band.hi}-tasoisiin pelaajiin (arvio).${canOwn ? '' : T(' Kun olet analysoinut 5 omaa peliä, voit verrata myös omiin peleihisi.')}`}
         </p>
       </Card>
 
@@ -99,7 +100,7 @@ export const Insights = memo(function Insights({
 
       <Card>
         <div className="ins-head">
-          <h3>Tarkkuus siirroittain</h3>
+          <h3>{T('Tarkkuus siirroittain')}</h3>
         </div>
         <div className="ins-legend">
           <span>
@@ -179,7 +180,7 @@ function AccuracyChart({ a, side, ply, onSelect }: { a: GameAnalysis; side: Colo
         if (e.buttons === 1) onSelect(idxAt(e.clientX));
       }}
       role="slider"
-      aria-label="Tarkkuus siirroittain"
+      aria-label={T('Tarkkuus siirroittain')}
       aria-valuemin={1}
       aria-valuemax={n}
       aria-valuenow={cur ?? 0}

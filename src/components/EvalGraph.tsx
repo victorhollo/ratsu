@@ -1,6 +1,7 @@
 import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CLS_INFO, formatScore, winPctWhite, type Cls, type GameAnalysis } from '../lib/analysis';
 import { ClsIcon } from './ClsIcon';
+import { T } from '../lib/i18n';
 
 const MARK = new Set<Cls>(['blunder', 'mistake', 'miss', 'brilliant', 'great']);
 
@@ -86,7 +87,7 @@ export const EvalGraph = memo(function EvalGraph({
       }}
       onPointerLeave={() => setHover(null)}
       role="slider"
-      aria-label="Arviokäyrä"
+      aria-label={T('Arviokäyrä')}
       aria-valuemin={0}
       aria-valuemax={n}
       aria-valuenow={cur}

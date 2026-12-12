@@ -4,6 +4,7 @@ import { stripBad, type Bad } from '../lib/aiGuard';
 import { useSettings } from '../lib/storage';
 import { navigate } from '../lib/router';
 import { Markdown } from './ui';
+import { T } from '../lib/i18n';
 
 /** Chat with the optional AI coach. `context` is rebuilt for every question (it changes as the user browses). */
 export function CoachChat({
@@ -47,10 +48,9 @@ export function CoachChat({
     return (
       <div className="chat-off">
         <p>
-          <strong>AI-valmentaja</strong> vastaa vapaisiin kysymyksiin peleistäsi (esim. "Miksi tämä siirto oli virhe?" tai "Mitä minun pitäisi harjoitella?").
-          Se toimii ilmaisella Gemini-avaimella (tai halutessasi maksullisella Claude-avaimella). Avaimen saa minuutissa.
+          <strong>{T('AI-valmentaja')}</strong> {T('vastaa vapaisiin kysymyksiin peleistäsi (esim. "Miksi tämä siirto oli virhe?" tai "Mitä minun pitäisi harjoitella?"). Se toimii ilmaisella Gemini-avaimella (tai halutessasi maksullisella Claude-avaimella). Avaimen saa minuutissa.')}
         </p>
-        <button className="btn" onClick={() => navigate('asetukset')}>Lisää API-avain asetuksissa</button>
+        <button className="btn" onClick={() => navigate('asetukset')}>{T('Lisää API-avain asetuksissa')}</button>
       </div>
     );
   }
@@ -140,7 +140,7 @@ export function CoachChat({
       <div className="chat-log">
         {!hasKey && msgs.length === 0 && (
           <p className="muted chat-note">
-            Ilman AI-avainta moottori vastaa kysymyksiin "Mitä jos 12.Nf3?". <button className="link" onClick={() => navigate('asetukset')}>Lisää avain</button>
+            {T('Ilman AI-avainta moottori vastaa kysymyksiin "Mitä jos 12.Nf3?".')} <button className="link" onClick={() => navigate('asetukset')}>{T('Lisää avain')}</button>
           </p>
         )}
         {msgs.length === 0 && hasKey && (
@@ -154,13 +154,13 @@ export function CoachChat({
         )}
         {msgs.map((m, i) => (
           <div key={i} className={`msg ${m.role}`}>
-            {m.role === 'assistant' ? m.content && !(checking && i === msgs.length - 1) ? <Markdown text={m.content} linker={link?.(i)} /> : <span className="typing">{checking ? 'Tarkistetaan moottorilla…' : 'Valmentaja miettii…'}</span> : m.content}
-            {badge[i] && <small className="msg-badge">✓ {badge[i] === 'engine' ? 'Moottorin vastaus' : 'Tarkistettu moottorilla'}</small>}
+            {m.role === 'assistant' ? m.content && !(checking && i === msgs.length - 1) ? <Markdown text={m.content} linker={link?.(i)} /> : <span className="typing">{checking ? T('Tarkistetaan moottorilla…') : T('Valmentaja miettii…')}</span> : m.content}
+            {badge[i] && <small className="msg-badge">✓ {badge[i] === 'engine' ? T('Moottorin vastaus') : T('Tarkistettu moottorilla')}</small>}
           </div>
         ))}
         {!busy && msgs.length > 0 && msgs[msgs.length - 1].role === 'assistant' && hasKey && (
           <div className="chat-sugg">
-            <button className="chip" onClick={() => send('Kerro lisää.')}>Kerro lisää</button>
+            <button className="chip" onClick={() => send('Kerro lisää.')}>{T('Kerro lisää')}</button>
           </div>
         )}
         {err && <div className="msg error">{err}</div>}
@@ -176,7 +176,7 @@ export function CoachChat({
         <textarea
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder="Kysy valmentajalta…"
+          placeholder={T('Kysy valmentajalta…')}
           rows={2}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey) {
@@ -186,9 +186,9 @@ export function CoachChat({
           }}
         />
         {busy ? (
-          <button type="button" className="btn" onClick={() => ctrl.current?.abort()}>Pysäytä</button>
+          <button type="button" className="btn" onClick={() => ctrl.current?.abort()}>{T('Pysäytä')}</button>
         ) : (
-          <button className="btn primary" disabled={!draft.trim()}>Lähetä</button>
+          <button className="btn primary" disabled={!draft.trim()}>{T('Lähetä')}</button>
         )}
       </form>
     </div>

@@ -233,3 +233,13 @@ Työkalut: `npm run build` → `npm run ui-check` (kaikki sivut 3 koossa, vaalea
 - Asetukset kahdessa sarakkeessa ≥1400 px (3128 → 2055 px korkea).
 - Hiiren vihjeet: kuvakenapit näyttävät nimensä, ja nappien ja valikon linkkien vihjeessä näkyy pikanäppäin (esim. "Taktiikka (K)", "Käännä lauta (F)", "Edellinen siirto (←)").
 - Uudet näppäimet: V = vihje tehtävässä, R = Kertaus, E = Tilastot.
+
+## Englanti (päätetty 2026-12-12)
+Kierrokset: E1 pohja · E2 käyttöliittymä · E3 selitykset (moottori, valmentaja, säännöt) · E4 opetussisältö · E5 viimeistely (päivämäärät, AI englanniksi, kotisivu, oletuskieli selaimen mukaan, `EN_READY = true`).
+
+### E1 Pohja
+- `src/lib/i18n.ts`: suomi on lähdekieli. Teksti kääritään `T('…')` tai `T\`${n} tehtävää\``, ja englanti tulee tiedostosta `src/i18n/en.json` (suomi → englanti). Puuttuva käännös näyttää suomen. `tr(data)` kääntää kaikki tekstit opetusdatasta.
+- Sanakirja ladataan ennen sovelluksen moduuleja (main.tsx lataa App:n vasta sen jälkeen), vain englanninkielisille. Kielen vaihto lataa sivun uudelleen.
+- Kertakäyttöinen koodimuokkaus kääri JSX:n näkyvät tekstit (~1700 kohtaa). Suomenkielinen teksti tarkistettiin 26 sivulla merkki merkiltä samaksi kuin ennen.
+- `node scripts/i18n.mjs` (osa `npm test`): käännettävien määrä, puuttuvat (`--missing` → .tmp/i18n-missing.json), käärimättömät (`--find`).
+- Kielivalinta Asetuksissa piilossa, kunnes `EN_READY = true`. Testaus: `localStorage['ratsu.lang'] = 'en'`.

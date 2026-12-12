@@ -24,6 +24,7 @@ import { winPct } from '../lib/analysis';
 import { playMoveSound, playSan, useStepSound } from '../lib/sound';
 import { AREAS, areaById, campReturn, markArea, type Area } from '../data/campaign';
 import { recordBotGame, records } from '../lib/motivation';
+import { T } from '../lib/i18n';
 
 interface Bot {
   id: string;
@@ -172,7 +173,7 @@ function Normal({ query }: { query: URLSearchParams }) {
   const course = courseById(query.get('kurssi') ?? '');
   const gambit = gambitById(query.get('gambiitti') ?? '');
   const from = query.get('peli');
-  const back = gambit ? <Back to="gambiitit">Gambiitit</Back> : course ? <Back to={`avaukset/${course.id}`}>{course.name}</Back> : from ? <Back to={from}>Takaisin peliin</Back> : undefined;
+  const back = gambit ? <Back to="gambiitit">{T('Gambiitit')}</Back> : course ? <Back to={`avaukset/${course.id}`}>{course.name}</Back> : from ? <Back to={from}>{T('Takaisin peliin')}</Back> : undefined;
   const v = query.get('vari');
   const side = fromFen && (v === 'w' || v === 'b') ? v : undefined;
   // both views start from the top: "Aloita peli" sits far down the setup page
@@ -236,26 +237,26 @@ function Setup({
     <div className="page">
       {back}
       <PageHead
-        title={gambit ? 'Sparraa.' : 'Pelaa.'}
-        grey={gambit ? gambit.name : 'Valitse sopiva vastus.'}
-        sub={gambit ? 'Botti pelaa kurssin linjoja ja jatkaa omin päin, kun ne loppuvat.' : fen && (side ? `Peli alkaa asemasta omasta pelistäsi. Pelaat ${side === 'w' ? 'valkeilla' : 'mustilla'}.` : 'Peli alkaa valitusta asemasta.')}
+        title={gambit ? T('Sparraa.') : T('Pelaa.')}
+        grey={gambit ? gambit.name : T('Valitse sopiva vastus.')}
+        sub={gambit ? T('Botti pelaa kurssin linjoja ja jatkaa omin päin, kun ne loppuvat.') : fen && (side ? T`Peli alkaa asemasta omasta pelistäsi. Pelaat ${side === 'w' ? T('valkeilla') : T('mustilla')}.` : T('Peli alkaa valitusta asemasta.'))}
         art="play"
       />
       {open && !gambit && (
         <HubItem
           solo
-          title="Jatka kesken olevaa peliä"
-          sub={`${open.bot.name} · siirto ${Math.floor(open.moves.length / 2) + 1}`}
+          title={T('Jatka kesken olevaa peliä')}
+          sub={T`${open.bot.name} · siirto ${Math.floor(open.moves.length / 2) + 1}`}
           onClick={() => onStart(open)}
         />
       )}
       {rec && !gambit && (
-        <Card title="Suositeltu sinulle">
+        <Card title={T('Suositeltu sinulle')}>
           <div className="bot-list">{botBtn(rec)}</div>
-          <p className="muted small rec-why">{myElo ? `Sinun tasosi on noin ${myElo}.` : 'Hyvä ensimmäinen vastustaja.'}</p>
+          <p className="muted small rec-why">{myElo ? T`Sinun tasosi on noin ${myElo}.` : T('Hyvä ensimmäinen vastustaja.')}</p>
         </Card>
       )}
-      <Card title="Vastustaja">
+      <Card title={T('Vastustaja')}>
         <div className="bot-groups">
           {BOT_GROUPS.map(([name, lo, hi]) => (
             <div key={name}>
@@ -265,7 +266,7 @@ function Setup({
           ))}
         </div>
       </Card>
-      <Card title="Pelityylit">
+      <Card title={T('Pelityylit')}>
         <div className="bot-list">
           {PERSONAS.map((b) => botBtn(b))}
           {botBtn(
@@ -275,20 +276,20 @@ function Setup({
         </div>
       </Card>
       {gambit && (
-        <Card title="Sinä">
+        <Card title={T('Sinä')}>
           <div className="seg">
             {(['w', 'b'] as const).map((c) => (
               <button key={c} className={gSide === c ? 'on' : ''} onClick={() => setGSide(c)}>
-                {c === gambit.side ? 'Pelaat gambiittia' : 'Kumoat gambiitin'}
+                {c === gambit.side ? T('Pelaat gambiittia') : T('Kumoat gambiitin')}
               </button>
             ))}
           </div>
         </Card>
       )}
-      <Card title="Asetukset">
+      <Card title={T('Asetukset')}>
         <div className="play-opts">
           {!side && !gambit && (
-            <div className="seg" role="group" aria-label="Väri">
+            <div className="seg" role="group" aria-label={T('Väri')}>
               {(
                 [
                   ['w', 'Valkea'],
@@ -303,7 +304,7 @@ function Setup({
             </div>
           )}
           {!gambit && (
-            <div className="seg" role="group" aria-label="Kello">
+            <div className="seg" role="group" aria-label={T('Kello')}>
               {(Object.keys(CLOCKS) as ClockId[]).map((c) => (
                 <button key={c} className={help.clock === c ? 'on' : ''} onClick={() => practice.set((p) => ({ ...p, clock: c }))}>
                   {CLOCKS[c]}
@@ -313,16 +314,16 @@ function Setup({
           )}
           <label className="check-row">
             <input type="checkbox" checked={help.warn} onChange={(e) => practice.set((p) => ({ ...p, warn: e.target.checked }))} />
-            Varoita ennen virhettä
+            {T('Varoita ennen virhettä')}
           </label>
           <label className="check-row">
             <input type="checkbox" checked={help.threat} onChange={(e) => practice.set((p) => ({ ...p, threat: e.target.checked }))} />
-            Näytä vastustajan uhka
+            {T('Näytä vastustajan uhka')}
           </label>
         </div>
       </Card>
       <div className="play-go">
-        <Go wide onClick={start}>Aloita peli · {selected.name}</Go>
+        <Go wide onClick={start}>{T`Aloita peli · ${selected.name}`}</Go>
       </div>
     </div>
   );
@@ -665,7 +666,7 @@ function Game({ initial, eg, review, back, onNew }: { initial: GameState; eg?: E
         <div className="pstrip">
           <span className={`pdot ${g.user === 'w' ? 'b' : 'w'}`} />
           <strong>{g.bot.name}</strong> <span className="muted">(~{g.bot.elo})</span>
-          {thinking && <span className="muted small"> miettii…</span>}
+          {thinking && <span className="muted small"> {T('miettii…')}</span>}
           {g.clock && <span className={`pclock ${turn !== g.user && !g.over ? 'on' : ''}`}>{fmtClock(leftOf(g.user === 'w' ? 'b' : 'w'))}</span>}
         </div>
         <Board
@@ -680,61 +681,61 @@ function Game({ initial, eg, review, back, onNew }: { initial: GameState; eg?: E
         />
         <div className="pstrip">
           <span className={`pdot ${g.user}`} />
-          <strong>Sinä</strong>
+          <strong>{T('Sinä')}</strong>
           {g.clock && <span className={`pclock ${turn === g.user && !g.over ? 'on' : ''}`}>{fmtClock(leftOf(g.user))}</span>}
         </div>
       </div>
       <div className="side-col">
         {drill && (
-          <Card title={g.over ? (drillOk ? 'Onnistui!' : 'Ei vielä') : `${drill.name} · ${drill.goal === 'win' ? 'voita' : 'pidä tasapeli'}`}>
-            <p className="small">{g.over && !drillOk ? (drill.goal === 'win' ? 'Asema on voitettu. Kokeile uudelleen.' : 'Asema on tasapeli parhaalla puolustuksella. Kokeile uudelleen.') : drill.tip}</p>
-            {tbNow && !g.over && <p className="small muted">Tablebase: {tbText(tbNow, turn, g.user)}</p>}
-            {tbLost && <p className="small">{tbLost.text}{g.over ? '' : ' Peru siirto ja etsi parempi.'}</p>}
+          <Card title={g.over ? (drillOk ? T('Onnistui!') : T('Ei vielä')) : `${drill.name} · ${drill.goal === 'win' ? 'voita' : 'pidä tasapeli'}`}>
+            <p className="small">{g.over && !drillOk ? (drill.goal === 'win' ? T('Asema on voitettu. Kokeile uudelleen.') : T('Asema on tasapeli parhaalla puolustuksella. Kokeile uudelleen.')) : drill.tip}</p>
+            {tbNow && !g.over && <p className="small muted">{T`Tablebase: ${tbText(tbNow, turn, g.user)}`}</p>}
+            {tbLost && <p className="small">{tbLost.text}{g.over ? '' : T(' Peru siirto ja etsi parempi.')}</p>}
             {g.over && (
               <div className="row wrap">
-                <button className={`btn ${drillOk ? '' : 'primary'}`} onClick={retry}>Yritä uudelleen</button>
-                {nextDrill && <button className={`btn ${drillOk ? 'primary' : ''}`} onClick={() => navigate(`pelaa?loppupeli=${nextDrill.id}`)}>Seuraava</button>}
+                <button className={`btn ${drillOk ? '' : 'primary'}`} onClick={retry}>{T('Yritä uudelleen')}</button>
+                {nextDrill && <button className={`btn ${drillOk ? 'primary' : ''}`} onClick={() => navigate(`pelaa?loppupeli=${nextDrill.id}`)}>{T('Seuraava')}</button>}
               </div>
             )}
           </Card>
         )}
         {boss && (
-          <Card title={g.over ? (won ? 'Voitit pomon!' : 'Ei vielä') : `Pomo: ${boss.boss.name}`}>
-            {g.over && won && <Milestone big={`${AREAS.indexOf(boss) + 1}/${AREAS.length}`} text="pomoa voitettu" />}
-            <p className="small">{g.over ? (won ? (AREAS[AREAS.indexOf(boss) + 1] ? `Seuraava alue avautui: ${AREAS[AREAS.indexOf(boss) + 1].name}.` : 'Voitit kaikki pomot.') : 'Pomo pitää voittaa. Yritä uudelleen.') : `${boss.boss.goal} Pomopelissä ei ole vihjeitä eikä perumista.`}</p>
+          <Card title={g.over ? (won ? T('Voitit pomon!') : T('Ei vielä')) : T`Pomo: ${boss.boss.name}`}>
+            {g.over && won && <Milestone big={`${AREAS.indexOf(boss) + 1}/${AREAS.length}`} text={T('pomoa voitettu')} />}
+            <p className="small">{g.over ? (won ? (AREAS[AREAS.indexOf(boss) + 1] ? T`Seuraava alue avautui: ${AREAS[AREAS.indexOf(boss) + 1].name}.` : T('Voitit kaikki pomot.')) : T('Pomo pitää voittaa. Yritä uudelleen.')) : T`${boss.boss.goal} Pomopelissä ei ole vihjeitä eikä perumista.`}</p>
             {g.over && (
               <div className="row wrap">
-                {won ? <Go onClick={() => navigate(`kampanja/${AREAS[AREAS.indexOf(boss) + 1]?.id ?? boss.id}`)}>{AREAS[AREAS.indexOf(boss) + 1] ? 'Seuraava alue' : 'Tie mestariksi'}</Go> : <button className="btn primary" onClick={retry}>Yritä uudelleen</button>}
+                {won ? <Go onClick={() => navigate(`kampanja/${AREAS[AREAS.indexOf(boss) + 1]?.id ?? boss.id}`)}>{AREAS[AREAS.indexOf(boss) + 1] ? T('Seuraava alue') : T('Tie mestariksi')}</Go> : <button className="btn primary" onClick={retry}>{T('Yritä uudelleen')}</button>}
               </div>
             )}
           </Card>
         )}
         {warn && (
-          <Card title="Oletko varma?">
-            <p className="small">{warn.text}{warn.reply && ` Vastustaja vastaa ${uciLineToSan(warn.m.fenAfter, [warn.reply])[0]}.`}</p>
+          <Card title={T('Oletko varma?')}>
+            <p className="small">{warn.text}{warn.reply && T` Vastustaja vastaa ${uciLineToSan(warn.m.fenAfter, [warn.reply])[0]}.`}</p>
             <div className="row wrap">
-              <button className="btn primary" onClick={() => setWarn(null)}>Valitse toinen</button>
-              <button className="btn" onClick={() => commit(warn.m)}>Pelaa silti</button>
+              <button className="btn primary" onClick={() => setWarn(null)}>{T('Valitse toinen')}</button>
+              <button className="btn" onClick={() => commit(warn.m)}>{T('Pelaa silti')}</button>
             </div>
           </Card>
         )}
-        <Card title={g.over ? g.over : thinking ? 'Botti miettii…' : checking ? 'Tarkistan siirron…' : turn === g.user ? 'Sinun vuorosi' : ''}>
-          {shownThreat && !g.over && !warn && <p className="small">Uhka: {shownThreat.san}</p>}
+        <Card title={g.over ? g.over : thinking ? T('Botti miettii…') : checking ? T('Tarkistan siirron…') : turn === g.user ? T('Sinun vuorosi') : ''}>
+          {shownThreat && !g.over && !warn && <p className="small">{T`Uhka: ${shownThreat.san}`}</p>}
           {g.over ? (
             <div className="row wrap">
-              <button className={`btn ${drill ? '' : 'primary'}`} onClick={analyze}>Analysoi peli</button>
-              <button className="btn" onClick={onNew}>{review ? 'Takaisin kertaukseen' : drill ? (campReturn() ? 'Takaisin kampanjaan' : 'Kaikki loppupelit') : boss ? boss.name : 'Uusi peli'}</button>
+              <button className={`btn ${drill ? '' : 'primary'}`} onClick={analyze}>{T('Analysoi peli')}</button>
+              <button className="btn" onClick={onNew}>{review ? T('Takaisin kertaukseen') : drill ? (campReturn() ? T('Takaisin kampanjaan') : T('Kaikki loppupelit')) : boss ? boss.name : T('Uusi peli')}</button>
             </div>
           ) : (
             <div className="row wrap">
-              {!boss && <button className="btn" onClick={getHint} disabled={!canMove || !!warn}>{hint && !hint.full ? 'Näytä siirto' : 'Vihje'}</button>}
-              {!boss && <button className="btn" onClick={undo} disabled={g.moves.length === 0}>Peru siirto</button>}
-              <button className="btn ghost" onClick={resign}>Luovuta</button>
-              {drill || boss ? <button className="btn ghost" onClick={retry} disabled={!g.moves.length}>Alusta</button> : <button className="btn ghost" onClick={onNew}>Uusi peli</button>}
-              <button className="btn ghost" onClick={() => blindPref.set(!blind)}>{blind ? 'Näytä nappulat' : 'Sokkopeli'}</button>
+              {!boss && <button className="btn" onClick={getHint} disabled={!canMove || !!warn}>{hint && !hint.full ? T('Näytä siirto') : T('Vihje')}</button>}
+              {!boss && <button className="btn" onClick={undo} disabled={g.moves.length === 0}>{T('Peru siirto')}</button>}
+              <button className="btn ghost" onClick={resign}>{T('Luovuta')}</button>
+              {drill || boss ? <button className="btn ghost" onClick={retry} disabled={!g.moves.length}>{T('Alusta')}</button> : <button className="btn ghost" onClick={onNew}>{T('Uusi peli')}</button>}
+              <button className="btn ghost" onClick={() => blindPref.set(!blind)}>{blind ? T('Näytä nappulat') : T('Sokkopeli')}</button>
             </div>
           )}
-          {blind && !g.over && <p className="muted small">Sokkopeli: nappulat ovat piilossa. Siirrä napauttamalla lähtö- ja kohderuutua.</p>}
+          {blind && !g.over && <p className="muted small">{T('Sokkopeli: nappulat ovat piilossa. Siirrä napauttamalla lähtö- ja kohderuutua.')}</p>}
         </Card>
         {g.moves.length > 0 && (
           <Card>
@@ -745,7 +746,7 @@ function Game({ initial, eg, review, back, onNew }: { initial: GameState; eg?: E
               startColor={startTurn}
               startNumber={+g.startFen.split(' ')[5] || 1}
             />
-            {view !== null && <button className="btn small" onClick={() => setView(null)}>Palaa nykyiseen asemaan</button>}
+            {view !== null && <button className="btn small" onClick={() => setView(null)}>{T('Palaa nykyiseen asemaan')}</button>}
           </Card>
         )}
       </div>

@@ -32,6 +32,7 @@ import { navigate } from '../lib/router';
 import { leftRepertoire, posKey, repDueNow, START } from '../lib/repertoire';
 import { COURSES } from '../data/openingCourses';
 import type { Score } from '../lib/engine';
+import { T } from '../lib/i18n';
 
 /** Engine eval for a chat question; gives up after 15 s. */
 const evalWithin = (fen: string) => Promise.race([evalOnce(fen, 16), new Promise<null>((r) => setTimeout(() => r(null), 15000))]);
@@ -100,11 +101,11 @@ export function Review({ id, startPly, back }: { id: string; startPly?: number; 
       if (x && !activity.get().some((a) => a.k === 'review' && a.d === id && a.t >= dayStart())) logActivity('review', id);
     });
   }, [id]);
-  if (g === undefined) return <Spinner text="Ladataan peliä…" />;
+  if (g === undefined) return <Spinner text={T('Ladataan peliä…')} />;
   if (g === null)
     return (
-      <Card title="Peliä ei löytynyt">
-        <button className="btn" onClick={() => navigate('analyysi')}>Takaisin</button>
+      <Card title={T('Peliä ei löytynyt')}>
+        <button className="btn" onClick={() => navigate('analyysi')}>{T('Takaisin')}</button>
       </Card>
     );
   return <ReviewView key={id} g={g} startPly={startPly} back={back} />;
@@ -396,14 +397,14 @@ function ReviewView({ g, startPly, back }: { g: StoredGame; startPly?: number; b
   const player = (c: 'w' | 'b') => (
     <div className="pstrip">
       {c === top && (
-        <a className="strip-back" href={back ? '#/' + back : '#/analyysi'} aria-label={back ? 'Takaisin kertaukseen' : 'Takaisin peleihin'}>
+        <a className="strip-back" href={back ? '#/' + back : '#/analyysi'} aria-label={back ? T('Takaisin kertaukseen') : T('Takaisin peleihin')}>
           <Icon name="back" />
         </a>
       )}
       <span className={`pdot ${c}`} />
       <strong>{c === 'w' ? a.meta.white : a.meta.black}</strong>
       {(c === 'w' ? a.meta.whiteElo : a.meta.blackElo) && <span className="muted">({c === 'w' ? a.meta.whiteElo : a.meta.blackElo})</span>}
-      {me === c && <span className="tag">sinä</span>}
+      {me === c && <span className="tag">{T('sinä')}</span>}
       <Material fen={boardFen} color={c} showEven={c !== top} />
       <span className="acc">{n1(a.accuracy[c])}</span>
     </div>
@@ -421,17 +422,17 @@ function ReviewView({ g, startPly, back }: { g: StoredGame; startPly?: number; b
     <Card>
       <div className="engine-toggle">
         <span className="row">
-          <Icon name="engine" /> Moottori
+          <Icon name="engine" /> {T('Moottori')}
         </span>
         <span className="row">
           <button
             className="btn small"
-            title="Jatka tästä asemasta konetta vastaan"
+            title={T('Jatka tästä asemasta konetta vastaan')}
             onClick={() => navigate(`pelaa?fen=${encodeURIComponent(fen)}&vari=${me ?? fen.split(' ')[1]}&peli=${encodeURIComponent(`peli/${g.summary.id}?siirto=${curPly}`)}`)}
           >
-            <Icon name="play" /> Pelaa tästä
+            <Icon name="play" /> {T('Pelaa tästä')}
           </button>
-          <button className={`switch ${engineOn ? 'on' : ''}`} aria-label="Moottori" aria-pressed={engineOn} onClick={() => setEngine(!engineOn)} />
+          <button className={`switch ${engineOn ? 'on' : ''}`} aria-label={T('Moottori')} aria-pressed={engineOn} onClick={() => setEngine(!engineOn)} />
         </span>
       </div>
       {engineOn && <Reveal><EngineLines fen={fen} result={live} onPlay={playLine} depthTarget={22} rows={3} /></Reveal>}
@@ -441,7 +442,7 @@ function ReviewView({ g, startPly, back }: { g: StoredGame; startPly?: number; b
   return (
     <div className={`analysis-layout still tall ${back ? 'has-back' : ''} ${tab !== 'summary' ? 'pinned' : ''}`}>
       <div className="board-col" onWheel={onWheel}>
-        {back && <Back to={back}>Takaisin kertaukseen</Back>}
+        {back && <Back to={back}>{T('Takaisin kertaukseen')}</Back>}
         <div className="pin">
         {player(top)}
         <div className="board-row">
@@ -459,7 +460,7 @@ function ReviewView({ g, startPly, back }: { g: StoredGame; startPly?: number; b
         </div>
         {player(top === 'w' ? 'b' : 'w')}
         <NavButtons onFirst={first} onPrev={prev} onNext={next} onLast={end}>
-          <button onClick={() => setFlip(!flip)} aria-label="Käännä lauta">
+          <button onClick={() => setFlip(!flip)} aria-label={T('Käännä lauta')}>
             <Icon name="flip" />
           </button>
         </NavButtons>
@@ -469,10 +470,10 @@ function ReviewView({ g, startPly, back }: { g: StoredGame; startPly?: number; b
 
       <div className="side-col" ref={side}>
         <div className="tabs" role="tablist">
-          <button role="tab" aria-selected={tab === 'summary'} className={tab === 'summary' ? 'on' : ''} onClick={() => setTab('summary')}>Katsaus</button>
-          <button role="tab" aria-selected={tab === 'moves'} className={tab === 'moves' ? 'on' : ''} onClick={() => setTab('moves')}>Siirrot</button>
-          <button role="tab" aria-selected={tab === 'insights'} className={tab === 'insights' ? 'on' : ''} onClick={() => setTab('insights')}>Oivallukset</button>
-          <button role="tab" aria-selected={tab === 'ai'} className={tab === 'ai' ? 'on' : ''} onClick={() => setTab('ai')}>Valmentaja</button>
+          <button role="tab" aria-selected={tab === 'summary'} className={tab === 'summary' ? 'on' : ''} onClick={() => setTab('summary')}>{T('Katsaus')}</button>
+          <button role="tab" aria-selected={tab === 'moves'} className={tab === 'moves' ? 'on' : ''} onClick={() => setTab('moves')}>{T('Siirrot')}</button>
+          <button role="tab" aria-selected={tab === 'insights'} className={tab === 'insights' ? 'on' : ''} onClick={() => setTab('insights')}>{T('Oivallukset')}</button>
+          <button role="tab" aria-selected={tab === 'ai'} className={tab === 'ai' ? 'on' : ''} onClick={() => setTab('ai')}>{T('Valmentaja')}</button>
         </div>
 
         <div className="tabpane" hidden={tab !== 'summary'}>
@@ -494,33 +495,33 @@ function ReviewView({ g, startPly, back }: { g: StoredGame; startPly?: number; b
               />
             ) : vari ? (
               <Card
-                title={vari.best ? 'Paras jatko' : 'Oma muunnelma'}
-                actions={<button className="btn small" onClick={backToGame}>Palaa peliin</button>}
+                title={vari.best ? T('Paras jatko') : T('Oma muunnelma')}
+                actions={<button className="btn small" onClick={backToGame}>{T('Palaa peliin')}</button>}
               >
                 <Steady>
                   {vari.best && vi === 1 && <BestVs p={a.plies[vari.best - 1]} />}
                   <div className="vari-move">
                     <span className="label-pill">
-                      {vp ? <ClsIcon cls={vp.cls} size={20} title={false} /> : <span className="spinner" />} {vp ? CLS_INFO[vp.cls].label : 'Arvioidaan…'}
+                      {vp ? <ClsIcon cls={vp.cls} size={20} title={false} /> : <span className="spinner" />} {vp ? CLS_INFO[vp.cls].label : T('Arvioidaan…')}
                     </span>
                     <h2>
                       {moveNo(vari.base + vi, (vari.base + vi) % 2 === (startTurn === 'w' ? 1 : 0) ? 'w' : 'b')} {vari.moves[vi - 1].san}
                     </h2>
                     <div className="wp-line">
-                      Arvio <b>{vp ? formatScore(evals[vi]?.lines[0]?.s) : '…'}</b>
+                      {T('Arvio')} <b>{vp ? formatScore(evals[vi]?.lines[0]?.s) : '…'}</b>
                       {vp && Math.abs(vp.wpBefore - vp.wpAfter) >= 1 && (
                         <>
-                          {' '}· voittomahdollisuus <b>{Math.round(vp.wpBefore)} %</b> → <b>{Math.round(vp.wpAfter)} %</b>
+                          {' '}{T('· voittomahdollisuus')} <b>{Math.round(vp.wpBefore)} %</b> → <b>{Math.round(vp.wpAfter)} %</b>
                         </>
                       )}
                     </div>
                     <div className="bubble">
                       {vari.best && vi === 1 && a.plies[vari.best - 1].uci !== vari.moves[0].uci && (
                         <span className="why-of">
-                          Pelissä tuli {moveNo(vari.best, a.plies[vari.best - 1].color)} {a.plies[vari.best - 1].san}
+                          {T`Pelissä tuli ${moveNo(vari.best, a.plies[vari.best - 1].color)} ${a.plies[vari.best - 1].san}`}
                         </span>
                       )}
-                      {why ?? <span className="muted">Moottori arvioi siirtoa.</span>}
+                      {why ?? <span className="muted">{T('Moottori arvioi siirtoa.')}</span>}
                     </div>
                   </div>
                 </Steady>
@@ -536,13 +537,13 @@ function ReviewView({ g, startPly, back }: { g: StoredGame; startPly?: number; b
                   {moveNo(p.ply, p.color)} {p.san}
                 </h2>
                 <div className="wp-line">
-                  Arvio <b>{formatScore(a.positions[p.ply]?.lines[0]?.s)}</b>
+                  {T('Arvio')} <b>{formatScore(a.positions[p.ply]?.lines[0]?.s)}</b>
                   {Math.abs(p.wpBefore - p.wpAfter) >= 1 && (
                     <>
-                      {' '}· voittomahdollisuus <b>{Math.round(p.wpBefore)} %</b> → <b>{Math.round(p.wpAfter)} %</b>
+                      {' '}{T('· voittomahdollisuus')} <b>{Math.round(p.wpBefore)} %</b> → <b>{Math.round(p.wpAfter)} %</b>
                     </>
                   )}
-                  {p.clock !== undefined && <> · kello {clockFmt(p.clock)}</>}
+                  {p.clock !== undefined && <> {T`· kello ${clockFmt(p.clock)}`}</>}
                 </div>
                 {p.opening && <div className="muted small">{p.opening}</div>}
                 <div className="bubble">{why}</div>
@@ -551,47 +552,47 @@ function ReviewView({ g, startPly, back }: { g: StoredGame; startPly?: number; b
                 <div className="move-actions">
                   {err && (
                     <button className="btn primary" onClick={() => startRetry(p.ply)}>
-                      <Icon name="retry" /> Yritä uudelleen
+                      <Icon name="retry" /> {T('Yritä uudelleen')}
                     </button>
                   )}
                   {(more || !err) && a.positions[p.ply - 1]?.lines[0]?.pv.length ? (
                     <button className="btn" onClick={() => showBest(p.ply)}>
-                      <Icon name="bulb" /> Paras jatko
+                      <Icon name="bulb" /> {T('Paras jatko')}
                     </button>
                   ) : null}
                   {more && err && (
                     <button className="btn" disabled={threatView === 'wait'} onClick={() => showThreat(p)}>
-                      Vastustajan uhka
+                      {T('Vastustajan uhka')}
                     </button>
                   )}
                   <button className="btn" onClick={nextMistake}>
-                    Seuraava virhe <Icon name="chev" />
+                    {T('Seuraava virhe')} <Icon name="chev" />
                   </button>
                 </div>
                 <button className="btn ghost small more-toggle" aria-expanded={more} onClick={() => setMore(!more)}>
-                  {more ? 'Näytä vähemmän' : 'Näytä lisää'}
+                  {more ? T('Näytä vähemmän') : T('Näytä lisää')}
                 </button>
-                {threatView === 'wait' && <p className="muted small">Lasketaan…</p>}
-                {threatView === 'none' && <p className="small">Ei suoraa uhkaa ennen siirtoasi.</p>}
-                {tv && <p className="small">Ennen siirtoasi vastustaja uhkasi <b>{tv.san}</b> (punainen nuoli).</p>}
+                {threatView === 'wait' && <p className="muted small">{T('Lasketaan…')}</p>}
+                {threatView === 'none' && <p className="small">{T('Ei suoraa uhkaa ennen siirtoasi.')}</p>}
+                {tv && <p className="small">{T('Ennen siirtoasi vastustaja uhkasi')} <b>{tv.san}</b> {T('(punainen nuoli).')}</p>}
                 {ERR.has(p.cls) && me && p.color === me && <MoveNote k={`${g.summary.id}:${p.ply}`} />}
               </Card>
             ) : (
               <Card className="move-card">
-                <h2>Alkuasema</h2>
+                <h2>{T('Alkuasema')}</h2>
                 <p className="muted">
                   {a.opening ? (
                     <>
-                      Avaus: <strong>{a.opening.name}</strong> ({a.opening.eco})
+                      {T('Avaus:')} <strong>{a.opening.name}</strong> ({a.opening.eco})
                     </>
                   ) : (
-                    'Selaa peliä nuolinäppäimillä tai napauttamalla siirtoja.'
+                    T('Selaa peliä nuolinäppäimillä tai napauttamalla siirtoja.')
                   )}
                 </p>
                 <div className="move-actions">
-                  <button className="btn primary" onClick={() => go(1)}>Aloita katsaus</button>
+                  <button className="btn primary" onClick={() => go(1)}>{T('Aloita katsaus')}</button>
                   <button className="btn" onClick={nextMistake}>
-                    Ensimmäinen virhe <Icon name="chev" />
+                    {T('Ensimmäinen virhe')} <Icon name="chev" />
                   </button>
                 </div>
               </Card>
@@ -612,7 +613,7 @@ function ReviewView({ g, startPly, back }: { g: StoredGame; startPly?: number; b
         {seen.ai && (
           <div className="tabpane" hidden={tab !== 'ai'}>
           <LessonCard l={ls} onTouch={() => setRefPin(null)} />
-          <Card title="Kysy pelistä">
+          <Card title={T('Kysy pelistä')}>
             <CoachChat
               context={(i) => {
                 const at = lf && ls.p ? ls.p.ply : vari ? 0 : ply;
@@ -658,21 +659,21 @@ function RepLeave({ a, me, onMoment }: { a: GameAnalysis; me: 'w' | 'b'; onMomen
   const path = a.plies.slice(0, lv.ply - 1).map((x) => x.san).join(' ');
   const course = lv.expected && lv.expected.from !== 'own' ? COURSES.find((c) => c.name === lv.expected!.from) : undefined;
   return (
-    <Card title="Repertuaari">
+    <Card title={T('Repertuaari')}>
       <p className="small" style={{ margin: '0 0 10px' }}>
         {lv.kind === 'left'
-          ? <>Poistuit repertuaaristasi: <b>{no(lv.played)}</b> (sinun: {no(lv.expected!.san)})</>
-          : <>Repertuaarisi loppui siirrossa <b>{no(lv.played)}</b>.</>}
+          ? <>{T('Poistuit repertuaaristasi:')} <b>{no(lv.played)}</b> {T('(sinun:')} {no(lv.expected!.san)})</>
+          : <>{T('Repertuaarisi loppui siirrossa')} <b>{no(lv.played)}</b>.</>}
       </p>
       <div className="row">
-        <button className="btn small" onClick={() => onMoment(lv.ply)}>Näytä siirto</button>
+        <button className="btn small" onClick={() => onMoment(lv.ply)}>{T('Näytä siirto')}</button>
         {lv.kind === 'ended' && (
-          <button className="btn small" onClick={() => navigate(`repertuaari/rakenna?vari=${me}&polku=${encodeURIComponent(path)}`)}>Lisää vastaus</button>
+          <button className="btn small" onClick={() => navigate(`repertuaari/rakenna?vari=${me}&polku=${encodeURIComponent(path)}`)}>{T('Lisää vastaus')}</button>
         )}
         {lv.kind === 'left' && lv.expected!.from === 'own' && (
-          <button className="btn small" disabled={ok} onClick={() => { repDueNow(me, lv.fen); setOk(true); }}>{ok ? 'Lisätty' : 'Lisää kertaukseen'}</button>
+          <button className="btn small" disabled={ok} onClick={() => { repDueNow(me, lv.fen); setOk(true); }}>{ok ? T('Lisätty') : T('Lisää kertaukseen')}</button>
         )}
-        {course && <button className="btn small" onClick={() => navigate(`avaukset/${course.id}`)}>Kertaa kurssi</button>}
+        {course && <button className="btn small" onClick={() => navigate(`avaukset/${course.id}`)}>{T('Kertaa kurssi')}</button>}
       </div>
     </Card>
   );
@@ -708,12 +709,12 @@ const Summary = memo(function Summary({
     <div className="sum-player">
       <span className="name">
         {c === 'w' ? a.meta.white : a.meta.black}
-        {me === c && <span className="muted"> (sinä)</span>}
+        {me === c && <span className="muted"> {T('(sinä)')}</span>}
       </span>
       <span className={`acc-box ${c}`}>{n1(a.accuracy[c])}</span>
-      {refAcc && <span className="ref-acc" title="Chess.comin oma tarkkuus tälle pelille">chess.com {n1(refAcc[c])}</span>}
+      {refAcc && <span className="ref-acc" title={T('Chess.comin oma tarkkuus tälle pelille')}>{T`chess.com ${n1(refAcc[c])}`}</span>}
       <span className="rating-est">
-        Pelasi kuin <b>{a.rating[c]}</b>
+        {T('Pelasi kuin')} <b>{a.rating[c]}</b>
       </span>
     </div>
   );
@@ -723,13 +724,13 @@ const Summary = memo(function Summary({
         <div className="sum-head">
           {side('w')}
           <div className="sum-mid">
-            <div className="small">Tarkkuus</div>
+            <div className="small">{T('Tarkkuus')}</div>
             <div className="result">{a.meta.result}</div>
           </div>
           {side('b')}
         </div>
         <EvalGraph a={a} ply={ply} onSelect={onGraph} />
-        <Go wide onClick={onStart}>{ply > 0 ? 'Jatka katsausta' : 'Aloita katsaus'}</Go>
+        <Go wide onClick={onStart}>{ply > 0 ? T('Jatka katsausta') : T('Aloita katsaus')}</Go>
       </Card>
 
       <Card>
@@ -767,8 +768,8 @@ const Summary = memo(function Summary({
 
       {cards > 0 && (
         <div className="new-games">
-          <span>+{cards} {cards === 1 ? 'kortti' : 'korttia'} kertaukseen</span>
-          <button className="btn small" onClick={() => navigate('kertaus')}>Kertaa nyt</button>
+          <span>+{cards} {cards === 1 ? T('kortti') : T('korttia')} {T('kertaukseen')}</span>
+          <button className="btn small" onClick={() => navigate('kertaus')}>{T('Kertaa nyt')}</button>
         </div>
       )}
 
@@ -777,7 +778,7 @@ const Summary = memo(function Summary({
       {me && <RepLeave a={a} me={me} onMoment={onMoment} />}
 
       {moments.length > 0 && (
-        <Card title="Avainhetket">
+        <Card title={T('Avainhetket')}>
           <div className="km-list">
             {moments.map((x) => (
               <button key={x.ply} className="km" onClick={() => onMoment(x.ply)}>
@@ -785,7 +786,7 @@ const Summary = memo(function Summary({
                 <span className="t">
                   {moveNo(x.ply, x.color)} {x.san} · {CLS_INFO[x.cls].label}
                   <small>
-                    {x.bestSan && x.bestUci !== x.uci && !GOODISH.has(x.cls) ? `Paras oli ${x.bestSan}` : x.color === me ? 'Sinun siirtosi' : 'Vastustajan siirto'}
+                    {x.bestSan && x.bestUci !== x.uci && !GOODISH.has(x.cls) ? T`Paras oli ${x.bestSan}` : x.color === me ? T('Sinun siirtosi') : T('Vastustajan siirto')}
                     {' · '}
                     {formatScore(a.positions[x.ply]?.lines[0]?.s)}
                   </small>
@@ -802,22 +803,22 @@ const Summary = memo(function Summary({
       <Card>
         {a.opening && (
           <p className="small">
-            Avaus: <strong>{a.opening.name}</strong> <span className="muted">({a.opening.eco})</span>
+            {T('Avaus:')} <strong>{a.opening.name}</strong> <span className="muted">({a.opening.eco})</span>
             {cid && (
               <>
                 {' '}
-                · <a className="tlink" href={`#/avaukset/${cid}`}>Opettele tämä avaus</a>
+                · <a className="tlink" href={`#/avaukset/${cid}`}>{T('Opettele tämä avaus')}</a>
               </>
             )}
           </p>
         )}
         <div className="row wrap">
-          <button className="btn small" onClick={shareCard}>Jaa kuvana</button>
-          <button className="btn small" onClick={async () => flash((await copyText(pgn)) ? 'PGN kopioitu' : 'Kopiointi ei onnistunut')}>Kopioi PGN</button>
-          <button className="btn small" onClick={() => download(`${base}.pgn`, pgn, 'application/x-chess-pgn')}>Lataa PGN</button>
+          <button className="btn small" onClick={shareCard}>{T('Jaa kuvana')}</button>
+          <button className="btn small" onClick={async () => flash((await copyText(pgn)) ? 'PGN kopioitu' : 'Kopiointi ei onnistunut')}>{T('Kopioi PGN')}</button>
+          <button className="btn small" onClick={() => download(`${base}.pgn`, pgn, 'application/x-chess-pgn')}>{T('Lataa PGN')}</button>
           {done && <span className="muted small" role="status">{done}</span>}
         </div>
-        <p className="muted small">Analyysi: Stockfish 19, syvyys {a.depth}.</p>
+        <p className="muted small">{T`Analyysi: Stockfish 19, syvyys ${a.depth}.`}</p>
       </Card>
     </>
   );
@@ -871,18 +872,18 @@ function RetryCard({ played, tried, tryP, onAgain, onShow, onNext, onBack }: {
 }) {
   const found = tryP && FOUND.has(tryP.cls);
   return (
-    <Card className="move-card retry-card" title="Yritä uudelleen" actions={<button className="btn small" onClick={onBack}>Palaa peliin</button>}>
+    <Card className="move-card retry-card" title={T('Yritä uudelleen')} actions={<button className="btn small" onClick={onBack}>{T('Palaa peliin')}</button>}>
       {!tried ? (
         <>
           <div className="bubble">
-            Pelissä tuli {moveNo(played.ply, played.color)} {played.san}. Etsi parempi siirto ja tee se laudalla.
+            {T`Pelissä tuli ${moveNo(played.ply, played.color)} ${played.san}. Etsi parempi siirto ja tee se laudalla.`}
           </div>
           <div className="move-actions">
-            <button className="btn" onClick={onShow}><Icon name="bulb" /> Näytä ratkaisu</button>
+            <button className="btn" onClick={onShow}><Icon name="bulb" /> {T('Näytä ratkaisu')}</button>
           </div>
         </>
       ) : !tryP ? (
-        <div className="bubble"><span className="spinner" /> Arvioidaan {tried}…</div>
+        <div className="bubble"><span className="spinner" /> {T('Arvioidaan')} {tried}…</div>
       ) : (
         <>
           <span className="label-pill">
@@ -891,16 +892,16 @@ function RetryCard({ played, tried, tryP, onAgain, onShow, onNext, onBack }: {
           <h2>{moveNo(played.ply, played.color)} {tried}</h2>
           <div className={`bubble ${found ? 'ok' : ''}`}>
             {found
-              ? tryP.uci === played.bestUci ? 'Oikein! Tämä on moottorin paras siirto.' : 'Hyvä siirto! Se pitää aseman yhtä hyvänä kuin paras vaihtoehto.'
-              : tryP.wpAfter > played.wpAfter + 2 ? `Parempi kuin ${played.san}, mutta vahvempikin siirto löytyy.` : 'Tämäkään ei pidä asemaa. Kokeile toista siirtoa.'}
+              ? tryP.uci === played.bestUci ? T('Oikein! Tämä on moottorin paras siirto.') : T('Hyvä siirto! Se pitää aseman yhtä hyvänä kuin paras vaihtoehto.')
+              : tryP.wpAfter > played.wpAfter + 2 ? T`Parempi kuin ${played.san}, mutta vahvempikin siirto löytyy.` : T('Tämäkään ei pidä asemaa. Kokeile toista siirtoa.')}
           </div>
           <div className="move-actions">
             {found ? (
-              <button className="btn primary" onClick={onNext}>Seuraava virhe <Icon name="chev" /></button>
+              <button className="btn primary" onClick={onNext}>{T('Seuraava virhe')} <Icon name="chev" /></button>
             ) : (
               <>
-                <button className="btn primary" onClick={onAgain}><Icon name="retry" /> Yritä uudelleen</button>
-                <button className="btn" onClick={onShow}><Icon name="bulb" /> Näytä ratkaisu</button>
+                <button className="btn primary" onClick={onAgain}><Icon name="retry" /> {T('Yritä uudelleen')}</button>
+                <button className="btn" onClick={onShow}><Icon name="bulb" /> {T('Näytä ratkaisu')}</button>
               </>
             )}
           </div>
@@ -919,12 +920,12 @@ function BestVs({ p }: { p: PlyAnalysis }) {
         <b>{p.bestSan}</b>
         <small>{Math.round(p.wpBefore)} %</small>
       </span>
-      <span className="bw-vs">vs</span>
+      <span className="bw-vs">{T('vs')}</span>
       <span className="bw bad">
         <b>{p.san}</b>
         <small>{Math.round(p.wpAfter)} %</small>
       </span>
-      <span className="bw-note">voitto&shy;mahdollisuus</span>
+      <span className="bw-note">{T('voitto­mahdollisuus')}</span>
     </div>
   );
 }
@@ -947,9 +948,9 @@ function TopMoves({ fen, lines, played, tag = 'pelattu', onPlay }: { fen: string
   if (!count) return null;
   return (
     <div className="top-moves">
-      <div className="tm-h">{count > 1 ? `${count} parasta siirtoa` : 'Paras siirto'}</div>
+      <div className="tm-h">{count > 1 ? T`${count} parasta siirtoa` : T('Paras siirto')}</div>
       {rows.map(({ l, san, rest }, i) => (
-        <button key={i} className={`tm-row ${i === 0 ? 'first' : ''}`} onClick={() => onPlay(l.pv, i)} title="Pelaa laudalla">
+        <button key={i} className={`tm-row ${i === 0 ? 'first' : ''}`} onClick={() => onPlay(l.pv, i)} title={T('Pelaa laudalla')}>
           <span className="tm-rank">{i + 1}</span>
           <span className="tm-main">
             <b className="tm-san">{san}</b>
@@ -983,7 +984,7 @@ function VariLine({ baseFen, moves, plies, idx, onSelect }: { baseFen: string; m
           <span key={i} className="vl-item">
             {k % 2 === 0 ? <span className="vl-no">{no}.</span> : i === 0 ? <span className="vl-no">{no}…</span> : null}
             <button className={`vl-mv ${i === idx - 1 ? 'on' : ''}`} onClick={() => onSelect(i + 1)}>
-              {c ? <ClsIcon cls={c} size={15} /> : <span className="vl-wait" title="Arvioidaan…" />}
+              {c ? <ClsIcon cls={c} size={15} /> : <span className="vl-wait" title={T('Arvioidaan…')} />}
               {m.san}
             </button>
           </span>
@@ -1010,13 +1011,13 @@ function MoveNote({ k }: { k: string }) {
   if (!open && !notes[k])
     return (
       <button className="btn ghost small more-toggle" onClick={() => setOpen(true)}>
-        Lisää muistiinpano
+        {T('Lisää muistiinpano')}
       </button>
     );
   const note = (
     <label className="move-note">
-      <span className="small muted">Mitä ajattelit?</span>
-      <textarea rows={2} autoFocus={open} value={v} maxLength={300} onChange={(e) => setV(e.target.value)} onBlur={save} placeholder="Esim. en nähnyt lähetin hyökkäystä" />
+      <span className="small muted">{T('Mitä ajattelit?')}</span>
+      <textarea rows={2} autoFocus={open} value={v} maxLength={300} onChange={(e) => setV(e.target.value)} onBlur={save} placeholder={T('Esim. en nähnyt lähetin hyökkäystä')} />
     </label>
   );
   return open && !notes[k] ? <Reveal>{note}</Reveal> : note;

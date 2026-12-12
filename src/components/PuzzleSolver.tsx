@@ -4,6 +4,7 @@ import { Chess } from 'chess.js';
 import { Board, uciArrow, type BoardMove } from './Board';
 import type { Puzzle } from '../lib/puzzles';
 import { playMoveSound, playSan } from '../lib/sound';
+import { T } from '../lib/i18n';
 
 export type PuzzleState = 'playing' | 'solved' | 'failed';
 
@@ -138,13 +139,13 @@ export function PuzzleSolver({
   if (hint === 1 && myTurn) hl[puzzle.moves[k].slice(0, 2)] = { backgroundColor: 'rgba(233,80,31,0.55)' };
 
   let status: React.ReactNode;
-  if (state === 'solved') status = <span className="ok-text">{failed ? 'Ratkaistu (virheen jälkeen).' : 'Oikein! Tehtävä ratkaistu.'}</span>;
-  else if (state === 'failed') status = <span className="error-text">{strict ? 'Väärin.' : 'Ratkaisu näytetty.'}</span>;
-  else if (flash) status = <span className="error-text">Ei aivan – yritä uudelleen.</span>;
-  else if (k === 0) status = <span className="muted">Vastustaja siirtää…</span>;
-  else if (locked && !blind) status = <span className="muted">Vastaa ensin kysymykseen.</span>;
-  else if (locked) status = <span className="muted">Muista asema.</span>;
-  else if (myTurn) status = <span>Sinun vuorosi: löydä paras siirto {solver === 'w' ? 'valkeilla' : 'mustilla'}.</span>;
+  if (state === 'solved') status = <span className="ok-text">{failed ? T('Ratkaistu (virheen jälkeen).') : T('Oikein! Tehtävä ratkaistu.')}</span>;
+  else if (state === 'failed') status = <span className="error-text">{strict ? T('Väärin.') : T('Ratkaisu näytetty.')}</span>;
+  else if (flash) status = <span className="error-text">{T('Ei aivan – yritä uudelleen.')}</span>;
+  else if (k === 0) status = <span className="muted">{T('Vastustaja siirtää…')}</span>;
+  else if (locked && !blind) status = <span className="muted">{T('Vastaa ensin kysymykseen.')}</span>;
+  else if (locked) status = <span className="muted">{T('Muista asema.')}</span>;
+  else if (myTurn) status = <span>{T('Sinun vuorosi: löydä paras siirto')} {solver === 'w' ? T('valkeilla') : T('mustilla')}.</span>;
   else status = <span className="muted">…</span>;
 
   return (
@@ -167,7 +168,7 @@ export function PuzzleSolver({
       <div className="puzzle-bar">
         <span className={`pdot ${solver}`} />
         <div className="grow">{status}</div>
-        {showRating && <span className="muted small">Vaikeus {puzzle.rating}</span>}
+        {showRating && <span className="muted small">{T`Vaikeus ${puzzle.rating}`}</span>}
       </div>
       {state === 'playing' && !strict && (
         <div className="row wrap">
@@ -178,9 +179,9 @@ export function PuzzleSolver({
             }
             setHint(Math.min(2, hint + 1));
           }}>
-            {hint === 0 ? 'Vihje' : 'Näytä siirto'}
+            {hint === 0 ? T('Vihje') : T('Näytä siirto')}
           </button>
-          <button className="btn small ghost" disabled={k === 0} onClick={reveal}>Näytä ratkaisu</button>
+          <button className="btn small ghost" disabled={k === 0} onClick={reveal}>{T('Näytä ratkaisu')}</button>
         </div>
       )}
       {footer?.(state, reveal)}

@@ -5,6 +5,7 @@ import { CLS_INFO } from '../lib/analysis';
 import { fiOpeningName } from '../lib/openings';
 import { navigate } from '../lib/router';
 import { createLocalStore, loadGame, shortDate, useGameIndex, type StoredGame } from '../lib/storage';
+import { T } from '../lib/i18n';
 
 export const guessStats = createLocalStore<{ pts: number; max: number; moves: number }>('ratsu.guess', { pts: 0, max: 0, moves: 0 });
 
@@ -18,15 +19,15 @@ export function Guess({ id }: { id?: string }) {
   if (!games.length)
     return (
       <div className="page narrow">
-        <Back to="harjoittele">Harjoittele</Back>
-        <PageHead title="Arvaa siirto." grey="Pelaa omat pelisi uudelleen." />
-        <Card title="Ei omia pelejä">
-          <p className="small">Analysoi ensin omia pelejäsi. Lisää käyttäjätunnus asetuksiin, jotta Ratsu tietää, kummalla värillä pelasit.</p>
-          <Go onClick={() => navigate('analyysi')}>Analysoi pelejä</Go>
+        <Back to="harjoittele">{T('Harjoittele')}</Back>
+        <PageHead title={T('Arvaa siirto.')} grey={T('Pelaa omat pelisi uudelleen.')} />
+        <Card title={T('Ei omia pelejä')}>
+          <p className="small">{T('Analysoi ensin omia pelejäsi. Lisää käyttäjätunnus asetuksiin, jotta Ratsu tietää, kummalla värillä pelasit.')}</p>
+          <Go onClick={() => navigate('analyysi')}>{T('Analysoi pelejä')}</Go>
         </Card>
       </div>
     );
-  if (!gid) return <Spinner text="Ladataan…" />;
+  if (!gid) return <Spinner text={T('Ladataan…')} />;
   const other = () => {
     const rest = games.filter((g) => g.id !== gid);
     if (rest.length) setGid(rest[Math.floor(Math.random() * rest.length)].id);
@@ -45,8 +46,8 @@ function Round({ id, onOther }: { id: string; onOther?: () => void }) {
   const me = g?.summary.userColor;
   const plies = useMemo(() => (g && me ? g.analysis.plies.filter((p) => p.color === me && p.cls !== 'book' && p.cls !== 'forced' && p.bestUci) : []), [g, me]);
 
-  if (g === undefined) return <Spinner text="Ladataan peliä…" />;
-  if (!g || !plies.length) return <div className="page"><Card title="Tässä pelissä ei ole arvattavia siirtoja">{onOther ? <Go onClick={onOther}>Toinen peli</Go> : null}</Card></div>;
+  if (g === undefined) return <Spinner text={T('Ladataan peliä…')} />;
+  if (!g || !plies.length) return <div className="page"><Card title={T('Tässä pelissä ei ole arvattavia siirtoja')}>{onOther ? <Go onClick={onOther}>{T('Toinen peli')}</Go> : null}</Card></div>;
   const done = i >= plies.length;
   const p = plies[Math.min(i, plies.length - 1)];
   const prev = g.analysis.plies[p.ply - 2];
@@ -87,33 +88,33 @@ function Round({ id, onOther }: { id: string; onOther?: () => void }) {
         />
       </div>
       <div className="side-col">
-        <Back to="harjoittele">Harjoittele</Back>
-        <PageHead title="Arvaa siirto." grey={`Vastaan ${opp}${g.summary.date ? `, ${shortDate(g.summary.date)}` : ''}`} />
+        <Back to="harjoittele">{T('Harjoittele')}</Back>
+        <PageHead title={T('Arvaa siirto.')} grey={T`Vastaan ${opp}${g.summary.date ? `, ${shortDate(g.summary.date)}` : ''}`} />
         {done ? (
-          <Card title={`Valmis · ${pts}/${plies.length * 3} pistettä`}>
-            <p className="small">Löysit {pct} % koneen pisteistä. Paras siirto 3 p, hyvä 2 p, sama kuin pelissä 1 p.</p>
+          <Card title={T`Valmis · ${pts}/${plies.length * 3} pistettä`}>
+            <p className="small">{T`Löysit ${pct} % koneen pisteistä. Paras siirto 3 p, hyvä 2 p, sama kuin pelissä 1 p.`}</p>
             <div className="row wrap">
-              <button className="btn primary" onClick={() => navigate(`peli/${id}`)}>Avaa arvio</button>
-              {onOther && <button className="btn" onClick={onOther}>Toinen peli</button>}
+              <button className="btn primary" onClick={() => navigate(`peli/${id}`)}>{T('Avaa arvio')}</button>
+              {onOther && <button className="btn" onClick={onOther}>{T('Toinen peli')}</button>}
             </div>
           </Card>
         ) : (
-          <Card title={answer ? answer.text : `Siirto ${Math.ceil(p.ply / 2)} · mitä pelaisit?`} actions={<span className="muted small">{i + 1}/{plies.length}</span>}>
+          <Card title={answer ? answer.text : T`Siirto ${Math.ceil(p.ply / 2)} · mitä pelaisit?`} actions={<span className="muted small">{i + 1}/{plies.length}</span>}>
             {answer ? (
               <>
                 <p className="small">
-                  Kone: <strong>{p.bestSan}</strong>
-                  {p.uci !== p.bestUci && <> · pelissä: <strong>{p.san}</strong> <span style={{ color: CLS_INFO[p.cls].color }}>({CLS_INFO[p.cls].label.toLowerCase()})</span></>}
+                  {T('Kone:')} <strong>{p.bestSan}</strong>
+                  {p.uci !== p.bestUci && <> {T('· pelissä:')} <strong>{p.san}</strong> <span style={{ color: CLS_INFO[p.cls].color }}>({CLS_INFO[p.cls].label.toLowerCase()})</span></>}
                 </p>
-                <button className="btn primary" onClick={next}>{i + 1 < plies.length ? 'Seuraava siirto' : 'Näytä tulos'}</button>
+                <button className="btn primary" onClick={next}>{i + 1 < plies.length ? T('Seuraava siirto') : T('Näytä tulos')}</button>
               </>
             ) : (
-              <p className="small">Tee siirto laudalla. Vihreä nuoli näyttää koneen siirron, oranssi omasi pelissä.</p>
+              <p className="small">{T('Tee siirto laudalla. Vihreä nuoli näyttää koneen siirron, oranssi omasi pelissä.')}</p>
             )}
-            <p className="muted small">{pts} pistettä{i > 0 || answer ? ` · ${pct} %` : ''}{p.opening ? ` · ${fiOpeningName(p.opening)}` : ''}</p>
+            <p className="muted small">{pts} {T('pistettä')}{i > 0 || answer ? ` · ${pct} %` : ''}{p.opening ? ` · ${fiOpeningName(p.opening)}` : ''}</p>
           </Card>
         )}
-        {onOther && !done && <button className="btn ghost" onClick={onOther}>Toinen peli</button>}
+        {onOther && !done && <button className="btn ghost" onClick={onOther}>{T('Toinen peli')}</button>}
       </div>
     </div>
   );

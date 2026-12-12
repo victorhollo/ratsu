@@ -4,6 +4,7 @@ import { PageHead } from '../components/ui';
 import { CHAPTERS, ENDGAMES } from '../data/endgames';
 import { navigate } from '../lib/router';
 import { createLocalStore, loadAllGames, shortDate, type StoredGame } from '../lib/storage';
+import { T } from '../lib/i18n';
 
 export const endgameProgress = createLocalStore<Record<string, { done: boolean; tries: number; last?: boolean }>>('ratsu.endgames', {});
 
@@ -41,22 +42,22 @@ export function Endgames() {
   return (
     <div className="page">
       <PageHead
-        title="Loppupelit."
-        grey="Voita voitetut asemat."
-        sub={`Pelaat Stockfishia vastaan. ${done}/${ENDGAMES.length} hallussa.`}
+        title={T('Loppupelit.')}
+        grey={T('Voita voitetut asemat.')}
+        sub={T`Pelaat Stockfishia vastaan. ${done}/${ENDGAMES.length} hallussa.`}
         art="queen"
       />
       {missed.length > 0 && (
         <section>
-          <h2 className="sec-h">Muunna voitto</h2>
-          <p className="muted small">Olit näissä voitolla, mutta peli ei päättynyt voittoosi.</p>
+          <h2 className="sec-h">{T('Muunna voitto')}</h2>
+          <p className="muted small">{T('Olit näissä voitolla, mutta peli ei päättynyt voittoosi.')}</p>
           <div className="course-grid">
             {missed.map((m) => (
               <button key={m.id} className="course" onClick={() => navigate(`pelaa?loppupeli=oma&fen=${encodeURIComponent(m.fen)}&vari=${m.side}`)}>
                 <MiniBoard fen={m.fen} orientation={m.side === 'b' ? 'black' : 'white'} />
                 <div className="course-body">
-                  <strong>vs {m.vs}</strong>
-                  <span className="muted small">{shortDate(m.date) || 'Oma peli'} · Voita</span>
+                  <strong>{T`vs ${m.vs}`}</strong>
+                  <span className="muted small">{shortDate(m.date) || T('Oma peli')} {T('· Voita')}</span>
                 </div>
               </button>
             ))}
@@ -80,8 +81,8 @@ export function Endgames() {
                     <div className="course-body">
                       <strong>{e.name}</strong>
                       <span className="muted small">
-                        {e.level} · {e.goal === 'win' ? 'Voita' : 'Pidä tasapeli'}
-                        {p?.done ? ' · ✓ Onnistui' : p?.tries ? ` · ${p.tries} yritystä` : ''}
+                        {e.level} · {e.goal === 'win' ? T('Voita') : T('Pidä tasapeli')}
+                        {p?.done ? T(' · ✓ Onnistui') : p?.tries ? T` · ${p.tries} yritystä` : ''}
                       </span>
                     </div>
                   </button>

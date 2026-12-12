@@ -6,6 +6,7 @@ import { fiOpeningName, loadOpenings, lookupOpening } from '../lib/openings';
 import { navigate } from '../lib/router';
 import { loadAllGames } from '../lib/storage';
 import { userResult } from './Stats';
+import { T } from '../lib/i18n';
 
 const START = new Chess().fen();
 interface G { id: string; me: 'w' | 'b'; ucis: string[]; r: 'w' | 'd' | 'l' }
@@ -66,15 +67,15 @@ export function Tree() {
       .sort((a, b) => b.n - a.n);
   }, [here, path.length, pos.fen]);
 
-  if (!games) return <Spinner text="Ladataan pelejä…" />;
+  if (!games) return <Spinner text={T('Ladataan pelejä…')} />;
   if (!games.length)
     return (
       <div className="page narrow">
-        <Back to="repertuaari">Repertuaari</Back>
-        <PageHead title="Avauspuu." grey="Omat siirtosi." />
-        <Card title="Ei omia pelejä">
-          <p className="small">Analysoi omia pelejäsi ja lisää käyttäjätunnus asetuksiin.</p>
-          <Go onClick={() => navigate('analyysi')}>Analysoi pelejä</Go>
+        <Back to="repertuaari">{T('Repertuaari')}</Back>
+        <PageHead title={T('Avauspuu.')} grey={T('Omat siirtosi.')} />
+        <Card title={T('Ei omia pelejä')}>
+          <p className="small">{T('Analysoi omia pelejäsi ja lisää käyttäjätunnus asetuksiin.')}</p>
+          <Go onClick={() => navigate('analyysi')}>{T('Analysoi pelejä')}</Go>
         </Card>
       </div>
     );
@@ -91,27 +92,27 @@ export function Tree() {
         <Board fen={pos.fen} orientation={color === 'w' ? 'white' : 'black'} interactive="both" onMove={onMove} lastMove={pos.last} />
       </div>
       <div className="side-col">
-        <Back to="repertuaari">Repertuaari</Back>
-        <PageHead title="Avauspuu." grey="Mitä olet pelannut." />
+        <Back to="repertuaari">{T('Repertuaari')}</Back>
+        <PageHead title={T('Avauspuu.')} grey={T('Mitä olet pelannut.')} />
         <div>
           <div className="seg">
-            <button className={color === 'w' ? 'on' : ''} onClick={() => { setColor('w'); setPath([]); }}>Valkeilla</button>
-            <button className={color === 'b' ? 'on' : ''} onClick={() => { setColor('b'); setPath([]); }}>Mustilla</button>
+            <button className={color === 'w' ? 'on' : ''} onClick={() => { setColor('w'); setPath([]); }}>{T('Valkeilla')}</button>
+            <button className={color === 'b' ? 'on' : ''} onClick={() => { setColor('b'); setPath([]); }}>{T('Mustilla')}</button>
           </div>
         </div>
         <Card
-          title={name ? fiOpeningName(name.name) : 'Alkuasema'}
+          title={name ? fiOpeningName(name.name) : T('Alkuasema')}
           actions={
             <div className="row">
-              <button className="btn small" disabled={!path.length} onClick={() => setPath(path.slice(0, -1))}>Takaisin</button>
-              <button className="btn small ghost" disabled={!path.length} onClick={() => setPath([])}>Alkuun</button>
+              <button className="btn small" disabled={!path.length} onClick={() => setPath(path.slice(0, -1))}>{T('Takaisin')}</button>
+              <button className="btn small ghost" disabled={!path.length} onClick={() => setPath([])}>{T('Alkuun')}</button>
             </div>
           }
         >
           <p className="muted small">
-            {pos.sans.length ? pos.sans.map((s, i) => (i % 2 === 0 ? `${i / 2 + 1}. ${s}` : s)).join(' ') : 'Valitse siirto listasta tai laudalta.'}
+            {pos.sans.length ? pos.sans.map((s, i) => (i % 2 === 0 ? `${i / 2 + 1}. ${s}` : s)).join(' ') : T('Valitse siirto listasta tai laudalta.')}
           </p>
-          <p className="small">{here.length} peliä tästä asemasta · {mine ? 'sinun siirtosi' : 'vastustajan siirto'}</p>
+          <p className="small">{here.length} {T('peliä tästä asemasta ·')} {mine ? T('sinun siirtosi') : T('vastustajan siirto')}</p>
           {next.length ? (
             <div className="tree-list">
               {next.map((e) => {
@@ -131,15 +132,15 @@ export function Tree() {
               })}
             </div>
           ) : (
-            <p className="muted small">Ei pelejä tästä eteenpäin.</p>
+            <p className="muted small">{T('Ei pelejä tästä eteenpäin.')}</p>
           )}
         </Card>
         {here.length > 0 && here.length <= 8 && path.length > 0 && (
-          <Card title="Pelit">
+          <Card title={T('Pelit')}>
             <div className="chips">
               {here.map((g, i) => (
                 <button key={g.id} className="chip" onClick={() => navigate(`peli/${g.id}?siirto=${path.length}`)}>
-                  Peli {i + 1} · {g.r === 'w' ? 'voitto' : g.r === 'd' ? 'tasapeli' : 'tappio'}
+                  {T('Peli')} {i + 1} · {g.r === 'w' ? T('voitto') : g.r === 'd' ? T('tasapeli') : T('tappio')}
                 </button>
               ))}
             </div>

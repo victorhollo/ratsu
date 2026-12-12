@@ -5,6 +5,7 @@ import { navigate } from '../lib/router';
 import { earlierGames } from '../lib/ruleStats';
 import type { StoredGame } from '../lib/storage';
 import { Card } from './ui';
+import { T } from '../lib/i18n';
 
 const times = (n: number) => (n === 1 ? '1 aiemmassa pelissä' : `${n} aiemmassa pelissä`);
 
@@ -15,13 +16,13 @@ export function RuleNote({ p, g, games, brief }: { p: PlyAnalysis; g: StoredGame
   const n = games ? earlierGames(games, r.id, g) : 0;
   return (
     <div className="rule-note">
-      <div className="rule-label">Rikottu sääntö</div>
+      <div className="rule-label">{T('Rikottu sääntö')}</div>
       <div className="rule-head">
         <strong>{r.rule}</strong>
-        <button className="btn small" onClick={() => navigate(`saannot/${r.id}`)}>Lue sääntö</button>
+        <button className="btn small" onClick={() => navigate(`saannot/${r.id}`)}>{T('Lue sääntö')}</button>
       </div>
       {!brief && <p className="small">{p.rule.text}</p>}
-      {n > 0 && <p className="small rule-repeat">Sama sääntö rikkoutui myös {times(n)}.</p>}
+      {n > 0 && <p className="small rule-repeat">{T`Sama sääntö rikkoutui myös ${times(n)}.`}</p>}
     </div>
   );
 }
@@ -36,20 +37,20 @@ export function RuleDebrief({ a, me, g, games, onMoment }: { a: GameAnalysis; me
   return (
     <>
     {worst && (
-      <Card title="Tämän pelin tärkein opetus">
+      <Card title={T('Tämän pelin tärkein opetus')}>
         <p>
-          Suurin virhe: <b>{Math.ceil(worst.ply / 2)}{worst.color === 'w' ? '.' : '...'} {worst.san}</b>, voittomahdollisuudet −{Math.round(worst.loss)} %.
+          {T('Suurin virhe:')} <b>{Math.ceil(worst.ply / 2)}{worst.color === 'w' ? '.' : '...'} {worst.san}</b>{T(', voittomahdollisuudet −')}{Math.round(worst.loss)} %.
         </p>
-        {wr && <p className="small">Sääntö: <b>{wr.rule}</b></p>}
+        {wr && <p className="small">{T('Sääntö:')} <b>{wr.rule}</b></p>}
         <div className="row wrap">
-          <button className="btn primary" onClick={() => navigate(`kertaus?peli=${g.summary.id}`)}>Harjoittele tätä (3 tehtävää)</button>
-          <button className="btn" onClick={() => onMoment(worst.ply)}>Näytä siirto</button>
+          <button className="btn primary" onClick={() => navigate(`kertaus?peli=${g.summary.id}`)}>{T('Harjoittele tätä (3 tehtävää)')}</button>
+          <button className="btn" onClick={() => onMoment(worst.ply)}>{T('Näytä siirto')}</button>
         </div>
       </Card>
     )}
-    <Card title="Rikotut säännöt">
+    <Card title={T('Rikotut säännöt')}>
       {!list.length ? (
-        <p className="small">Et rikkonut tässä pelissä yhtään sääntöä, jonka Ratsu tunnistaa.</p>
+        <p className="small">{T('Et rikkonut tässä pelissä yhtään sääntöä, jonka Ratsu tunnistaa.')}</p>
       ) : (
         <div className="km-list">
           {list.map(([id, ps]) => {
@@ -59,10 +60,10 @@ export function RuleDebrief({ a, me, g, games, onMoment }: { a: GameAnalysis; me
               <button key={id} className="km" onClick={() => onMoment(ps[0].ply)}>
                 <span className="t">
                   {r.rule}
-                  {ps.length > 1 && <span className="muted"> · {ps.length} kertaa</span>}
+                  {ps.length > 1 && <span className="muted"> {T`· ${ps.length} kertaa`}</span>}
                   <small>
                     {ps.map((p) => p.san).join(', ')}
-                    {n > 0 && <span className="rule-repeat"> · myös {times(n)}</span>}
+                    {n > 0 && <span className="rule-repeat"> {T`· myös ${times(n)}`}</span>}
                   </small>
                 </span>
               </button>

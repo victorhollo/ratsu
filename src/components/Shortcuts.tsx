@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { navigate } from '../lib/router';
+import { T } from '../lib/i18n';
 
 const KEYS: [string, string, string][] = [
   ['t', 'Tänään', ''],
@@ -70,10 +71,10 @@ export function Shortcuts() {
   if (!open) return null;
   return (
     <div className="kb-back" onClick={() => setOpen(false)}>
-      <div className="kb-panel card" role="dialog" aria-label="Pikanäppäimet" onClick={(e) => e.stopPropagation()}>
+      <div className="kb-panel card" role="dialog" aria-label={T('Pikanäppäimet')} onClick={(e) => e.stopPropagation()}>
         <div className="row kb-head">
-          <h2>Pikanäppäimet</h2>
-          <button className="btn small ghost" onClick={() => setOpen(false)}>Sulje</button>
+          <h2>{T('Pikanäppäimet')}</h2>
+          <button className="btn small ghost" onClick={() => setOpen(false)}>{T('Sulje')}</button>
         </div>
         <div className="kb-cols">
           <dl>
@@ -82,14 +83,14 @@ export function Shortcuts() {
             ))}
           </dl>
           <dl>
-            <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Edellinen / seuraava siirto</dd></div>
-            <div><dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Alkuun / loppuun</dd></div>
-            <div><dt><kbd>F</kbd></dt><dd>Käännä lauta</dd></div>
-            <div><dt><kbd>V</kbd></dt><dd>Vihje tehtävässä</dd></div>
-            <div><dt><kbd>Välilyönti</kbd></dt><dd>Seuraava tehtävä</dd></div>
-            <div><dt><kbd>Ctrl</kbd> <kbd>K</kbd></dt><dd>Haku</dd></div>
-            <div><dt><kbd>Esc</kbd></dt><dd>Sulje</dd></div>
-            <div><dt><kbd>?</kbd></dt><dd>Tämä ohje</dd></div>
+            <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>{T('Edellinen / seuraava siirto')}</dd></div>
+            <div><dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>{T('Alkuun / loppuun')}</dd></div>
+            <div><dt><kbd>F</kbd></dt><dd>{T('Käännä lauta')}</dd></div>
+            <div><dt><kbd>V</kbd></dt><dd>{T('Vihje tehtävässä')}</dd></div>
+            <div><dt><kbd>Välilyönti</kbd></dt><dd>{T('Seuraava tehtävä')}</dd></div>
+            <div><dt><kbd>Ctrl</kbd> <kbd>K</kbd></dt><dd>{T('Haku')}</dd></div>
+            <div><dt><kbd>Esc</kbd></dt><dd>{T('Sulje')}</dd></div>
+            <div><dt><kbd>?</kbd></dt><dd>{T('Tämä ohje')}</dd></div>
           </dl>
         </div>
       </div>
