@@ -459,7 +459,7 @@ function ReviewView({ g, startPly, back }: { g: StoredGame; startPly?: number; b
         </div>
         {player(top === 'w' ? 'b' : 'w')}
         <NavButtons onFirst={first} onPrev={prev} onNext={next} onLast={end}>
-          <button onClick={() => setFlip(!flip)} aria-label="Käännä lauta" title="Käännä lauta">
+          <button onClick={() => setFlip(!flip)} aria-label="Käännä lauta">
             <Icon name="flip" />
           </button>
         </NavButtons>

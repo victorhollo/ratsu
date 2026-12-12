@@ -127,7 +127,7 @@ export function Settings() {
   };
 
   return (
-    <div className="page narrow">
+    <div className="page narrow settings">
       <PageHead title="Asetukset." grey="Ratsu sinun tapaasi." />
 
       <Card title="Ulkoasu">

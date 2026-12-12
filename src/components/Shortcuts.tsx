@@ -9,8 +9,26 @@ const KEYS: [string, string, string][] = [
   ['k', 'Taktiikka', 'taktiikka'],
   ['o', 'Avaukset', 'avaukset'],
   ['p', 'Pelaa', 'pelaa'],
+  ['r', 'Kertaus', 'kertaus'],
+  ['e', 'Tilastot', 'tilastot'],
   ['s', 'Asetukset', 'asetukset'],
 ];
+
+// keys shown in mouse hover hints of the page's own buttons
+const BTN_KEYS: Record<string, string> = { 'Edellinen siirto': '←', Edellinen: '←', 'Seuraava siirto': '→', Seuraava: '→', Alkuun: '↑', Loppuun: '↓', 'Käännä lauta': 'F', Vihje: 'V' };
+
+/** Mouse hover hint: icon buttons show their name, buttons and menu links with a key show it. */
+function hoverTip(e: PointerEvent) {
+  if (e.pointerType !== 'mouse' || !(e.target instanceof Element)) return;
+  const el = e.target.closest<HTMLElement>('a, button');
+  if (!el || el.title) return;
+  const text = el.textContent?.trim() ?? '';
+  const name = el.getAttribute('aria-label') ?? text;
+  const nav = KEYS.find(([, , to]) => el.closest('.sidebar') && el.getAttribute('href') === `#/${to}`);
+  const key = nav ? nav[0].toUpperCase() : BTN_KEYS[name];
+  if (key) el.title = `${name} (${key})`;
+  else if (!text && name) el.title = name;
+}
 
 /** One-key navigation (not while typing) and a help panel behind "?". */
 export function Shortcuts() {
@@ -33,6 +51,7 @@ export function Shortcuts() {
         if (b) { e.preventDefault(); b.click(); }
         return !!b;
       };
+      if (e.key === 'v' && press((b) => b.textContent?.trim() === 'Vihje')) return;
       if (e.key === 'f' && press((b) => b.getAttribute('aria-label') === 'Käännä lauta')) return;
       if (e.key === ' ' && !(el instanceof HTMLButtonElement) && press((b) => /^Seuraava/.test(b.textContent?.trim() ?? ''))) return;
       const k = KEYS.find(([key]) => key === e.key);
@@ -42,7 +61,11 @@ export function Shortcuts() {
       }
     };
     window.addEventListener('keydown', h);
-    return () => window.removeEventListener('keydown', h);
+    window.addEventListener('pointerover', hoverTip);
+    return () => {
+      window.removeEventListener('keydown', h);
+      window.removeEventListener('pointerover', hoverTip);
+    };
   }, []);
   if (!open) return null;
   return (
@@ -62,6 +85,7 @@ export function Shortcuts() {
             <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Edellinen / seuraava siirto</dd></div>
             <div><dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Alkuun / loppuun</dd></div>
             <div><dt><kbd>F</kbd></dt><dd>Käännä lauta</dd></div>
+            <div><dt><kbd>V</kbd></dt><dd>Vihje tehtävässä</dd></div>
             <div><dt><kbd>Välilyönti</kbd></dt><dd>Seuraava tehtävä</dd></div>
             <div><dt><kbd>Ctrl</kbd> <kbd>K</kbd></dt><dd>Haku</dd></div>
             <div><dt><kbd>Esc</kbd></dt><dd>Sulje</dd></div>

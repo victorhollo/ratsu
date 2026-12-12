@@ -121,7 +121,7 @@ export function FreeBoard({ initialFen }: { initialFen?: string }) {
           <Board fen={fen} orientation={flip ? 'black' : 'white'} interactive="both" onMove={onMove} lastMove={last ? [last.from, last.to] : null} arrows={uciArrow(live?.bestmove ?? undefined, ARROW_RGBA.blue)} />
         </div>
         <NavButtons onFirst={() => setIdx(0)} onPrev={() => setIdx(Math.max(0, idx - 1))} onNext={() => setIdx(Math.min(moves.length, idx + 1))} onLast={() => setIdx(moves.length)}>
-          <button onClick={() => setFlip(!flip)} aria-label="Käännä lauta" title="Käännä lauta"><Icon name="flip" /></button>
+          <button onClick={() => setFlip(!flip)} aria-label="Käännä lauta"><Icon name="flip" /></button>
         </NavButtons>
         </div>
       </div>

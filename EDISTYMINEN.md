@@ -131,6 +131,7 @@ Työkalut: `npm run build` → `npm run ui-check` (kaikki sivut 3 koossa, vaalea
 | 12 Lisenssit, oma ilme, tietosuoja, AI valinnainen | valmis 2026-12-12 |
 | 13 Kotisivu, palaute, lahjoitusrivi | valmis 2026-12-12 |
 | 14 Sovelluskaupat: ohje valmis, tilit puuttuvat | valmis 2026-12-12 |
+| 15 Työpöytä ensin: leveät näytöt, hiiren vihjeet, näppäimet | valmis 2026-12-12 |
 
 ## Mittaukset (npm run perf, puhelinkoko, CPU ×4, välimuisti pois)
 
@@ -225,3 +226,10 @@ Työkalut: `npm run build` → `npm run ui-check` (kaikki sivut 3 koossa, vaalea
 
 ## Kierros 14
 - 7.7 Ohje `docs/SOVELLUSKAUPAT.md`: Google Play TWA:na (Bubblewrap) ja App Store Capacitorilla. Tilejä ei luotu (25 $ Play, 99 $/v Apple). Esteenä Androidille: `assetlinks.json` vaatii domainin juuren, joten tarvitaan `victorhollo.github.io`-repo tai oma domain.
+
+## Kierros 15 (lisäkierros: Ratsu on pääosin tietokoneelle)
+- Mitattu 1366×768, 1675×1040 ja 1920×1080. 1366:ssa kaikki mahtui (lauta näkyy kokonaan). 1920:ssa sisältö oli vasemmassa reunassa ja oikealle jäi jopa 900 px tyhjää.
+- ≥1400 px: sivu on vapaan alueen keskellä. Lauta-asettelut enintään 1424 px, ettei sivupalsta veny tyhjäksi.
+- Asetukset kahdessa sarakkeessa ≥1400 px (3128 → 2055 px korkea).
+- Hiiren vihjeet: kuvakenapit näyttävät nimensä, ja nappien ja valikon linkkien vihjeessä näkyy pikanäppäin (esim. "Taktiikka (K)", "Käännä lauta (F)", "Edellinen siirto (←)").
+- Uudet näppäimet: V = vihje tehtävässä, R = Kertaus, E = Tilastot.
