@@ -67,7 +67,7 @@ function useHome() {
             : `${word} ${left === 1 ? 'harjoitus' : 'harjoitusta'} tänään.`,
     stats: [
       { label: 'Pelitarkkuus', value: acc !== undefined ? acc.toFixed(1).replace('.', ',') : '–', unit: acc !== undefined ? ' %' : '' },
-      { label: 'Tehtäviä tänään', value: stats.recent.filter((r) => r.ts >= dayStart).length, unit: `/${PUZZLE_GOAL}` },
+      { label: 'Tehtävät tänään', value: stats.recent.filter((r) => r.ts >= dayStart).length, unit: `/${PUZZLE_GOAL}` },
       { label: 'Pelejä viikossa', value: games.filter((x) => x.analyzedAt >= Date.now() - 7 * 864e5).length, unit: `/${WEEK_GOAL}` },
     ],
     links: [
@@ -117,11 +117,13 @@ function Stats({ h }: { h: HomeData }) {
   );
 }
 
-function Tiles({ h }: { h: HomeData }) {
+/** `review={false}`: the review is already the next step above, so no tile for it. */
+function Tiles({ h, review = true }: { h: HomeData; review?: boolean }) {
+  const links = review ? h.links : h.links.filter((l) => l.to !== 'kertaus');
   return (
-    <div className="ptiles">
-      {h.links.map((l) => (
-        <button key={l.to} className="ptile" onClick={() => navigate(l.to)}>
+    <div className={`ptiles ${review ? '' : 'four'}`}>
+      {links.map((l) => (
+        <button key={l.to} className={`ptile ${l.to === 'kertaus' ? 'wide' : ''}`} onClick={() => navigate(l.to)}>
           <Art name={l.art} />
           <strong>{l.title}</strong>
           <small>{l.sub}</small>
@@ -237,7 +239,7 @@ function Full({ h }: { h: HomeData }) {
           {h.week ? <WeekCard games={h.all} rows={2} /> : <Rating h={h} />}
         </div>
       </div>
-      <Tiles h={h} />
+      <Tiles h={h} review={false} />
       <Problem h={h} />
       <Recent h={h} />
     </>

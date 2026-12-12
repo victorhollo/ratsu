@@ -121,6 +121,7 @@ Työkalut: `npm run build` → `npm run ui-check` (kaikki sivut 3 koossa, vaalea
 | 2 Akku: tehotila, tauko taustalla, moottorien vapautus | valmis 2026-12-12 |
 | 3 Nopeus: AI-kirjasto ja kurssidata tarvittaessa, kellot, äänet, kuva | valmis 2026-12-12 |
 | 4 Kosketuskohteet, otsikot, leikkautuvat tekstit | valmis 2026-12-12 |
+| 5 Etusivu ja siirtokortti | valmis 2026-12-12 |
 
 ## Mittaukset (npm run perf, puhelinkoko, CPU ×4, välimuisti pois)
 
@@ -155,3 +156,7 @@ Työkalut: `npm run build` → `npm run ui-check` (kaikki sivut 3 koossa, vaalea
 - 2.5 Puhelimella (≤600 px) sivun otsikko 40 → 32 px ja kuva pienempi: sisältö alkaa ~25–40 px ylempää. Alle 160 px ei tavoiteta kuvallisilla otsikoilla (3 riviä otsikkoa) – ei pakoteta.
 - 2.1 Alanavigaatio ei peitä mitään (tarkistettu jo kierroksella 1).
 - Täysi ui-check: 198 näkymää, 0 vakavaa, 0 varoitusta.
+
+## Kierros 5
+- 2.2 Etusivu: Kertaus-laatta pois täydeltä etusivulta (Kertaus on jo päänappina ja suunnitelman kohtana; tyhjällä etusivulla laatta jää). 4 laattaa 2×2 / työpöydällä 4 rinnakkain (`.ptile.wide` korvaa `:first-child`). Tilastorivi ei rivity puhelimella ("Tehtävät tänään", sarakkeet sisällön levyisiä). Puhelimella sivu 2706 → 2536 px. Päänappi näkyy ilman vieritystä.
+- 2.3 Siirtokortti: puhelimella (<900 px) "3 parasta siirtoa", "Paras jatko" (virheissä), "Vastustajan uhka" ja säännön selitysrivi "Näytä lisää" -napin takana; sääntö yhdellä rivillä + "Lue sääntö". Muistiinpano avautuu "Lisää muistiinpano" -napista (näkyy suoraan, jos muistiinpano on jo). Virhesiirron kortti puhelimella 880 → 519 px. Työpöydällä kaikki näkyy kuten ennen.

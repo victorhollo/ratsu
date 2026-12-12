@@ -8,18 +8,20 @@ import { Card } from './ui';
 
 const times = (n: number) => (n === 1 ? '1 aiemmassa pelissä' : `${n} aiemmassa pelissä`);
 
-/** Under the move explanation: the broken rule, what happened, and whether it has happened before. */
-export function RuleNote({ p, g, games }: { p: PlyAnalysis; g: StoredGame; games?: StoredGame[] }) {
+/** Under the move explanation: the broken rule, what happened, and whether it has happened before. `brief`: the rule only. */
+export function RuleNote({ p, g, games, brief }: { p: PlyAnalysis; g: StoredGame; games?: StoredGame[]; brief?: boolean }) {
   const r = p.rule && ruleById(p.rule.id);
   if (!p.rule || !r) return null;
   const n = games ? earlierGames(games, r.id, g) : 0;
   return (
     <div className="rule-note">
       <div className="rule-label">Rikottu sääntö</div>
-      <strong>{r.rule}</strong>
-      <p className="small">{p.rule.text}</p>
+      <div className="rule-head">
+        <strong>{r.rule}</strong>
+        <button className="btn small" onClick={() => navigate(`saannot/${r.id}`)}>Lue sääntö</button>
+      </div>
+      {!brief && <p className="small">{p.rule.text}</p>}
       {n > 0 && <p className="small rule-repeat">Sama sääntö rikkoutui myös {times(n)}.</p>}
-      <button className="btn small" onClick={() => navigate(`saannot/${r.id}`)}>Lue sääntö</button>
     </div>
   );
 }

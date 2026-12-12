@@ -118,6 +118,8 @@ function ReviewView({ g, startPly, back }: { g: StoredGame; startPly?: number; b
   const start = startPly && startPly > 0 && startPly <= n ? startPly : 0;
   const [ply, setPly] = useState(start);
   // "Mitä vastustaja uhkasi?": the opponent's threat before an own mistake
+  // phone: best lines, best continuation and threat behind "Näytä lisää", so the move card stays short
+  const [more, setMore] = useState(() => window.matchMedia('(min-width: 900px)').matches);
   const [threatView, setThreatView] = useState<{ ply: number; fen: string; from: string; to: string; san: string } | 'none' | 'wait' | null>(null);
   const plyNow = useRef(ply);
   plyNow.current = ply;
@@ -212,6 +214,7 @@ function ReviewView({ g, startPly, back }: { g: StoredGame; startPly?: number; b
         return id ? <RefLink key={j} id={id} color={moveView(a, q.ref!)?.color ?? 'blue'} on={refNow} onHover={setRefHover} onPin={pinRef}>{q.t}</RefLink> : q.t;
       });
   };
+  const err = !!p && ERR.has(p.cls) && (!me || p.color === me);
   const why = x && <Why x={x} me={me} on={refNow} onHover={setRefHover} onPin={pinRef} />;
 
   // multi-step board changes play out move by move instead of jumping
@@ -543,20 +546,20 @@ function ReviewView({ g, startPly, back }: { g: StoredGame; startPly?: number; b
                 </div>
                 {p.opening && <div className="muted small">{p.opening}</div>}
                 <div className="bubble">{why}</div>
-                {(!me || p.color === me) && <RuleNote p={p} g={g} games={games} />}
-                <TopMoves fen={p.fenBefore} lines={topLines} played={p.uci} onPlay={playAlt} />
+                {(!me || p.color === me) && <RuleNote p={p} g={g} games={games} brief={!more} />}
+                {more && <TopMoves fen={p.fenBefore} lines={topLines} played={p.uci} onPlay={playAlt} />}
                 <div className="move-actions">
-                  {ERR.has(p.cls) && (!me || p.color === me) && (
+                  {err && (
                     <button className="btn primary" onClick={() => startRetry(p.ply)}>
                       <Icon name="retry" /> Yritä uudelleen
                     </button>
                   )}
-                  {a.positions[p.ply - 1]?.lines[0]?.pv.length ? (
+                  {(more || !err) && a.positions[p.ply - 1]?.lines[0]?.pv.length ? (
                     <button className="btn" onClick={() => showBest(p.ply)}>
                       <Icon name="bulb" /> Paras jatko
                     </button>
                   ) : null}
-                  {ERR.has(p.cls) && (!me || p.color === me) && (
+                  {more && err && (
                     <button className="btn" disabled={threatView === 'wait'} onClick={() => showThreat(p)}>
                       Vastustajan uhka
                     </button>
@@ -565,6 +568,9 @@ function ReviewView({ g, startPly, back }: { g: StoredGame; startPly?: number; b
                     Seuraava virhe <Icon name="chev" />
                   </button>
                 </div>
+                <button className="btn ghost small more-toggle" aria-expanded={more} onClick={() => setMore(!more)}>
+                  {more ? 'Näytä vähemmän' : 'Näytä lisää'}
+                </button>
                 {threatView === 'wait' && <p className="muted small">Lasketaan…</p>}
                 {threatView === 'none' && <p className="small">Ei suoraa uhkaa ennen siirtoasi.</p>}
                 {tv && <p className="small">Ennen siirtoasi vastustaja uhkasi <b>{tv.san}</b> (punainen nuoli).</p>}
@@ -999,10 +1005,18 @@ function MoveNote({ k }: { k: string }) {
       else delete n[k];
       return n;
     });
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [k]);
+  if (!open && !notes[k])
+    return (
+      <button className="btn ghost small more-toggle" onClick={() => setOpen(true)}>
+        Lisää muistiinpano
+      </button>
+    );
   return (
     <label className="move-note">
       <span className="small muted">Mitä ajattelit?</span>
-      <textarea rows={2} value={v} maxLength={300} onChange={(e) => setV(e.target.value)} onBlur={save} placeholder="Esim. en nähnyt lähetin hyökkäystä" />
+      <textarea rows={2} autoFocus={open} value={v} maxLength={300} onChange={(e) => setV(e.target.value)} onBlur={save} placeholder="Esim. en nähnyt lähetin hyökkäystä" />
     </label>
   );
 }
