@@ -185,7 +185,7 @@ function GoalView({ goal, hist, data, onEdit }: { goal: Goal; hist: RatingPoint[
         <Card title={`Ero ${goal.target}-tasoon`}>
           <div className="gaps">
             {plan.focus.map((g) => (
-              <div key={g.area} className="gap-row">
+              <div key={g.area} className="goal-gap">
                 <div className="row">
                   <strong className="grow">{g.title}</strong>
                   <span className="small">{g.now}</span>

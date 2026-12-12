@@ -814,7 +814,7 @@ section > .sec-h { margin-bottom: 16px; }
 .tick::after { content: ''; position: absolute; inset: -8px; }
 .is-done .tick { background: var(--solid); border-color: var(--solid); }
 .gaps { display: flex; flex-direction: column; gap: 16px; }
-.gap-row p { margin: 4px 0 0; }
+.goal-gap p { margin: 4px 0 0; }
 .gap-bar { height: 6px; border-radius: 99px; background: var(--card3); overflow: hidden; margin-top: 8px; }
 .gap-bar i { display: block; height: 100%; border-radius: 99px; background: var(--f-bad); }
 .gap-bar.mid i { background: var(--f-warn); }

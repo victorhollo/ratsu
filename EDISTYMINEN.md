@@ -108,3 +108,29 @@ Dev-palvelin testeille: `VITE_GOOGLE_CLIENT_ID=test npx vite --port 5199` (sammu
 3. OAuth consent screen → External, nimi Ratsu, oma sähköposti, scope `drive.appdata`, lisää oma Gmail testikäyttäjäksi.
 4. Credentials → Create credentials → OAuth client ID → Web application → Authorized JavaScript origins: `https://victorhollo.github.io` (ja `http://localhost:5173`).
 5. Kopioi Client ID (päättyy `.apps.googleusercontent.com`) ja anna se Claudelle → `.env.production`: `VITE_GOOGLE_CLIENT_ID=...` → julkaise.
+
+---
+
+# Suunnitelma 2 (SUUNNITELMA2.md)
+
+Työkalut: `npm run build` → `npm run ui-check` (kaikki sivut 3 koossa, vaalea/tumma, data/tyhjä, ~4 min, kuvat /tmp/ui-check, raportti report.json; `--quick` ~45 s ajetaan publish.sh:ssa) · `npm run perf` (latauskoot + CPU-sekunnit) · `npm test` sisältää `scripts/css-dupes.mjs`. Apuja: scripts/browser.mjs. Playwright-core 1.59.1 devDependency (käyttää ~/.cache/ms-playwright-selainta).
+
+| Kierros | Tila |
+|---|---|
+| 1 Mittari, kuvatesti, CSS-törmäykset | valmis 2026-12-12 |
+
+## Mittaukset (npm run perf, puhelinkoko, CPU ×4, välimuisti pois)
+
+| Mittaus | Lähtötaso 2026-12-12 |
+|---|---|
+| Etusivu: ladattu kt / JS kt / latausaika ms / pääsäikeen työ ms | 829 / 164 / 880 / 866 |
+| Peli | 418 / 311 / 1018 / 756 |
+| Tehtävät | 539 / 209 / 1264 / 531 |
+| Harjoittele | 512 / 228 / 1048 / 806 |
+| Valmentaja | 413 / 305 / 1030 / 770 |
+| CPU-s / 15 s pelisivulla: selaus · moottori päällä · moottori päällä + piilossa | 0,5 · 3,5 · 4,7 |
+
+## Kierros 1
+- 6.2 `scripts/ui-check.mjs`: 17 sivua. Vakavat (kaatuu julkaisun): sivuvirheet, sivuttaisvieritys. Varoitukset: leikattu teksti, alle 44 px kohteet (vain puhelinleveys), viimeinen nappi navin alla. Lähtötilanne: 0 vakavaa. Havainto: alanavigaatio EI peitä sisältöä (aiempi havainto oli koko sivun kuvan harha) → 2.1 on vain tarkistus.
+- 1.9 `scripts/perf.mjs`. Havainto: moottori laskee piilotetussakin välilehdessä (4,7 CPU-s) → 1.1. Moottori on pelisivulla oletuksena pois, joten 1.3 on jo osin kunnossa.
+- 6.1 `scripts/css-dupes.mjs` löysi `.gap-row`-törmäyksen (Tavoite-sivu sai Repertuaarin rivityylin) → Goal.tsx `.goal-gap`.

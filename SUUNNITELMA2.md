@@ -125,6 +125,28 @@ selvää polkua nollasta. Tämä vaihe kokoaa ne yhdeksi tieksi, eikä tee uutta
 
 ---
 
+## Vaihe 7 – Julkaisukuntoon (ilmainen, kilpailukykyinen)
+
+Ratsu on jo julkisessa repossa ja GitHub Pagesissa, mutta muille jakaminen vaatii vielä nämä.
+Suositus: **julkaise ilmaiseksi ja avoimena koodina**, tuki vapaaehtoisella lahjoituksella. Stockfish on
+GPLv3, joten koko sovelluksen pitää olla GPLv3 ja lähdekoodi saatavilla. Maksumuuri ei sovi tähän
+(eikä kilpailemaan ilmaisten Lichessin ja Chess.comin kanssa). Ratsun etu muihin nähden: **harjoitukset
+syntyvät omista peleistäsi**, säännöt ja kertaus, ei mainoksia, ei tiliä, toimii ilman nettiä.
+
+| # | Mitä | Miksi | Valmis kun |
+|---|------|-------|-----------|
+| 7.1 P1 | **Lisenssit kuntoon.** `LICENSE` (GPLv3) repoon. Sivu "Tietoja" Asetuksiin: Stockfish (GPLv3), chess.js (BSD), react-chessboard (MIT), Lichessin tehtävät ja avaukset (CC0), nappulat: cburnett (GPLv2+), california ja maestro (CC BY-NC-SA 4.0: **ei kaupalliseen käyttöön**, joten jos rahaa halutaan, ne pois tai oletukseksi cburnett). | Julkaisu ilman lisenssejä on laiton, ja GPL vaatii lähteen. | Tietoja-sivu listaa kaiken, ja LICENSE on repossa. |
+| 7.2 P1 | **Oma ilme.** Tarkista, ettei mikään näytä Chess.comin kopiolta: siirtoluokkien merkit (ClsIcon), värit ja nimet ("Brilliant"-tyyliset) ovat omia. Oma logo ja nimi tarkistettu (onko "Ratsu" jo käytössä sovelluskaupoissa). | Tavaramerkit ja maine. | Luokkamerkit omaa piirrosta. |
+| 7.3 P1 | **Englanti.** Kaikki tekstit `src/i18n/fi.ts` + `en.ts`, kieli Asetuksista (oletus selaimen kieli). Kurssien ja sääntöjen tekstit käännetään. check-content tarkistaa, ettei avain puutu. | Suomeksi yleisö on pieni. Englanti moninkertaistaa käyttäjät. | Koko sovellus toimii englanniksi, eikä suomenkielistä tekstiä jää. |
+| 7.4 P1 | **Tietosuojaseloste** (lyhyt sivu): data pysyy laitteella, AI-avain on käyttäjän oma ja menee vain Anthropicille napin painalluksesta, pelit haetaan Lichessistä/Chess.comista vain pyynnöstä. Ei analytiikkaa. | Vaaditaan sovelluskaupoissa, ja luottamus. | Linkki Asetuksissa ja kaupan sivulla. |
+| 7.5 P2 | **AI ilman omaa avainta?** Nyt AI vaatii oman Anthropic-avaimen, mikä ei sovi tavalliselle käyttäjälle. Vaihtoehdot: (a) AI-osat ovat valinnaisia ja kaikki toimii ilman niitä (suositus), (b) myöhemmin pieni palvelin + maksullinen "Valmentaja"-tilaus. Ensin (a): tarkista, ettei mikään pääpolku vaadi AI:ta. | Kilpailukyky ilman kuluja. | Uusi käyttäjä ilman avainta ei näe yhtään toimimatonta nappia. |
+| 7.6 P2 | **Kotisivu** (`/ratsu/`-alle tai oma domain): kolme kuvaa, yksi lause ("Opi shakkia omista peleistäsi"), nappi "Avaa Ratsu". Asennusohje iPhonelle (Jaa → Lisää kotivalikkoon). | Uusi käyttäjä ymmärtää 5 sekunnissa, mikä Ratsu on. | |
+| 7.7 P2 | **Sovelluskaupat (valinnainen).** Android: PWA → Google Play TWA:na (Bubblewrap, 25 $ kerran). iPhone: Capacitor-kääre (Apple Developer 99 $/v, vaatii Macin). Ennen tätä 7.1–7.4. | Moni etsii sovelluksia vain kaupasta. | Testiversio puhelimessa kaupan kautta. |
+| 7.8 P3 | **Lahjoitus:** "Tue Ratsua" -rivi Asetuksissa (GitHub Sponsors / Ko-fi). Ei koskaan ponnahdusikkunoita. | Kulut katetaan ilman mainoksia. | |
+| 7.9 P3 | **Palaute:** "Lähetä palaute" avaa GitHub-issuen esitäytettynä (ei omaa palvelinta). Virheraportti (vaihe 0.6) voidaan liittää. | Julkisessa sovelluksessa tarvitaan palautekanava. | |
+
+---
+
 ## Toteutusjärjestys
 
 | Kierros | Sisältö | Miksi tässä järjestyksessä |
@@ -140,6 +162,9 @@ selvää polkua nollasta. Tämä vaihe kokoaa ne yhdeksi tieksi, eikä tee uutta
 | 9 | 4.2 perusteet, 4.3 yksi polku, 4.4 pelaa → opi | Aloittelijan polku. |
 | 10 | 4.5 opetustila, 4.6 viikkokatsaus, 5.1–5.3 haku, oikotiet, jatka | Hyödylliset lisät. |
 | 11 | 6.3 saavutettavuus, 6.4 virhetilat, 6.5 päivitys, P3-kohdat | Laatu loppuun. |
+| 12 | 7.1 lisenssit, 7.2 oma ilme, 7.4 tietosuoja, 7.5 AI valinnaiseksi | Julkaisun pakolliset. |
+| 13 | 7.3 englanti, 7.6 kotisivu, 7.8–7.9 | Muille käyttäjille. |
+| 14 | 7.7 sovelluskaupat | Vasta kun kaikki muu on valmis. |
 
 Jokainen kierros: tsc + testit + check-content + kuvatesti vihreä → julkaisu → rivi EDISTYMINEN.md:n
 taulukkoon (kierros, mitä tehtiin, mittarin numerot ennen/jälkeen, commit).
