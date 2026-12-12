@@ -5,6 +5,8 @@ import { puzzleStats } from '../lib/puzzles';
 import type { StoredGame } from '../lib/storage';
 import { hasReport, weekReport } from '../lib/weekly';
 import { Card } from './ui';
+import { mainProblem, rateLine } from '../lib/ruleStats';
+import { ruleById } from '../data/principles';
 
 const dm = (t: number) => {
   const d = new Date(t);
@@ -18,6 +20,7 @@ export function WeekCard({ games, rows = 3, always = false }: { games: StoredGam
   const r = useMemo(() => weekReport(games, acts, pz), [games, acts, pz]);
   if (!always && !hasReport(r)) return null;
   const types = r.types.slice(0, rows);
+  const mp = useMemo(() => mainProblem(games), [games]);
   const sign = r.rating === null ? '–' : r.rating > 0 ? `+${r.rating}` : r.rating < 0 ? `−${-r.rating}` : '±0';
   return (
     <Card className="week-card" title="Mitä opit viime viikolla" actions={<span className="muted small">{dm(r.from)}–{dm(r.from + 6 * 864e5)}</span>}>
@@ -34,6 +37,7 @@ export function WeekCard({ games, rows = 3, always = false }: { games: StoredGam
               {TYPE_INFO[t.type].did} <b>{t.was} → {t.now}</b> kertaa
             </li>
           ))}
+          {mp && ruleById(mp.id) && <li>Pääongelma: {ruleById(mp.id)!.rule} <b>{rateLine(mp)}</b></li>}
           <li className="muted">Pelejä {r.games[0]} → {r.games[1]}</li>
         </ul>
       ) : (

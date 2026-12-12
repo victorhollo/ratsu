@@ -13,6 +13,10 @@ import { courseProgress, isLearned } from '../lib/courses';
 import { COURSES } from '../data/openingCourses';
 import { GAMBITS } from '../data/gambits';
 import { ENDGAMES } from '../data/endgames';
+import { RULES } from '../data/principles';
+import { LESSONS } from '../data/tacticLessons';
+import { BASICS } from '../data/basics';
+import { useGameIndex } from '../lib/storage';
 import { endgameProgress } from './Endgames';
 import { coordBest } from './Coords';
 import { sprintBest, threatStats } from './Tactics';
@@ -155,7 +159,8 @@ export function Practice() {
   const darkIdx = queue?.length ? 0 : done < 3 && stats.rating >= 1200 ? 3 : 1;
   areas[darkIdx].dark = true;
 
-  const hits = q.trim() ? search(q, [...areas.flatMap((a) => a.items), ...STRUCTURES.map((x) => ({ title: x.name, sub: `Sotilasrakenne · ${x.idea}`, to: `strategia/${x.id}` }))]) : null;
+  const index = useGameIndex();
+  const hits = q.trim() ? search(q, [...areas.flatMap((a) => a.items), ...index.map((g) => ({ title: g.userColor === 'b' ? g.white : g.userColor === 'w' ? g.black : `${g.white} – ${g.black}`, sub: `Peli · ${g.result}${g.opening ? ` · ${g.opening}` : ''}`, to: `peli/${g.id}` })), ...STRUCTURES.map((x) => ({ title: x.name, sub: `Sotilasrakenne · ${x.idea}`, to: `strategia/${x.id}` }))]) : null;
 
   return (
     <div className="page home">
@@ -168,7 +173,7 @@ export function Practice() {
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && hits?.[0] && navigate(hits[0].to)}
-          placeholder="Hae kurssia, gambiittia tai harjoitusta (Ctrl+K)"
+          placeholder="Hae sääntöä, avausta, harjoitusta tai vastustajaa (Ctrl+K)"
           aria-label="Hae"
         />
       </div>
@@ -207,6 +212,9 @@ function search(q: string, items: Item[]): Item[] {
     ...COURSES.map((c) => ({ title: c.name, sub: 'Avauskurssi', to: `avaukset/${c.id}` })),
     ...GAMBITS.map((g) => ({ title: g.name, sub: `Gambiitti · ${g.idea}`, to: 'gambiitit' })),
     ...ENDGAMES.map((e) => ({ title: e.name, sub: `Loppupeli · ${e.chapter}`, to: `pelaa?loppupeli=${e.id}` })),
+    ...RULES.map((r) => ({ title: r.rule, sub: 'Sääntö', to: `saannot/${r.id}` })),
+    ...LESSONS.map((l) => ({ title: l.title, sub: `Taktiikan oppitunti · ${l.level}`, to: `taktiikka/oppitunti/${l.id}` })),
+    ...BASICS.map((l) => ({ title: l.title, sub: 'Perusteet', to: `perusteet/${l.id}` })),
   ];
   return all
     .map((it) => {

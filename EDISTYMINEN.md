@@ -126,6 +126,7 @@ Työkalut: `npm run build` → `npm run ui-check` (kaikki sivut 3 koossa, vaalea
 | 7 Liike ja palaute: värinä, sivusiirtymät, avautuminen, luurangot | valmis 2026-12-12 |
 | 8 Tyhjät tilat, tumma tila, ensiavaus | valmis 2026-12-12 |
 | 9 Perusteet, yksi polku, pelin opetus | valmis 2026-12-12 |
+| 10 Viikkokatsaus, haku, pikanäppäimet, jatka | valmis 2026-12-12 |
 
 ## Mittaukset (npm run perf, puhelinkoko, CPU ×4, välimuisti pois)
 
@@ -188,3 +189,10 @@ Työkalut: `npm run build` → `npm run ui-check` (kaikki sivut 3 koossa, vaalea
 - 4.2 Perusteet: 8 oppituntia (lauta, torni, lähetti ja kuningatar, ratsu, sotilas ja kuningas, shakki ja matti, erikoissiirrot, tasapeli), jokaisessa 3 laudalla tehtävää tehtävää. Väärästä siirrosta vihje. `check-content` pelaa jokaisen tehtävän chess.js:llä.
 - 4.3 Tie mestariksi: alue 0 Perusteet karttaan, jokaisella alueella "Säännöt, jotka kuuluvat tähän". Etusivu ehdottaa polun seuraavaa askelta, kun päivän suunnitelma on tehty (aloittelijalle ensin Perusteet).
 - 4.4 Pelin jälkeen kortti "Tämän pelin tärkein opetus": suurin virhe, rikottu sääntö, "Harjoittele tätä (3 tehtävää)" = pelin 2 kalleinta virhettä + saman teeman tehtävä.
+
+## Kierros 10
+- 4.5 Opetustila oli jo Pelaa-sivulla (Varoita ennen virhettä + peru siirto).
+- 4.6 Viikkokatsaus: rivi "Pääongelma: sääntö ja virheet / peli".
+- 5.1 Haku löytää myös säännöt, oppitunnit, perusteet ja omat pelit vastustajan nimellä.
+- 5.2 Pikanäppäimet: F kääntää laudan, välilyönti = Seuraava. Ohjeessa F, Välilyönti, Ctrl K.
+- 5.3 Etusivulla "Jatka peliä" (keskeneräinen bottipeli) ja "Jatka avauskurssia" (24 h sisällä). Luetaan suoraan localStoragesta, ettei ensilataus kasva (434 kt).

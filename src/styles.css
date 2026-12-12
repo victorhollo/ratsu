@@ -1011,6 +1011,7 @@ section > .sec-h { margin-bottom: 16px; }
 .welcome { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
 .welcome h2, .welcome p { margin: 0; }
 .welcome p { color: var(--text2); max-width: 34rem; }
+.continue { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
 .empty-state { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .empty-state p { margin: 0; }
 .start-q { display: flex; flex-direction: column; gap: 8px; width: 100%; }

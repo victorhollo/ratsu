@@ -27,6 +27,14 @@ export function Shortcuts() {
         setOpen(false);
         return;
       }
+      // F flips the board, Space goes to the next puzzle: press the page's own button
+      const press = (pick: (b: HTMLButtonElement) => boolean) => {
+        const b = [...document.querySelectorAll<HTMLButtonElement>('main button')].find((x) => x.offsetParent && !x.disabled && pick(x));
+        if (b) { e.preventDefault(); b.click(); }
+        return !!b;
+      };
+      if (e.key === 'f' && press((b) => b.getAttribute('aria-label') === 'Käännä lauta')) return;
+      if (e.key === ' ' && !(el instanceof HTMLButtonElement) && press((b) => /^Seuraava/.test(b.textContent?.trim() ?? ''))) return;
       const k = KEYS.find(([key]) => key === e.key);
       if (k) {
         setOpen(false);
@@ -53,6 +61,9 @@ export function Shortcuts() {
           <dl>
             <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Edellinen / seuraava siirto</dd></div>
             <div><dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Alkuun / loppuun</dd></div>
+            <div><dt><kbd>F</kbd></dt><dd>Käännä lauta</dd></div>
+            <div><dt><kbd>Välilyönti</kbd></dt><dd>Seuraava tehtävä</dd></div>
+            <div><dt><kbd>Ctrl</kbd> <kbd>K</kbd></dt><dd>Haku</dd></div>
             <div><dt><kbd>Esc</kbd></dt><dd>Sulje</dd></div>
             <div><dt><kbd>?</kbd></dt><dd>Tämä ohje</dd></div>
           </dl>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Art, Card, Go, Sparkline, type ArtName } from '../components/ui';
+import { Art, Card, Go, HubItem, Sparkline, type ArtName } from '../components/ui';
 import { PlanCard, nextItem } from '../components/DailyPlan';
 import { dailyPuzzle, loadPuzzles, puzzleStats, todayKey, type Puzzle } from '../lib/puzzles';
 import { navigate } from '../lib/router';
@@ -271,6 +271,30 @@ function Empty({ h }: { h: HomeData }) {
   );
 }
 
+/** "Jatka": an unfinished bot game and the opening course trained last (within a day). */
+function Continue() {
+  // read straight from storage: importing the game and course modules would grow the first download
+  const [game, course] = useMemo(() => {
+    const read = <T,>(k: string): T | null => {
+      try {
+        return JSON.parse(localStorage.getItem(k) ?? 'null') as T | null;
+      } catch {
+        return null;
+      }
+    };
+    const places = read<Record<string, { t: number }>>('ratsu.coursePlace') ?? {};
+    return [read<{ bot: { name: string }; moves: unknown[] }>('ratsu.game'), Math.max(0, ...Object.values(places).map((p) => p.t ?? 0))] as const;
+  }, []);
+  const fresh = Date.now() - course < 864e5;
+  if (!game?.moves?.length && !fresh) return null;
+  return (
+    <div className="continue">
+      {game?.moves?.length ? <HubItem solo title={`Jatka peliä: ${game.bot.name}`} sub={`Siirto ${Math.floor(game.moves.length / 2) + 1}`} onClick={() => navigate('pelaa')} /> : null}
+      {fresh && <HubItem solo title="Jatka avauskurssia" sub="Siitä, mihin jäit" onClick={() => navigate('avaukset')} />}
+    </div>
+  );
+}
+
 /** The next exercise on a stage, the day's plan beside it. */
 function Full({ h }: { h: HomeData }) {
   return (
@@ -297,6 +321,7 @@ function Full({ h }: { h: HomeData }) {
           {h.week ? <WeekCard games={h.all} rows={2} /> : <Rating h={h} />}
         </div>
       </div>
+      <Continue />
       <Tiles h={h} review={false} />
       <Problem h={h} />
       <Recent h={h} />
