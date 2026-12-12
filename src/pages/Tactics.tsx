@@ -149,7 +149,7 @@ function Themes() {
   return (
     <div className="page">
       <Back to="taktiikka">Taktiikka</Back>
-      <PageHead title="Teemapulmat." grey="Yksi kuvio kerrallaan." sub="Valitse teema. Tehtävät ovat sinun tasollasi." />
+      <PageHead title="Teematehtävät." grey="Yksi kuvio kerrallaan." sub="Valitse teema. Tehtävät ovat sinun tasollasi." />
       {THEME_GROUPS.map((g) => (
         <section key={g.title}>
           <h2 className="sec-h">{g.title}</h2>
@@ -233,7 +233,7 @@ function Trainer({ theme }: { theme?: string }) {
         )}
       </div>
       <div className="side-col">
-        {theme ? <Back to="taktiikka/teemat">Teemapulmat</Back> : <Back to="taktiikka">Taktiikka</Back>}
+        {theme ? <Back to="taktiikka/teemat">Teematehtävät</Back> : <Back to="taktiikka">Taktiikka</Back>}
         <Card title={theme ? themeFi(theme) : 'Tehtävät'}>
           <div className="big-num">
             {st.rating}

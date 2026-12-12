@@ -38,4 +38,24 @@ for (const c of COURSES) {
   }
 }
 console.log(`${total - bad}/${total} lines OK`);
-process.exit(bad ? 1 : 0);
+
+// Vocabulary (docs/sanasto.md): banned words in visible strings, and short buttons.
+import('node:fs').then(({ readFileSync, readdirSync, statSync }) => {
+  const BANNED = [/pulm/i, /\bpuzzle\b/i, /arvioint/i, /katselmo/i, /muistikort/i, /\bflashcard/i, /\bblunderi/i];
+  const files = [];
+  const walk = (d) => { for (const f of readdirSync(d)) { const p = `${d}/${f}`; if (statSync(p).isDirectory()) walk(p); else if (/\.tsx?$/.test(f) && !/\.test\./.test(f)) files.push(p); } };
+  walk(new URL('../src', import.meta.url).pathname);
+  let vbad = 0;
+  for (const f of files) {
+    const src = readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+    // visible text: string literals with a space or a capital letter, and JSX text
+    const texts = [...src.matchAll(/'([^'\n]{3,})'|"([^"\n]{3,})"|`([^`\n]{3,})`|>([^<>{}\n]{3,})</g)].map((m) => m[1] ?? m[2] ?? m[3] ?? m[4]).filter((t) => /[A-ZÄÖ ]/.test(t) && !/^[\w./:-]+$/.test(t));
+    for (const t of texts) for (const b of BANNED) if (b.test(t)) { vbad++; console.log(`✗ sanasto ${f.split('/src/')[1]}: "${t.trim().slice(0, 50)}" (${b.source})`); }
+    for (const m of src.matchAll(/<(?:button|Go)\b(?:=>|[^>])*>([^<{]+)<\/(?:button|Go)>/g)) {
+      const words = m[1].trim().split(/\s+/).filter(Boolean);
+      if (words.length > 4) { vbad++; console.log(`✗ liian pitkä nappi ${f.split('/src/')[1]}: "${m[1].trim()}"`); }
+    }
+  }
+  console.log(vbad ? `${vbad} sanastovirhettä (docs/sanasto.md)` : 'Sanasto OK');
+  process.exit(bad || vbad ? 1 : 0);
+});

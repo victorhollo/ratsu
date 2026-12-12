@@ -136,12 +136,16 @@ function Tiles({ h, review = true }: { h: HomeData; review?: boolean }) {
 function Rating({ h }: { h: HomeData }) {
   return (
     <Card className="rating dark" title="Taktiikkaluku" actions={<button className="btn small" onClick={() => navigate('taktiikka/tehtavat')}>Ratkaise</button>}>
+      <dl className="rating-facts">
+        <div><dt>Päivän tehtävä</dt><dd>{h.pz.dailyDone === todayKey() ? 'Ratkaistu' : 'Odottaa'}</dd></div>
+        <div><dt>Ryntäyksen ennätys</dt><dd>{h.pz.rushBest || '–'}</dd></div>
+        <div><dt>Ratkaistu</dt><dd>{h.pz.games}</dd></div>
+      </dl>
       <div className="rating-row">
         <div className="big-num">{h.rating}</div>
         {h.pz.games > 0 && (
           <dl className="rating-mini">
             <div><dt>Ennätys</dt><dd>{h.pz.best}</dd></div>
-            <div><dt>Ratkaistu</dt><dd>{h.pz.games}</dd></div>
           </dl>
         )}
       </div>

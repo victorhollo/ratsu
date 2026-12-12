@@ -122,6 +122,7 @@ Työkalut: `npm run build` → `npm run ui-check` (kaikki sivut 3 koossa, vaalea
 | 3 Nopeus: AI-kirjasto ja kurssidata tarvittaessa, kellot, äänet, kuva | valmis 2026-12-12 |
 | 4 Kosketuskohteet, otsikot, leikkautuvat tekstit | valmis 2026-12-12 |
 | 5 Etusivu ja siirtokortti | valmis 2026-12-12 |
+| 6 Harjoittele, Pelaa, Analysoi, työpöytä, sanasto | valmis 2026-12-12 |
 
 ## Mittaukset (npm run perf, puhelinkoko, CPU ×4, välimuisti pois)
 
@@ -160,3 +161,11 @@ Työkalut: `npm run build` → `npm run ui-check` (kaikki sivut 3 koossa, vaalea
 ## Kierros 5
 - 2.2 Etusivu: Kertaus-laatta pois täydeltä etusivulta (Kertaus on jo päänappina ja suunnitelman kohtana; tyhjällä etusivulla laatta jää). 4 laattaa 2×2 / työpöydällä 4 rinnakkain (`.ptile.wide` korvaa `:first-child`). Tilastorivi ei rivity puhelimella ("Tehtävät tänään", sarakkeet sisällön levyisiä). Puhelimella sivu 2706 → 2536 px. Päänappi näkyy ilman vieritystä.
 - 2.3 Siirtokortti: puhelimella (<900 px) "3 parasta siirtoa", "Paras jatko" (virheissä), "Vastustajan uhka" ja säännön selitysrivi "Näytä lisää" -napin takana; sääntö yhdellä rivillä + "Lue sääntö". Muistiinpano avautuu "Lisää muistiinpano" -napista (näkyy suoraan, jos muistiinpano on jo). Virhesiirron kortti puhelimella 880 → 519 px. Työpöydällä kaikki näkyy kuten ennen.
+
+## Kierros 6
+- 2.6 Harjoittele: 6 ryhmää oppimisjärjestyksessä (Kertaus ja valmennus, Taktiikka, Avaukset, Loppupelit, Strategia ja säännöt, Muut). Ryhmän ja kohdan nimi ei enää sama ("Kertaa nyt"). Yksi tumma kortti = suositeltu seuraava (kertaus, jos kortteja odottaa; muuten taktiikka tai loppupelit), "Suositus" vain siinä. Kortit omaa korkeuttaan (ei tyhjää alaosaa).
+- 2.7 Pelaa: "Suositeltu sinulle" (oma Elo + 100, lähin botti; ilman pelejä Nuppu), botit yhdessä kortissa neljänä sarakkeena (Aloittelija ≤ 900 / Kehittyvä / Kokenut / Mestari). Väri, kello ja apu yhdellä rivillä. "Aloita peli · botin nimi" pysyy näkyvissä (sticky) puhelimella ja koneella.
+- 2.8 Analysoi: haku (vastustaja, avaus) suodattaa kirjoittaessa, suodattimet Kaikki / Voitot / Häviöt / Analysoimatta, 10 peliä + "Näytä lisää". "Hae viimeisimmät pelit" on aina käytössä; ilman tunnusta tulee ohje.
+- 2.10 Etusivun Taktiikkaluku-kortti työpöydällä: päivän tehtävä, ryntäyksen ennätys, ratkaistut. Muut pääsivut 1675 × 1040: ei puoliksi tyhjiä kortteja.
+- 2.11 `docs/sanasto.md`; `check-content` tarkistaa kielletyt sanat näkyvissä teksteissä ja nappien pituuden (≤ 4 sanaa). "Teemapulmat" → "Teematehtävät", "Arviointiviikko" → "Analyysiviikko".
+

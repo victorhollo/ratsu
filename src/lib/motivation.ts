@@ -77,7 +77,7 @@ export const CHALLENGES: Challenge[] = [
   { id: 'avaus', title: 'Avausviikko', desc: 'Harjoittele 20 avauslinjaa.', goal: 20, to: 'avaukset', count: (a, _, f) => inWeek(a, f, (x) => x.k === 'line') },
   { id: 'pelit', title: 'Peliviikko', desc: 'Voita 5 peliä konetta vastaan.', goal: 5, to: 'pelaa', count: (a, _, f) => inWeek(a, f, (x) => x.k === 'win' && (x.d === 'bot' || x.d === 'gambit' || x.d === 'boss')) },
   { id: 'strategia', title: 'Strategiaviikko', desc: 'Tee 15 strategiaharjoitusta.', goal: 15, to: 'strategia', count: (a, _, f) => inWeek(a, f, (x) => x.k === 'drill' && x.d === 'strategia') },
-  { id: 'arviot', title: 'Arviointiviikko', desc: 'Käy läpi 5 omaa peliä.', goal: 5, to: 'analyysi', count: (a, _, f) => new Set(a.filter((x) => x.k === 'review' && x.t >= f && x.t < f + 7 * 864e5).map((x) => x.d)).size },
+  { id: 'arviot', title: 'Analyysiviikko', desc: 'Käy läpi 5 omaa peliä.', goal: 5, to: 'analyysi', count: (a, _, f) => new Set(a.filter((x) => x.k === 'review' && x.t >= f && x.t < f + 7 * 864e5).map((x) => x.d)).size },
   { id: 'pomo', title: 'Pomoviikko', desc: 'Voita yksi kampanjan pomo.', goal: 1, to: 'kampanja', count: (a, _, f) => inWeek(a, f, (x) => x.k === 'win' && x.d === 'boss') },
 ];
 

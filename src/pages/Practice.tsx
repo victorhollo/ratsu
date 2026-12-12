@@ -38,7 +38,7 @@ interface Area {
 
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
-/** "Harjoittele" hub: every training mode in five areas, with a search. */
+/** "Harjoittele" hub: every training mode in six areas, with a search. */
 export function Practice() {
   const stats = puzzleStats.use();
   const data = useProfile();
@@ -72,23 +72,39 @@ export function Practice() {
   const lines = COURSES.reduce((n, c) => n + c.lines.filter((l) => isLearned(c, l, cp)).length, 0);
   const threatPct = threat.n ? Math.round((threat.ok / threat.n) * 100) : null;
 
+  const tacRec = threatPct !== null && threatPct < 70 ? 5 : wp && !wp.cycles[wp.cycles.length - 1].end ? 4 : 0;
   const areas: Area[] = [
     {
-      title: 'Kertaus',
+      title: 'Kertaus ja valmennus',
       art: 'king',
       note: queue?.length ? `${queue.length} korttia odottaa` : 'Ei kerrattavaa juuri nyt',
       rec: queue?.length ? 0 : 1,
       items: [
-        { title: 'Kertaus', sub: queue?.length ? `${queue.length} korttia · n. ${minutesFor(queue)} min` : 'Omat virheet, avausrivit, tehtävät ja loppupelit', to: 'kertaus' },
-        { title: 'Säännöt', sub: 'Mitä sääntöä rikot useimmin', to: 'saannot' },
+        { title: queue?.length ? 'Kertaa nyt' : 'Kertaus', sub: queue?.length ? `${queue.length} korttia · n. ${minutesFor(queue)} min` : 'Omat virheet, avausrivit, tehtävät ja loppupelit', to: 'kertaus' },
         { title: 'Supervalmentaja', sub: 'Heikkoudet, vahvuudet ja oma harjoitusohjelma', to: 'valmentaja' },
         { title: 'Tavoitevalmentaja', sub: goal ? `Tavoite ${goal.target} · ${goal.weeks} viikkoa` : 'Aseta Elo-tavoite ja saa oma suunnitelma', to: 'valmentaja/tavoite' },
+        { title: 'Arvaa siirto', sub: 'Pelaa omat pelisi uudelleen ja voita kone', to: 'arvaa' },
+        { title: 'Saavutukset', sub: 'Merkit kaikesta, mitä olet tehnyt', to: 'saavutukset' },
       ],
     },
     {
-      title: 'Avaukset ja gambiitit',
+      title: 'Taktiikka',
+      art: 'knight',
+      note: `Taktiikkaluku ${stats.rating}`,
+      rec: tacRec,
+      items: [
+        { title: 'Tehtävät', sub: `Taktiikkaluku ${stats.rating}`, to: 'taktiikka/tehtavat' },
+        { title: 'Päivän tehtävä', sub: 'Yksi uusi tehtävä joka päivä', to: 'taktiikka/paiva' },
+        { title: 'Tehtäväryntäys', sub: stats.rushBest ? `Ennätys ${stats.rushBest}` : '5 minuuttia, 3 virhettä', to: 'taktiikka/rush' },
+        { title: 'Teematehtävät', sub: 'Matit, iskut ja loppupelit teemoittain', to: 'taktiikka/teemat' },
+        { title: 'Woodpecker', sub: wp ? `${wp.cycles.length}. kierros · ${wp.cycles[wp.cycles.length - 1].idx}/${wp.ids.length}` : 'Sama 100 tehtävän sarja yhä nopeammin', to: 'taktiikka/woodpecker' },
+        { title: 'Näe uhka', sub: threatPct !== null ? `${threatPct} % oikein` : 'Mitä siirtosi salli? Estä möhläykset', to: 'taktiikka/uhka' },
+        { title: 'Taktiikan oppitunnit', sub: 'Haarukat, kiinnitykset, matit ja muut teemat', to: 'taktiikka' },
+      ],
+    },
+    {
+      title: 'Avaukset',
       art: 'pawn',
-      dark: true,
       note: lines ? `${lines} riviä opittu` : 'Ei vielä opittuja rivejä',
       rec: lines ? 2 : 0,
       items: [
@@ -99,51 +115,45 @@ export function Practice() {
       ],
     },
     {
-      title: 'Taktiikka ja laskenta',
-      art: 'knight',
-      note: `Taktiikkaluku ${stats.rating}`,
-      rec: threatPct !== null && threatPct < 70 ? 7 : wp && !wp.cycles[wp.cycles.length - 1].end ? 4 : 0,
-      items: [
-        { title: 'Tehtävät', sub: `Taktiikkaluku ${stats.rating}`, to: 'taktiikka/tehtavat' },
-        { title: 'Päivän tehtävä', sub: 'Yksi uusi tehtävä joka päivä', to: 'taktiikka/paiva' },
-        { title: 'Tehtäväryntäys', sub: stats.rushBest ? `Ennätys ${stats.rushBest}` : '5 minuuttia, 3 virhettä', to: 'taktiikka/rush' },
-        { title: 'Teemapulmat', sub: 'Matit, iskut ja loppupelit teemoittain', to: 'taktiikka/teemat' },
-        { title: 'Woodpecker', sub: wp ? `${wp.cycles.length}. kierros · ${wp.cycles[wp.cycles.length - 1].idx}/${wp.ids.length}` : 'Sama 100 tehtävän sarja yhä nopeammin', to: 'taktiikka/woodpecker' },
-        { title: 'Laskenta', sub: 'Sokkotehtävät, laske loppuun, ehdokassiirrot', to: 'taktiikka/laskenta' },
-        { title: 'Mattisprintti', sub: sprint ? `Ennätys ${sprint} mattia minuutissa` : 'Matti yhdellä, 60 sekuntia', to: 'taktiikka/matti' },
-        { title: 'Näe uhka', sub: threatPct !== null ? `${threatPct} % oikein` : 'Mitä siirtosi salli? Estä möhläykset', to: 'taktiikka/uhka' },
-        { title: 'Taktiikan oppitunnit', sub: 'Haarukat, kiinnitykset, matit ja muut teemat', to: 'taktiikka' },
-      ],
-    },
-    {
-      title: 'Pelaa ja haasteet',
-      art: 'pawns',
-      dark: true,
-      note: 'Pelaa, arvaa ja treenaa näkökykyä',
-      rec: 0,
-      items: [
-        { title: 'Pelaa konetta vastaan', sub: 'Pelityylit, klooni, kello ja harjoitusapu', to: 'pelaa' },
-        { title: 'Tie mestariksi', sub: campDone < AREAS.length ? `${campDone}/${AREAS.length} aluetta · oppitunti, tehtävät ja pomopeli` : 'Kaikki 10 pomoa voitettu', to: 'kampanja' },
-        { title: 'Arvaa siirto', sub: 'Pelaa omat pelisi uudelleen ja voita kone', to: 'arvaa' },
-        { title: 'Näkökyky', sub: vision.vari || vision.ratsu || vision.materiaali ? `Väri ${vision.vari} · ratsu ${vision.ratsu} · materiaali ${vision.materiaali}` : 'Ruutujen värit, ratsun hypyt ja materiaali', to: 'nakokyky' },
-        { title: 'Koordinaatit', sub: coords.w || coords.b ? `Ennätys ${Math.max(coords.w, coords.b)}` : 'Opi ruutujen nimet 30 sekunnissa', to: 'koordinaatit' },
-        { title: 'Tehtäväarkki', sub: '12 tehtävää tulostettavaksi', to: 'tehtavaarkki' },
-        { title: 'Saavutukset', sub: 'Merkit kaikesta, mitä olet tehnyt', to: 'saavutukset' },
-      ],
-    },
-    {
-      title: 'Loppupelit ja strategia',
+      title: 'Loppupelit',
       art: 'queen',
       note: `${done}/${ENDGAMES.length} loppupeliä hallussa`,
       rec: 0,
       items: [
-        { title: 'Loppupelit', sub: nextEg ? `Seuraavaksi: ${nextEg.name}` : `Kaikki ${ENDGAMES.length} hallussa`, to: nextEg ? `pelaa?loppupeli=${nextEg.id}` : 'loppupelit' },
+        { title: nextEg ? nextEg.name : 'Loppupelit', sub: nextEg ? 'Seuraava loppupeli' : `Kaikki ${ENDGAMES.length} hallussa`, to: nextEg ? `pelaa?loppupeli=${nextEg.id}` : 'loppupelit' },
         { title: 'Kaikki loppupelit', sub: 'Viisi lukua ja omat voitetut asemasi', to: 'loppupelit' },
+      ],
+    },
+    {
+      title: 'Strategia ja säännöt',
+      art: 'pawns',
+      note: 'Suunnitelmat ja omat sääntösi',
+      rec: 0,
+      items: [
         { title: 'Strategia', sub: 'Sotilasrakenteet, suunnitelmat ja vaihdot', to: 'strategia' },
+        { title: 'Säännöt', sub: 'Mitä sääntöä rikot useimmin', to: 'saannot' },
+      ],
+    },
+    {
+      title: 'Muut',
+      art: 'steps',
+      note: 'Pelit, laskenta ja näkökyky',
+      rec: -1,
+      items: [
+        { title: 'Pelaa konetta vastaan', sub: 'Pelityylit, klooni, kello ja harjoitusapu', to: 'pelaa' },
+        { title: 'Tie mestariksi', sub: campDone < AREAS.length ? `${campDone}/${AREAS.length} aluetta · oppitunti, tehtävät ja pomopeli` : 'Kaikki 10 pomoa voitettu', to: 'kampanja' },
+        { title: 'Laskenta', sub: 'Sokkotehtävät, laske loppuun, ehdokassiirrot', to: 'taktiikka/laskenta' },
+        { title: 'Mattisprintti', sub: sprint ? `Ennätys ${sprint} mattia minuutissa` : 'Matti yhdellä, 60 sekuntia', to: 'taktiikka/matti' },
+        { title: 'Näkökyky', sub: vision.vari || vision.ratsu || vision.materiaali ? `Väri ${vision.vari} · ratsu ${vision.ratsu} · materiaali ${vision.materiaali}` : 'Ruutujen värit, ratsun hypyt ja materiaali', to: 'nakokyky' },
+        { title: 'Koordinaatit', sub: coords.w || coords.b ? `Ennätys ${Math.max(coords.w, coords.b)}` : 'Opi ruutujen nimet 30 sekunnissa', to: 'koordinaatit' },
         { title: 'Analyysilauta', sub: 'Tutki mitä tahansa asemaa moottorilla', to: 'lauta' },
+        { title: 'Tehtäväarkki', sub: '12 tehtävää tulostettavaksi', to: 'tehtavaarkki' },
       ],
     },
   ];
+  // one dark card: the recommended next step (review if cards wait, else the weakest of tactics/endgames)
+  const darkIdx = queue?.length ? 0 : done < 3 && stats.rating >= 1200 ? 3 : 1;
+  areas[darkIdx].dark = true;
 
   const hits = q.trim() ? search(q, [...areas.flatMap((a) => a.items), ...STRUCTURES.map((x) => ({ title: x.name, sub: `Sotilasrakenne · ${x.idea}`, to: `strategia/${x.id}` }))]) : null;
 
@@ -177,7 +187,7 @@ export function Practice() {
               <p className="area-note small">{a.note}</p>
               <div className="hub">
                 {a.items.map((it, i) => (
-                  <HubItem key={it.to + it.title} title={it.title} sub={i === a.rec ? `Suositus · ${it.sub}` : it.sub} onClick={() => navigate(it.to)} />
+                  <HubItem key={it.to + it.title} title={it.title} sub={a.dark && i === a.rec ? `Suositus · ${it.sub}` : it.sub} onClick={() => navigate(it.to)} />
                 ))}
               </div>
             </section>

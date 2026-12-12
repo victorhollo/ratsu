@@ -1,3 +1,4 @@
+import { currentRating, ratingHistory } from '../lib/goal';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Chess } from 'chess.js';
 import { Board, uciArrow, type BoardMove } from '../components/Board';
@@ -39,6 +40,14 @@ interface Bot {
   /** the clone: your openings and your slips */
   clone?: { book: Book; hang: number };
 }
+
+/** Bot groups by strength: name, lowest Elo, below this Elo. */
+const BOT_GROUPS: [string, number, number][] = [
+  ['Aloittelija', 0, 901],
+  ['Kehittyvä', 901, 1501],
+  ['Kokenut', 1501, 2101],
+  ['Mestari', 2101, 9999],
+];
 
 export const BOTS: Bot[] = [
   { id: 'untuva', name: 'Untuva', elo: 400, desc: 'Vasta opettelee nappuloiden liikkeitä.', random: 0.25 },
@@ -196,6 +205,10 @@ function Setup({
   }, []);
   const cloneOk = !!games && games.filter((x) => x.summary.userColor).length >= 3;
   const cloneElo = useMemo(() => (games ? buildClone(games, 'w')?.elo : undefined), [games]);
+  const myElo = useMemo(() => (games ? currentRating(ratingHistory(games)) : undefined), [games]);
+  // closest bot a bit above your own rating; beginners start with Nuppu
+  const rec = myElo ? BOTS.filter((b) => !b.engine).reduce((x, b) => (Math.abs(b.elo - (myElo + 100)) < Math.abs(x.elo - (myElo + 100)) ? b : x)) : BOTS[1];
+  const selected = prefs.bot === 'klooni' ? { name: 'Klooni' } : [...BOTS, ...PERSONAS].find((b) => b.id === prefs.bot) ?? BOTS[3];
   const start = () => {
     const user = gambit ? gSide : side ?? (prefs.color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : prefs.color);
     const botSide = user === 'w' ? 'b' : 'w';
@@ -236,8 +249,21 @@ function Setup({
           onClick={() => onStart(open)}
         />
       )}
-      <Card title="Valitse vastustaja">
-        <div className="bot-list">{BOTS.map((b) => botBtn(b))}</div>
+      {rec && !gambit && (
+        <Card title="Suositeltu sinulle">
+          <div className="bot-list">{botBtn(rec)}</div>
+          <p className="muted small rec-why">{myElo ? `Sinun tasosi on noin ${myElo}.` : 'Hyvä ensimmäinen vastustaja.'}</p>
+        </Card>
+      )}
+      <Card title="Vastustaja">
+        <div className="bot-groups">
+          {BOT_GROUPS.map(([name, lo, hi]) => (
+            <div key={name}>
+              <h3 className="small muted">{name}</h3>
+              <div className="bot-col">{BOTS.filter((b) => b.elo >= lo && b.elo < hi).map((b) => botBtn(b))}</div>
+            </div>
+          ))}
+        </div>
       </Card>
       <Card title="Pelityylit">
         <div className="bot-list">
@@ -259,41 +285,45 @@ function Setup({
           </div>
         </Card>
       )}
-      {!side && !gambit && <Card title="Väri">
-        <div className="seg">
-          {(
-            [
-              ['w', 'Valkea'],
-              ['r', 'Satunnainen'],
-              ['b', 'Musta'],
-            ] as const
-          ).map(([c, l]) => (
-            <button key={c} className={prefs.color === c ? 'on' : ''} onClick={() => playPrefs.set((p) => ({ ...p, color: c }))}>
-              {l}
-            </button>
-          ))}
+      <Card title="Asetukset">
+        <div className="play-opts">
+          {!side && !gambit && (
+            <div className="seg" role="group" aria-label="Väri">
+              {(
+                [
+                  ['w', 'Valkea'],
+                  ['r', 'Satunnainen'],
+                  ['b', 'Musta'],
+                ] as const
+              ).map(([c, l]) => (
+                <button key={c} className={prefs.color === c ? 'on' : ''} onClick={() => playPrefs.set((p) => ({ ...p, color: c }))}>
+                  {l}
+                </button>
+              ))}
+            </div>
+          )}
+          {!gambit && (
+            <div className="seg" role="group" aria-label="Kello">
+              {(Object.keys(CLOCKS) as ClockId[]).map((c) => (
+                <button key={c} className={help.clock === c ? 'on' : ''} onClick={() => practice.set((p) => ({ ...p, clock: c }))}>
+                  {CLOCKS[c]}
+                </button>
+              ))}
+            </div>
+          )}
+          <label className="check-row">
+            <input type="checkbox" checked={help.warn} onChange={(e) => practice.set((p) => ({ ...p, warn: e.target.checked }))} />
+            Varoita ennen virhettä
+          </label>
+          <label className="check-row">
+            <input type="checkbox" checked={help.threat} onChange={(e) => practice.set((p) => ({ ...p, threat: e.target.checked }))} />
+            Näytä vastustajan uhka
+          </label>
         </div>
-      </Card>}
-      <Card title="Harjoitusapu">
-        <label className="check-row">
-          <input type="checkbox" checked={help.warn} onChange={(e) => practice.set((p) => ({ ...p, warn: e.target.checked }))} />
-          Varoita ennen virhettä
-        </label>
-        <label className="check-row">
-          <input type="checkbox" checked={help.threat} onChange={(e) => practice.set((p) => ({ ...p, threat: e.target.checked }))} />
-          Näytä vastustajan uhka
-        </label>
-        {!gambit && (
-          <div className="seg" style={{ marginTop: 14 }}>
-            {(Object.keys(CLOCKS) as ClockId[]).map((c) => (
-              <button key={c} className={help.clock === c ? 'on' : ''} onClick={() => practice.set((p) => ({ ...p, clock: c }))}>
-                {CLOCKS[c]}
-              </button>
-            ))}
-          </div>
-        )}
       </Card>
-      <Go onClick={start}>Aloita peli</Go>
+      <div className="play-go">
+        <Go wide onClick={start}>Aloita peli · {selected.name}</Go>
+      </div>
     </div>
   );
 }

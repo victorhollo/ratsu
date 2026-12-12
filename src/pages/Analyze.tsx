@@ -14,6 +14,10 @@ export const DEPTHS = [
 
 const resultFor = (r: string, c: 'w' | 'b') =>
   r === '1/2-1/2' ? 'd' : (r === '1-0') === (c === 'w') ? 'w' : r === '*' ? '' : 'l';
+type Filter = 'all' | 'w' | 'l' | 'new';
+const FILTERS: [Filter, string][] = [['all', 'Kaikki'], ['w', 'Voitot'], ['l', 'Häviöt'], ['new', 'Analysoimatta']];
+const PAGE = 10;
+const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const RES_FI: Record<string, string> = { w: 'Voitto', d: 'Tasapeli', l: 'Häviö', '': '' };
 
 /** Result mark: the word, or only its first letter on a phone. */
@@ -84,9 +88,17 @@ export function Analyze() {
   const [mode, setMode] = useState<'fetch' | 'pgn'>('fetch');
   const done = new Set(index.map((x) => x.id));
   const busy = !!job && !job.finished && !job.error;
+  const [q, setQ] = useState('');
+  const [filter, setFilter] = useState<Filter>('all');
+  const [more, setMore] = useState({ remote: false, own: false });
+  const words = norm(q).split(/\s+/).filter(Boolean);
+  const hit = (text: string, res: string) => (filter === 'all' || filter === 'new' || filter === res) && words.every((w) => norm(text).includes(w));
+  const remoteShown = (remote ?? []).filter((r) => (filter !== 'new' || !done.has(gameId(r.pgn))) && hit(`${r.white} ${r.black}`, resultFor(r.result, r.userColor)));
+  const ownShown = filter === 'new' ? [] : index.filter((g) => hit(`${g.white} ${g.black} ${g.opening ?? ''}`, g.userColor ? resultFor(g.result, g.userColor) : ''));
 
   async function fetchGames() {
     setErr('');
+    if (!user.chesscom.trim() && !user.lichess.trim()) return setErr('Kirjoita Chess.com- tai Lichess-tunnus.');
     setLoading(true);
     saveSettings({ chesscom: user.chesscom.trim(), lichess: user.lichess.trim() });
     try {
@@ -146,7 +158,7 @@ export function Analyze() {
               Lichess-tunnus
               <input value={user.lichess} onChange={(e) => setUser({ ...user, lichess: e.target.value })} placeholder="esim. DrNykterstein" autoCapitalize="off" autoCorrect="off" />
             </label>
-            <button className="btn primary" disabled={loading || (!user.chesscom.trim() && !user.lichess.trim())}>
+            <button className="btn primary" disabled={loading}>
               {loading ? 'Haetaan…' : 'Hae viimeisimmät pelit'}
             </button>
           </form>
@@ -170,10 +182,22 @@ export function Analyze() {
         {err && <p className="error-text">{err}</p>}
       </Card>
 
-      {remote && remote.length > 0 && (
-        <Card title={`Viimeisimmät pelit (${remote.length})`}>
+      {(index.length > 0 || (remote?.length ?? 0) > 0) && (
+        <div className="list-tools">
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Hae vastustajaa tai avausta" aria-label="Hae pelejä" />
+          <div className="seg" role="group" aria-label="Näytä">
+            {FILTERS.map(([f, l]) => (
+              <button key={f} className={filter === f ? 'on' : ''} onClick={() => setFilter(f)}>{l}</button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {(filter === 'new' || remoteShown.length > 0) && (
+        <Card title={`Viimeisimmät pelit (${remoteShown.length})`}>
+          {!remoteShown.length && <p className="muted">{remote?.length ? 'Kaikki haetut pelit on analysoitu.' : 'Hae ensin pelisi yllä.'}</p>}
           <div className="game-list">
-            {remote.map((r) => {
+            {remoteShown.slice(0, more.remote ? undefined : PAGE).map((r) => {
               const id = gameId(r.pgn);
               const opp = r.userColor === 'w' ? r.black : r.white;
               const oppElo = r.userColor === 'w' ? r.blackElo : r.whiteElo;
@@ -202,12 +226,26 @@ export function Analyze() {
               );
             })}
           </div>
+          {!more.remote && remoteShown.length > PAGE && (
+            <button className="btn ghost small more-btn" onClick={() => setMore({ ...more, remote: true })}>Näytä lisää ({remoteShown.length - PAGE})</button>
+          )}
         </Card>
       )}
 
-      <Card title={`Analysoidut pelit (${index.length})`}>
-        {index.length === 0 ? <p className="muted">Ei vielä analysoituja pelejä.</p> : <GameList games={index} />}
-      </Card>
+      {filter !== 'new' && (
+        <Card title={`Analysoidut pelit (${ownShown.length})`}>
+          {index.length === 0 ? (
+            <p className="muted">Ei vielä analysoituja pelejä.</p>
+          ) : !ownShown.length ? (
+            <p className="muted">Ei osumia.</p>
+          ) : (
+            <GameList games={more.own ? ownShown : ownShown.slice(0, PAGE)} />
+          )}
+          {!more.own && ownShown.length > PAGE && (
+            <button className="btn ghost small more-btn" onClick={() => setMore({ ...more, own: true })}>Näytä lisää ({ownShown.length - PAGE})</button>
+          )}
+        </Card>
+      )}
     </div>
   );
 }
