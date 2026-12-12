@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ratsu – opi shakkia omista peleistäsi</title>
+<meta name="description" content="Ilmainen shakkisovellus. Harjoitukset syntyvät omista peleistäsi. Ei mainoksia, ei tiliä, toimii ilman nettiä.">
+<meta name="theme-color" content="#eeebe7">
+<link rel="icon" href="../favicon.png">
+<style>
+@font-face { font-family: Geist; src: url(geist.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
+:root { --bg: #eeebe7; --card: #fff; --text: #171615; --muted: #69635d; --accent: #e9501f; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 400 17.5px/1.5 Geist, system-ui, sans-serif; }
+main { max-width: 1080px; margin: 0 auto; padding: 48px 24px 64px; }
+h1 { font-size: clamp(40px, 7vw, 64px); font-weight: 400; letter-spacing: -0.045em; line-height: 1.02; margin: 0 0 24px; }
+h1 span { color: var(--muted); }
+h2 { font-size: 24px; font-weight: 500; letter-spacing: -0.02em; margin: 0 0 12px; }
+p { margin: 0 0 12px; }
+.muted { color: var(--muted); }
+.go { display: inline-block; background: var(--text); color: #fff; text-decoration: none; border-radius: 999px; padding: 14px 28px; font-weight: 500; margin: 8px 0 48px; }
+.shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 48px; }
+.shots img { width: 100%; height: auto; border-radius: 24px; display: block; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.card { background: var(--card); border-radius: 24px; padding: 24px; }
+.card.dark { background: var(--text); color: #fff; }
+.card.dark .muted { color: #b8b1aa; }
+ol { margin: 0; padding-left: 20px; }
+footer { margin-top: 48px; font-size: 14px; }
+footer a { color: inherit; }
+@media (max-width: 700px) { .shots { grid-template-columns: repeat(3, 70%); overflow-x: auto; scroll-snap-type: x mandatory; } .shots img { scroll-snap-align: start; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Opi shakkia<br><span>omista peleistäsi.</span></h1>
+  <p class="muted">Ratsu analysoi pelisi ja tekee virheistäsi harjoituksia. Ilmainen, ei mainoksia, ei tiliä. Toimii ilman nettiä.</p>
+  <a class="go" href="../">Avaa Ratsu</a>
+  <div class="shots">
+    <img src="tanaan.webp" width="600" height="1200" alt="Tänään: päivän harjoitukset ja pelitarkkuus">
+    <img src="peli.webp" width="600" height="1200" alt="Pelin analyysi: virheet ja paras siirto">
+    <img src="kertaus.webp" width="600" height="1200" alt="Kertaus: omat virheet tehtävinä">
+  </div>
+  <div class="cards">
+    <div class="card dark">
+      <h2>Miksi Ratsu</h2>
+      <p class="muted">Harjoitukset tulevat omista peleistäsi Chess.comista tai Lichessistä. Säännöt, kertaus, avauskurssit, loppupelit ja ihmismäiset botit. Tiedot pysyvät laitteellasi.</p>
+    </div>
+    <div class="card">
+      <h2>Asenna iPhoneen</h2>
+      <ol>
+        <li>Avaa Ratsu Safarissa.</li>
+        <li>Paina Jaa-painiketta.</li>
+        <li>Valitse Lisää Koti-valikkoon.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h2>Asenna Androidiin</h2>
+      <ol>
+        <li>Avaa Ratsu Chromessa.</li>
+        <li>Paina valikkoa (kolme pistettä).</li>
+        <li>Valitse Asenna sovellus.</li>
+      </ol>
+    </div>
+  </div>
+  <footer class="muted">Avoin lähdekoodi (GPLv3): <a href="https://github.com/victorhollo/ratsu">github.com/victorhollo/ratsu</a> · <a href="../#/tietosuoja">Tietosuoja</a></footer>
+</main>
+</body>
+</html>
