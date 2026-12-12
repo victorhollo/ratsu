@@ -57,6 +57,13 @@ for (const l of BASICS) {
 console.log(bbad ? `${bbad} perustevirhettä` : `Perusteet OK (${BASICS.length} oppituntia)`);
 bad += bbad;
 
+// Sanasto: every glossary position is legal
+const { GLOSSARY } = await import('../src/data/glossary.ts');
+let gbad = 0;
+for (const t of GLOSSARY) try { new Chess(t.fen); } catch { gbad++; console.log(`✗ sanasto/${t.word}: laiton asema ${t.fen}`); }
+console.log(gbad ? `${gbad} sanastovirhettä` : `Sanasto OK (${GLOSSARY.length} sanaa)`);
+bad += gbad;
+
 // Vocabulary (docs/sanasto.md): banned words in visible strings, and short buttons.
 import('node:fs').then(({ readFileSync, readdirSync, statSync }) => {
   const BANNED = [/pulm/i, /arvioint/i, /katselmo/i, /muistikort/i, /blunderi/i];

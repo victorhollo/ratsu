@@ -469,10 +469,10 @@ function ReviewView({ g, startPly, back }: { g: StoredGame; startPly?: number; b
 
       <div className="side-col" ref={side}>
         <div className="tabs" role="tablist">
-          <button className={tab === 'summary' ? 'on' : ''} onClick={() => setTab('summary')}>Katsaus</button>
-          <button className={tab === 'moves' ? 'on' : ''} onClick={() => setTab('moves')}>Siirrot</button>
-          <button className={tab === 'insights' ? 'on' : ''} onClick={() => setTab('insights')}>Oivallukset</button>
-          <button className={tab === 'ai' ? 'on' : ''} onClick={() => setTab('ai')}>Valmentaja</button>
+          <button role="tab" aria-selected={tab === 'summary'} className={tab === 'summary' ? 'on' : ''} onClick={() => setTab('summary')}>Katsaus</button>
+          <button role="tab" aria-selected={tab === 'moves'} className={tab === 'moves' ? 'on' : ''} onClick={() => setTab('moves')}>Siirrot</button>
+          <button role="tab" aria-selected={tab === 'insights'} className={tab === 'insights' ? 'on' : ''} onClick={() => setTab('insights')}>Oivallukset</button>
+          <button role="tab" aria-selected={tab === 'ai'} className={tab === 'ai' ? 'on' : ''} onClick={() => setTab('ai')}>Valmentaja</button>
         </div>
 
         <div className="tabpane" hidden={tab !== 'summary'}>

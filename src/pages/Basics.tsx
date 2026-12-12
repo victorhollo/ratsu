@@ -1,6 +1,7 @@
 import { useState } from 'react';
+import { Gloss } from '../components/Gloss';
 import { Board, type BoardMove } from '../components/Board';
-import { Back, Card, Go, HubItem, PageHead, Progress } from '../components/ui';
+import { Back, Card, Go, HubItem, Milestone, PageHead, Progress } from '../components/ui';
 import { BASICS, answers, basicsDone, nextBasic, type BasicLesson } from '../data/basics';
 import { logActivity } from '../lib/activity';
 import { navigate } from '../lib/router';
@@ -76,13 +77,13 @@ function BasicPage({ l }: { l: BasicLesson }) {
         <Back to="perusteet">Perusteet</Back>
         <Card title={`${i + 1}. ${l.title}`}>
           <ul>
-            {l.points.map((x) => <li key={x}>{x}</li>)}
+            {l.points.map((x) => <li key={x}><Gloss>{x}</Gloss></li>)}
           </ul>
         </Card>
         <Card className="dark" title={done ? 'Valmis' : `Tehtävä ${n + 1}/${l.tasks.length}`}>
           {done ? (
             <>
-              <p>Oppitunti tehty.</p>
+              {after ? <p>Oppitunti tehty.</p> : <Milestone big={`${BASICS.length}/${BASICS.length}`} text="Perusteet osaat nyt." />}
               {after ? <Go onClick={() => navigate(`perusteet/${after.id}`)}>Seuraava: {after.title}</Go> : <Go onClick={() => navigate('kampanja')}>Tie mestariksi</Go>}
             </>
           ) : (

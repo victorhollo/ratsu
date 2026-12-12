@@ -84,6 +84,7 @@ export function Analyze() {
   const [remote, setRemote] = useState<RemoteGame[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState('');
+  const [retry, setRetry] = useState<(() => void) | null>(null);
   const [pgn, setPgn] = useState('');
   const [mode, setMode] = useState<'fetch' | 'pgn'>('fetch');
   const done = new Set(index.map((x) => x.id));
@@ -98,6 +99,7 @@ export function Analyze() {
 
   async function fetchGames() {
     setErr('');
+    setRetry(null);
     if (!user.chesscom.trim() && !user.lichess.trim()) return setErr('Kirjoita Chess.com- tai Lichess-tunnus.');
     setLoading(true);
     saveSettings({ chesscom: user.chesscom.trim(), lichess: user.lichess.trim() });
@@ -111,6 +113,7 @@ export function Analyze() {
       if (!all.length) setErr('Pelejä ei löytynyt. Tarkista käyttäjätunnus.');
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
+      setRetry(() => fetchGames);
     } finally {
       setLoading(false);
     }
@@ -118,12 +121,16 @@ export function Analyze() {
 
   async function analyze(text: string, extra?: Parameters<typeof runAnalysis>[2]) {
     setErr('');
+    setRetry(null);
     try {
       const id = await runAnalysis(text, s.depth, extra);
       cancelJob();
       navigate(`peli/${id}`);
     } catch (e) {
-      if (!(e instanceof DOMException && e.name === 'AbortError')) setErr(e instanceof Error ? e.message : String(e));
+      if (!(e instanceof DOMException && e.name === 'AbortError')) {
+        setErr(e instanceof Error ? e.message : String(e));
+        setRetry(() => () => void analyze(text, extra));
+      }
     }
   }
 
@@ -180,6 +187,11 @@ export function Analyze() {
           <a href="#/lauta" className="tlink">Tyhjä analyysilauta</a>
         </div>
         {err && <p className="error-text">{err}</p>}
+        {err && retry && (
+          <button className="btn" onClick={() => { setRetry(null); retry(); }}>
+            Yritä uudelleen
+          </button>
+        )}
       </Card>
 
       {(index.length > 0 || (remote?.length ?? 0) > 0) && (

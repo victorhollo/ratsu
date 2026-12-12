@@ -4,7 +4,7 @@ import { Chess } from 'chess.js';
 import { Board, uciArrow, type BoardMove } from '../components/Board';
 import { ARROW_RGBA } from '../lib/explain';
 import { MoveList } from '../components/MoveList';
-import { Back, Card, Go, HubItem, PageHead } from '../components/ui';
+import { Back, Card, Go, HubItem, Milestone, PageHead } from '../components/ui';
 import { courseById } from '../data/openingCourses';
 import { GAMBITS, gambitById, type Gambit } from '../data/gambits';
 import { gambitBookMove } from '../lib/gambitBook';
@@ -700,6 +700,7 @@ function Game({ initial, eg, review, back, onNew }: { initial: GameState; eg?: E
         )}
         {boss && (
           <Card title={g.over ? (won ? 'Voitit pomon!' : 'Ei vielä') : `Pomo: ${boss.boss.name}`}>
+            {g.over && won && <Milestone big={`${AREAS.indexOf(boss) + 1}/${AREAS.length}`} text="pomoa voitettu" />}
             <p className="small">{g.over ? (won ? (AREAS[AREAS.indexOf(boss) + 1] ? `Seuraava alue avautui: ${AREAS[AREAS.indexOf(boss) + 1].name}.` : 'Voitit kaikki pomot.') : 'Pomo pitää voittaa. Yritä uudelleen.') : `${boss.boss.goal} Pomopelissä ei ole vihjeitä eikä perumista.`}</p>
             {g.over && (
               <div className="row wrap">

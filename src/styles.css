@@ -129,6 +129,7 @@ b, strong { font-weight: 500; }
 small { font-size: var(--s); }
 button { font: inherit; color: inherit; letter-spacing: inherit; }
 :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 ::selection { background: rgba(233, 80, 31, 0.24); }
 input, textarea, select {
   font: inherit; font-size: 1rem; color: var(--text); background: var(--card); border: 1px solid var(--field);
@@ -1394,3 +1395,9 @@ kbd { display: inline-block; min-width: 24px; padding: 2px 6px; border-radius: 6
 .reveal.anim { animation: reveal 0.2s var(--ease); }
 .reveal.anim > div { min-height: 0; overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .reveal.anim { animation: none; } }
+.milestone { display: flex; flex-direction: column; gap: 4px; padding: 8px 0 4px; }
+.milestone b { font-size: 56px; line-height: 1; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.term { font: inherit; color: inherit; background: none; border: 0; padding: 0; min-height: 0; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; position: relative; }
+.term::after { content: ''; position: absolute; inset: -12px -8px; }
+.term-pop { display: flex; gap: 12px; align-items: flex-start; margin: 8px 0; padding: 12px; border-radius: 12px; background: var(--bg); }
+.term-pop .miniboard { width: 96px; flex: none; }

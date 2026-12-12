@@ -66,7 +66,7 @@ async function cpuOver(hidden, engine) {
   await p.setViewportSize({ width: 1675, height: 1040 });
   await p.goto(`${url}#/${game}`);
   await p.waitForTimeout(1500);
-  await p.getByRole('button', { name: 'Siirrot', exact: true }).first().click();
+  await p.getByRole('tab', { name: 'Siirrot', exact: true }).first().click();
   await p.waitForTimeout(300);
   if (engine) await p.locator('button[aria-label=Moottori]').first().click({ timeout: 5000 });
   for (let i = 0; i < 6; i++) { await p.keyboard.press('ArrowRight'); await p.waitForTimeout(300); }

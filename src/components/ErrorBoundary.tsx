@@ -17,8 +17,9 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
       <div className="page narrow">
         <PageHead title="Jotain meni vikaan." grey="Tietosi ovat tallessa." />
         <p className="muted">Virhe tallentui Asetusten virhelokiin.</p>
+        {/* a reload also fixes the common case: a new version replaced the files this page wanted to load */}
         <button className="btn primary" onClick={() => location.reload()}>
-          Lataa sivu uudelleen
+          Yritä uudelleen
         </button>
       </div>
     );

@@ -106,10 +106,10 @@ function useSvgSet(set: string) {
 
 /** Inline SVG piece with ids unique to this element (duplicate ids make Safari blank gradient fills).
  * The id is per component instance, so the markup is stable and only parsed once – not on every move. */
-function SvgPiece({ svg }: { svg: string }) {
+function SvgPiece({ svg, k }: { svg: string; k: string }) {
   const uid = 'p' + useId().replace(/[^a-zA-Z0-9]/g, '') + '-';
   const html = useMemo(() => ({ __html: svg.replaceAll('__PID__', uid) }), [svg, uid]);
-  return <span className="pc" dangerouslySetInnerHTML={html} />;
+  return <span className="pc" data-piece={k} dangerouslySetInnerHTML={html} />;
 }
 
 const pieceCache = new Map<string, Record<string, (p?: { square?: string }) => JSX.Element>>();
@@ -121,8 +121,8 @@ function piecesFor(set: string, svgs?: Record<string, string>) {
       PIECE_KEYS.map((k) => [
         k,
         svgs
-          ? () => <SvgPiece svg={svgs[k]} />
-          : () => <img src={pieceUrl(set, k)} alt="" draggable={false} className="pc" />,
+          ? () => <SvgPiece svg={svgs[k]} k={k} />
+          : () => <img src={pieceUrl(set, k)} alt="" draggable={false} className="pc" data-piece={k} />,
       ]),
     );
     pieceCache.set(ck, r);
@@ -170,6 +170,34 @@ const BoardMemo = memo(BoardImpl, (a, b) =>
 );
 
 /** Skips re-rendering the (expensive) board when the parent re-renders with equal props, e.g. on every live-engine update. */
+const PIECE_FI: Record<string, string> = { k: 'kuningas', q: 'kuningatar', r: 'torni', b: 'lähetti', n: 'ratsu', p: 'sotilas' };
+/** "Valkea ratsu f3": what a screen reader says after a move (the piece now standing on the target square). */
+function sayMove(fen: string, sq: string) {
+  const rows = fen.split(' ')[0].split('/');
+  const row = rows[8 - Number(sq[1])] ?? '';
+  let col = 0;
+  for (const ch of row) {
+    if (/\d/.test(ch)) col += Number(ch);
+    else if (col++ === sq.charCodeAt(0) - 97) return `${ch === ch.toUpperCase() ? 'Valkea' : 'Musta'} ${PIECE_FI[ch.toLowerCase()]} ${sq}`;
+  }
+  return sq;
+}
+
+/** react-chessboard's pieces are unnamed buttons: give each a name ("Valkea ratsu f3") for screen readers. */
+function nameSquares(el: HTMLDivElement | null) {
+  if (!el) return;
+  const run = () =>
+    el.querySelectorAll<HTMLElement>('[aria-roledescription=draggable]').forEach((b) => {
+      const sq = b.closest('[id*="-square-"]')?.id.split('-square-')[1];
+      const img = b.querySelector('[data-piece]')?.getAttribute('data-piece') ?? '';
+      if (sq) b.setAttribute('aria-label', img ? `${img[0] === 'w' ? 'Valkea' : 'Musta'} ${PIECE_FI[img[1].toLowerCase()] ?? ''} ${sq}` : sq);
+    });
+  run();
+  const mo = new MutationObserver(run);
+  mo.observe(el, { childList: true, subtree: true });
+  return () => mo.disconnect();
+}
+
 export function Board(p: Props) {
   const cbRef = useRef(p.onMove);
   useLayoutEffect(() => {
@@ -305,7 +333,8 @@ function BoardImpl({
   }, [badge, orientation]);
 
   return (
-    <div className={`board ${blind ? 'blind' : ''}`}>
+    <div className={`board ${blind ? 'blind' : ''}`} ref={nameSquares}>
+      <span className="sr-only" aria-live="polite">{lastMove ? sayMove(fen, lastMove[1]) : ''}</span>
       <Chessboard
         options={{
           id: 'ratsu',
@@ -365,7 +394,7 @@ function BoardImpl({
         <div className="promo" onClick={() => setPromo(null)}>
           <div className="promo-box" onClick={(e) => e.stopPropagation()}>
             {(['q', 'r', 'b', 'n'] as const).map((p) => (
-              <button key={p} onClick={() => tryMove(promo.from, promo.to, p)} aria-label={p}>
+              <button key={p} onClick={() => tryMove(promo.from, promo.to, p)} aria-label={PIECE_FI[p]}>
                 <img src={pieceUrl(pieceSet, promo.color + p.toUpperCase())} alt="" draggable={false} />
               </button>
             ))}

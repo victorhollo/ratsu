@@ -11,7 +11,8 @@
     "check-content": "node scripts/check-content.mjs",
     "test": "vitest run && node scripts/css-dupes.mjs",
     "ui-check": "node scripts/ui-check.mjs",
-    "perf": "node scripts/perf.mjs"
+    "perf": "node scripts/perf.mjs",
+    "a11y": "node scripts/a11y.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
@@ -26,6 +27,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "axe-core": "^4.14.1",
     "playwright-core": "1.59.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",

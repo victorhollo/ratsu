@@ -7,6 +7,7 @@ import { Go, PageHead } from './components/ui';
 import { ClsDefs } from './components/ClsIcon';
 import { Spinner } from './components/ui';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { Notices } from './components/Notices';
 import { SideGoal, SideRecent } from './components/SideExtras';
 import { Shortcuts } from './components/Shortcuts';
 
@@ -203,6 +204,7 @@ export function App() {
         <a href="#/asetukset" className="gear" aria-label="Asetukset"><Icon name="gear" /></a>
       </header>
       <main className="main">
+        <Notices />
         {p0 !== 'peli' && p0 !== 'analyysi' && p0 !== 'lauta' && <JobBanner />}
         <ErrorBoundary key={path.join('/')}>
           <Suspense fallback={<Spinner />}>{page}</Suspense>

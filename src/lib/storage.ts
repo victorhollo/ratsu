@@ -1,5 +1,6 @@
 import { clear, createStore, del, entries, get, set, setMany } from 'idb-keyval';
 import { useSyncExternalStore } from 'react';
+import { setNotice } from './notice';
 import { ANALYSIS_VERSION, reclassify, type GameAnalysis } from './analysis';
 import type { Color } from './chessutil';
 import { syncable, type GameRec, type Snap } from './syncMerge';
@@ -83,7 +84,12 @@ export function readJson<T>(key: string, fallback: T): T {
   }
 }
 export function writeJson(key: string, v: unknown) {
-  localStorage.setItem(key, JSON.stringify(v));
+  try {
+    localStorage.setItem(key, JSON.stringify(v));
+  } catch {
+    setNotice({ full: true });
+    return;
+  }
   if (syncable(key)) stamp(key);
 }
 

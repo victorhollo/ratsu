@@ -1,4 +1,5 @@
 import { areaById, campReturn } from '../data/campaign';
+import { Gloss } from '../components/Gloss';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import { PuzzleSolver } from '../components/PuzzleSolver';
@@ -430,10 +431,10 @@ function Lesson({ id }: { id: string }) {
       <div className="board-col">
         {stage === 'read' || !list ? (
           <Card title={lesson.title}>
-            <p>{lesson.intro}</p>
+            <p><Gloss>{lesson.intro}</Gloss></p>
             <ul>
               {lesson.points.map((x, i) => (
-                <li key={i}>{x}</li>
+                <li key={i}><Gloss>{x}</Gloss></li>
               ))}
             </ul>
             <p>

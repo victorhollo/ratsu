@@ -127,6 +127,7 @@ Työkalut: `npm run build` → `npm run ui-check` (kaikki sivut 3 koossa, vaalea
 | 8 Tyhjät tilat, tumma tila, ensiavaus | valmis 2026-12-12 |
 | 9 Perusteet, yksi polku, pelin opetus | valmis 2026-12-12 |
 | 10 Viikkokatsaus, haku, pikanäppäimet, jatka | valmis 2026-12-12 |
+| 11 Saavutettavuus, virhetilat, päivitys, P3 | valmis 2026-12-12 |
 
 ## Mittaukset (npm run perf, puhelinkoko, CPU ×4, välimuisti pois)
 
@@ -196,3 +197,12 @@ Työkalut: `npm run build` → `npm run ui-check` (kaikki sivut 3 koossa, vaalea
 - 5.1 Haku löytää myös säännöt, oppitunnit, perusteet ja omat pelit vastustajan nimellä.
 - 5.2 Pikanäppäimet: F kääntää laudan, välilyönti = Seuraava. Ohjeessa F, Välilyönti, Ctrl K.
 - 5.3 Etusivulla "Jatka peliä" (keskeneräinen bottipeli) ja "Jatka avauskurssia" (24 h sisällä). Luetaan suoraan localStoragesta, ettei ensilataus kasva (434 kt).
+
+## Kierros 11
+- 6.3 Saavutettavuus: `npm run a11y` (axe-core, 14 sivua, vaalea + tumma) → 0 vakavaa. Laudan nappuloilla nimet ("Valkea ratsu f3"), siirto luetaan ääneen (aria-live), Arvion välilehdet role=tab, edistymispalkeilla nimi, korotusnapit suomeksi.
+- 6.4 Virhetilat: tallennustila täynnä → rivi "Selaimen tallennustila on täynnä" + Avaa asetukset (testattu pakottamalla). Tuontivirheessä "Yritä uudelleen". Sivun kaatuminen → "Yritä uudelleen" (lataa uudelleen, korjaa myös vanhentuneet tiedostot päivityksen jälkeen). Moottorin kaatuminen hoidettiin jo (uusi moottori, botti pelaa silti).
+- 6.5 Päivitys: uusi versio ei enää vaihdu itsestään. Rivi "Uusi versio on valmis" + Päivitä. Tarkistus, kun sovellus palaa etualalle.
+- 3.8 Tavoitteen saavutus: iso luku + onnistumisääni pomon voitosta (3/10 pomoa) ja kaikista perusteista.
+- 4.7 Aloittelijan sanasto (data/glossary.ts, 12 sanaa): pisteviivalla alleviivattu sana sääntöjen, perusteiden ja taktiikan oppituntien teksteissä avaa selityksen ja pienen laudan. check-content tarkistaa asemat.
+- Jo valmiina: 1.10 (erä-analyysi vain napista), 3.9 (maskable-kuvake, statuspalkin väri seuraa teemaa), 5.4 (Jaa kuvana, Kopioi PGN, vapaalla laudalla Kopioi FEN).
+- 5.5 Taukomuistutus jätettiin pois: ilman palvelinta selain ei voi ilmoittaa luotettavasti, kun sovellus on kiinni (iOS vaatii push-palvelimen).

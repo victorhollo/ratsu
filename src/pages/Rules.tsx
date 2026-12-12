@@ -1,4 +1,5 @@
 // "Säännöt": general chess rules, how often you break each, and your own examples.
+import { Gloss } from '../components/Gloss';
 import { useMemo } from 'react';
 import { MiniBoard } from '../components/Board';
 import { Back, Card, Go, HubItem, PageHead, Spinner } from '../components/ui';
@@ -59,7 +60,7 @@ function RulePage({ r }: { r: Rule }) {
       <Back to="saannot">Säännöt</Back>
       <PageHead title={r.rule} />
       <Card className="dark">
-        <p>{r.why}</p>
+        <p><Gloss>{r.why}</Gloss></p>
         <p className="rule-ask">Kysy ennen siirtoa: <strong>{r.ask}</strong></p>
         <div className="row wrap">
           {drills > 0 && <Go onClick={() => navigate(`kertaus?saanto=${r.id}`)}>Harjoittele omilla virheilläsi ({drills})</Go>}

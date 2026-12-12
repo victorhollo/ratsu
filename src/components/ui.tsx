@@ -9,6 +9,7 @@ import queen from '../assets/art/queen.webp';
 import steps from '../assets/art/steps.webp';
 import { SAN } from '../lib/moveLinks';
 import { Icon } from './Icon';
+import { playMoveSound } from '../lib/sound';
 export { ClsIcon } from './ClsIcon';
 
 export function Card({ title, children, actions, className = '' }: { title?: ReactNode; children: ReactNode; actions?: ReactNode; className?: string }) {
@@ -28,7 +29,7 @@ export function Card({ title, children, actions, className = '' }: { title?: Rea
 export function Progress({ value, max = 1, label }: { value: number; max?: number; label?: string }) {
   const pct = max ? Math.min(100, (value / max) * 100) : 0;
   return (
-    <div className={`progress ${label ? 'labeled' : ''}`} role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
+    <div className={`progress ${label ? 'labeled' : ''}`} role="progressbar" aria-label={label ?? 'Edistyminen'} aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
       <div className="progress-fill" style={{ width: `${pct}%` }} />
       {label && <span className="progress-label">{label}</span>}
     </div>
@@ -269,6 +270,17 @@ export function Reveal({ children }: { children: ReactNode }) {
   return (
     <div className={`reveal ${anim ? 'anim' : ''}`} onAnimationEnd={(e) => e.target === e.currentTarget && setAnim(false)}>
       <div>{children}</div>
+    </div>
+  );
+}
+
+/** A calm goal moment (boss beaten, lessons done): one big number and a success sound, no confetti. */
+export function Milestone({ big, text }: { big: string; text: string }) {
+  useEffect(() => playMoveSound('success'), []);
+  return (
+    <div className="milestone" role="status">
+      <b>{big}</b>
+      <span>{text}</span>
     </div>
   );
 }

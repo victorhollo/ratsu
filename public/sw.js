@@ -29,9 +29,13 @@ self.addEventListener('install', (e) => {
         }),
       );
       await cache.put(abs('__files'), new Response(JSON.stringify(FILES)));
-      await self.skipWaiting();
+      // an update waits until the user presses "Päivitä", so it never lands in the middle of a game
     })(),
   );
+});
+
+self.addEventListener('message', (e) => {
+  if (e.data === 'skip') self.skipWaiting();
 });
 
 self.addEventListener('activate', (e) =>
