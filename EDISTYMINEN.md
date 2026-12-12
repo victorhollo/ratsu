@@ -130,6 +130,7 @@ Työkalut: `npm run build` → `npm run ui-check` (kaikki sivut 3 koossa, vaalea
 | 11 Saavutettavuus, virhetilat, päivitys, P3 | valmis 2026-12-12 |
 | 12 Lisenssit, oma ilme, tietosuoja, AI valinnainen | valmis 2026-12-12 |
 | 13 Kotisivu, palaute, lahjoitusrivi | valmis 2026-12-12 |
+| 14 Sovelluskaupat: ohje valmis, tilit puuttuvat | valmis 2026-12-12 |
 
 ## Mittaukset (npm run perf, puhelinkoko, CPU ×4, välimuisti pois)
 
@@ -221,3 +222,6 @@ Työkalut: `npm run build` → `npm run ui-check` (kaikki sivut 3 koossa, vaalea
 - 7.8 Asetukset → "Tue Ratsua" -rivi on valmiina, mutta piilossa, kunnes `DONATE`-osoite (Settings.tsx) on asetettu. Tarvitaan GitHub Sponsors- tai Ko-fi-tili.
 - 7.9 Asetukset → Anna palautetta: avaa GitHub-issuen valmiilla pohjalla (selain, näytön koko, 3 viimeisintä virhettä). Mitään ei lähde ilman käyttäjän omaa lähetystä.
 - 7.3 Englanti siirretty: noin 3000 merkkijonoa + 160 kt opetustekstiä. Vaatii erillisen päätöksen.
+
+## Kierros 14
+- 7.7 Ohje `docs/SOVELLUSKAUPAT.md`: Google Play TWA:na (Bubblewrap) ja App Store Capacitorilla. Tilejä ei luotu (25 $ Play, 99 $/v Apple). Esteenä Androidille: `assetlinks.json` vaatii domainin juuren, joten tarvitaan `victorhollo.github.io`-repo tai oma domain.
