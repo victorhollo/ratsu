@@ -24,7 +24,7 @@ export function Woodpecker() {
     setDone(null);
   }, [p?.id]);
 
-  if (!list) return <Spinner text="Ladataan tehtäviä…" />;
+  if (!list) return <Spinner board text="Ladataan tehtäviä…" />;
 
   const start = () => {
     const ids = makeSet(list, st.rating);
@@ -88,7 +88,7 @@ export function Woodpecker() {
       </div>
     );
 
-  if (!p) return <Spinner text="Ladataan…" />;
+  if (!p) return <Spinner board text="Ladataan…" />;
   const left = targetDays(n) - daysOf(cyc);
 
   return (

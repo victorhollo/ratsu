@@ -19,6 +19,8 @@ export interface Settings {
   depth: number;
   coachEffort: 'low' | 'medium';
   sound: boolean;
+  /** short vibration on right / wrong answers (Android) */
+  vibrate: boolean;
   pieceSet: string;
   boardTheme: string;
   coords: boolean;
@@ -42,6 +44,7 @@ const DEFAULTS: Settings = {
   depth: 16,
   coachEffort: 'low',
   sound: true,
+  vibrate: true,
   pieceSet: 'maestro',
   boardTheme: 'kivi',
   coords: true,
@@ -304,7 +307,7 @@ export const n1 = (x: number, d = 1) => x.toFixed(d).replace('.', ',');
 // ---------------------------------------------------------------- backup
 
 /** Never leave this device: AI keys, and the engine power (a phone and a computer want different ones). */
-const SECRET = ['apiKey', 'groqKey', 'geminiKey', 'power'];
+const SECRET = ['apiKey', 'groqKey', 'geminiKey', 'power', 'vibrate'];
 /** Everything Ratsu keeps (games, progress, settings), without AI keys, as one JSON object. */
 export async function exportBackup() {
   const local: Record<string, string> = {};

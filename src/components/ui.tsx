@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode, type WheelEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type WheelEvent } from 'react';
 import fall from '../assets/art/fall.webp';
 import king from '../assets/art/king.webp';
 import knight from '../assets/art/knight.webp';
@@ -35,11 +35,16 @@ export function Progress({ value, max = 1, label }: { value: number; max?: numbe
   );
 }
 
-export function Spinner({ text }: { text?: string }) {
+/** Loading placeholder: a still grey board or card shape (no spinning), with the text for screen readers. */
+export function Spinner({ text, board }: { text?: string; board?: boolean }) {
   return (
-    <div className="spinner-row">
-      <span className="spinner" />
-      {text}
+    <div className={`skel ${board ? 'board-skel' : ''}`} role="status" aria-live="polite">
+      {board && <div className="skel-board" />}
+      <div className="skel-lines">
+        <i />
+        <i />
+        <span className="muted small">{text ?? 'Ladataan…'}</span>
+      </div>
     </div>
   );
 }
@@ -254,6 +259,16 @@ export function Sparkline({ values }: { values: number[] }) {
         <path d={d} fill="none" stroke="currentColor" strokeWidth={1.75} vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
       </svg>
       <i style={{ top: `${(y(values[values.length - 1]) / H) * 100}%` }} />
+    </div>
+  );
+}
+
+/** Content that opens with a short height animation (grid rows 0fr → 1fr) when it appears. */
+export function Reveal({ children }: { children: ReactNode }) {
+  const [anim, setAnim] = useState(true);
+  return (
+    <div className={`reveal ${anim ? 'anim' : ''}`} onAnimationEnd={(e) => e.target === e.currentTarget && setAnim(false)}>
+      <div>{children}</div>
     </div>
   );
 }

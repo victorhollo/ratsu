@@ -77,7 +77,7 @@ function Blind() {
     return () => clearTimeout(t);
   }, [left]);
 
-  if (!list) return <Spinner text="Ladataan tehtäviä…" />;
+  if (!list) return <Spinner board text="Ladataan tehtäviä…" />;
   const look = left > 0;
   const s = st.blind[d] ?? { ok: 0, n: 0 };
   return (
@@ -135,7 +135,7 @@ function ToTheEnd() {
   const out = useMemo(() => (p ? endOutcome(p) : null), [p]);
   useEffect(() => setAns(null), [p]);
 
-  if (!list) return <Spinner text="Ladataan tehtäviä…" />;
+  if (!list) return <Spinner board text="Ladataan tehtäviä…" />;
   const pick = (b: EndBucket) => {
     setAns(b);
     calcStats.set((c) => ({ ...c, end: { ok: c.end.ok + (b === out!.bucket ? 1 : 0), n: c.end.n + 1 } }));
@@ -198,7 +198,7 @@ function Candidates() {
   const fen = p ? puzzleFens(p)[1] : '';
   const forcing = useMemo(() => (fen ? forcingMoves(fen) : []), [fen]);
 
-  if (!list) return <Spinner text="Ladataan tehtäviä…" />;
+  if (!list) return <Spinner board text="Ladataan tehtäviä…" />;
   if (!p) return <Card title="Ei tehtäviä">{null}</Card>;
   const solver = fen.split(' ')[1] as 'w' | 'b';
   const isF = (u: string) => forcing.some((f) => f.uci === u);

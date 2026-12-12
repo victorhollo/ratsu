@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { buzz } from '../lib/haptic';
 import { Chess } from 'chess.js';
 import { Board, uciArrow, type BoardMove } from './Board';
 import type { Puzzle } from '../lib/puzzles';
@@ -50,6 +51,7 @@ export function PuzzleSolver({
   const [failed, setFailed] = useState(false);
   const [hint, setHint] = useState(0);
   const [flash, setFlash] = useState<{ fen: string; from: string; to: string } | null>(null);
+  const [good, setGood] = useState<{ sq: string; n: number } | null>(null);
   // an alternative mating move ends the puzzle on the user's own move, not the stored one
   const [alt, setAlt] = useState<{ fen: string; from: string; to: string } | null>(null);
   const reported = useRef(false);
@@ -84,6 +86,9 @@ export function PuzzleSolver({
     if (!ok && k === n - 1) ok = new Chess(m.fenAfter).isCheckmate(); // alternative mate is fine
     if (ok) {
       const nk = k + 1;
+      buzz('ok');
+      setGood({ sq: m.to, n: (good?.n ?? 0) + 1 });
+      later(() => setGood(null), 450);
       if (m.uci !== exp) setAlt({ fen: m.fenAfter, from: m.from, to: m.to });
       setK(nk);
       setHint(0);
@@ -129,6 +134,7 @@ export function PuzzleSolver({
   const last = flash ? ([flash.from, flash.to] as [string, string]) : alt && k >= n ? ([alt.from, alt.to] as [string, string]) : lastUci ? ([lastUci.slice(0, 2), lastUci.slice(2, 4)] as [string, string]) : null;
   const hl: Record<string, React.CSSProperties> = {};
   if (flash) hl[flash.to] = { backgroundColor: 'rgba(214,58,46,0.6)' };
+  if (good) hl[good.sq] = { backgroundColor: 'rgba(64,160,90,0.55)' };
   if (hint === 1 && myTurn) hl[puzzle.moves[k].slice(0, 2)] = { backgroundColor: 'rgba(233,80,31,0.55)' };
 
   let status: React.ReactNode;
@@ -142,7 +148,7 @@ export function PuzzleSolver({
   else status = <span className="muted">…</span>;
 
   return (
-    <div className="puzzle">
+    <div className={`puzzle ${flash ? 'nudge' : ''}`}>
       <Board
         fen={fen}
         orientation={solver === 'w' ? 'white' : 'black'}

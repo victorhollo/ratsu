@@ -13,7 +13,7 @@ import { Insights } from '../components/Insights';
 import { RuleDebrief, RuleNote } from '../components/RuleNote';
 import { useProfile } from '../lib/useProfile';
 import { Icon } from '../components/Icon';
-import { Back, Card, ClsIcon, Go, NavButtons, Spinner, Steady, useArrowKeys, useStill } from '../components/ui';
+import { Back, Card, ClsIcon, Go, NavButtons, Spinner, Reveal, Steady, useArrowKeys, useStill } from '../components/ui';
 import { useStepSound } from '../lib/sound';
 import { CLS_INFO, CLS_ORDER, PHASE_FI, formatScore, winPctWhite, type Cls, type GameAnalysis, type Phase, type PlyAnalysis, type StoredLine } from '../lib/analysis';
 import { TOP_N, classifyLine, offerEval, useEvals } from '../lib/variation';
@@ -434,7 +434,7 @@ function ReviewView({ g, startPly, back }: { g: StoredGame; startPly?: number; b
           <button className={`switch ${engineOn ? 'on' : ''}`} aria-label="Moottori" aria-pressed={engineOn} onClick={() => setEngine(!engineOn)} />
         </span>
       </div>
-      {engineOn && <EngineLines fen={fen} result={live} onPlay={playLine} depthTarget={22} rows={3} />}
+      {engineOn && <Reveal><EngineLines fen={fen} result={live} onPlay={playLine} depthTarget={22} rows={3} /></Reveal>}
     </Card>
   );
 
@@ -547,7 +547,7 @@ function ReviewView({ g, startPly, back }: { g: StoredGame; startPly?: number; b
                 {p.opening && <div className="muted small">{p.opening}</div>}
                 <div className="bubble">{why}</div>
                 {(!me || p.color === me) && <RuleNote p={p} g={g} games={games} brief={!more} />}
-                {more && <TopMoves fen={p.fenBefore} lines={topLines} played={p.uci} onPlay={playAlt} />}
+                {more && <Reveal><TopMoves fen={p.fenBefore} lines={topLines} played={p.uci} onPlay={playAlt} /></Reveal>}
                 <div className="move-actions">
                   {err && (
                     <button className="btn primary" onClick={() => startRetry(p.ply)}>
@@ -1013,10 +1013,11 @@ function MoveNote({ k }: { k: string }) {
         Lisää muistiinpano
       </button>
     );
-  return (
+  const note = (
     <label className="move-note">
       <span className="small muted">Mitä ajattelit?</span>
       <textarea rows={2} autoFocus={open} value={v} maxLength={300} onChange={(e) => setV(e.target.value)} onBlur={save} placeholder="Esim. en nähnyt lähetin hyökkäystä" />
     </label>
   );
+  return open && !notes[k] ? <Reveal>{note}</Reveal> : note;
 }

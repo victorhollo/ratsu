@@ -97,7 +97,7 @@ export function Kertaus({ rule }: { rule?: string }) {
   useEffect(() => {
     loadPuzzles().then(setPuzzles);
   }, []);
-  if (!data || !queue || !puzzles) return <Spinner text="Ladataan kertausta…" />;
+  if (!data || !queue || !puzzles) return <Spinner board text="Ladataan kertausta…" />;
   if (rule) {
     const keys = data.drills.filter((d) => d.move.p.rule?.id === rule).map((d) => 'm:' + d.key);
     return <Run drills={data.drills} queue={keys} puzzles={puzzles} rule={rule} />;

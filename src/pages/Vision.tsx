@@ -94,7 +94,7 @@ export function Vision() {
     if (record) visionBest.set((b) => ({ ...b, [mode]: score }));
   }, [left, q]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!puzzles) return <Spinner text="Ladataan…" />;
+  if (!puzzles) return <Spinner board text="Ladataan…" />;
   const start = () => {
     setScore(0);
     setMiss(0);

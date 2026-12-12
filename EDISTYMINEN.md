@@ -123,6 +123,7 @@ Työkalut: `npm run build` → `npm run ui-check` (kaikki sivut 3 koossa, vaalea
 | 4 Kosketuskohteet, otsikot, leikkautuvat tekstit | valmis 2026-12-12 |
 | 5 Etusivu ja siirtokortti | valmis 2026-12-12 |
 | 6 Harjoittele, Pelaa, Analysoi, työpöytä, sanasto | valmis 2026-12-12 |
+| 7 Liike ja palaute: värinä, sivusiirtymät, avautuminen, luurangot | valmis 2026-12-12 |
 
 ## Mittaukset (npm run perf, puhelinkoko, CPU ×4, välimuisti pois)
 
@@ -168,4 +169,11 @@ Työkalut: `npm run build` → `npm run ui-check` (kaikki sivut 3 koossa, vaalea
 - 2.8 Analysoi: haku (vastustaja, avaus) suodattaa kirjoittaessa, suodattimet Kaikki / Voitot / Häviöt / Analysoimatta, 10 peliä + "Näytä lisää". "Hae viimeisimmät pelit" on aina käytössä; ilman tunnusta tulee ohje.
 - 2.10 Etusivun Taktiikkaluku-kortti työpöydällä: päivän tehtävä, ryntäyksen ennätys, ratkaistut. Muut pääsivut 1675 × 1040: ei puoliksi tyhjiä kortteja.
 - 2.11 `docs/sanasto.md`; `check-content` tarkistaa kielletyt sanat näkyvissä teksteissä ja nappien pituuden (≤ 4 sanaa). "Teemapulmat" → "Teematehtävät", "Arviointiviikko" → "Analyysiviikko".
+
+## Kierros 7
+- 3.1 Liuku (210 ms), lyönnin häivytys, viimeisen siirron ruudut ja shakin punerrus olivat jo yhteisessä Board-komponentissa (sama kaikkialla). Lisätty: "vähennä liikettä" → nappulat eivät liu'u.
+- 3.2 Oikea tehtäväsiirto: ruutu vihertää 450 ms + värinä 10 ms. Väärä: punainen ruutu (oli) + lauta nytkähtää 220 ms + värinä. Värinä tulee kaikista tehtävätyypeistä virheäänen yhteydessä (`playMoveSound('error')`), myös äänet pois päältä. Asetus "Värinä oikeasta ja väärästä siirrosta" (laitekohtainen).
+- 3.3 View Transitions: sivu vaihtuu 150 ms ristihäivytyksellä; saman pelin sisällä (peli/<id>) ei häivytystä. Reititin pitää yhden reittiarvon, joten koko sivunvaihto tapahtuu yhdessä siirtymässä. Takaisin-nappi testattu.
+- 3.4 `Reveal`-komponentti (grid-rows 0fr → 1fr, 200 ms): siirtokortin "Näytä lisää" (3 parasta), moottoririvit, muistiinpano.
+- 3.5 Ei pyöriviä animaatioita: `Spinner` on nyt harmaa paikka (lauta tehtäväsivuilla, muuten rivit), inline-pyörät pois (teksti kertoo tilan), analyysin edistyminen palkkina, AI-"miettii" ei sykki.
 

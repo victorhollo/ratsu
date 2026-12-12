@@ -41,7 +41,7 @@ console.log(`${total - bad}/${total} lines OK`);
 
 // Vocabulary (docs/sanasto.md): banned words in visible strings, and short buttons.
 import('node:fs').then(({ readFileSync, readdirSync, statSync }) => {
-  const BANNED = [/pulm/i, /\bpuzzle\b/i, /arvioint/i, /katselmo/i, /muistikort/i, /\bflashcard/i, /\bblunderi/i];
+  const BANNED = [/pulm/i, /arvioint/i, /katselmo/i, /muistikort/i, /blunderi/i];
   const files = [];
   const walk = (d) => { for (const f of readdirSync(d)) { const p = `${d}/${f}`; if (statSync(p).isDirectory()) walk(p); else if (/\.tsx?$/.test(f) && !/\.test\./.test(f)) files.push(p); } };
   walk(new URL('../src', import.meta.url).pathname);

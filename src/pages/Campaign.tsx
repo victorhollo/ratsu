@@ -125,7 +125,7 @@ function AreaPuzzles({ a }: { a: Area }) {
   }, [list, n]); // eslint-disable-line react-hooks/exhaustive-deps
   const [last, setLast] = useState<boolean | null>(null);
 
-  if (!list || !puzzle) return <Spinner text="Ladataan tehtäviä…" />;
+  if (!list || !puzzle) return <Spinner board text="Ladataan tehtäviä…" />;
   const finished = solved >= PUZZLES_PER_AREA;
   return (
     <div className="analysis-layout">

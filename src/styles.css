@@ -456,8 +456,13 @@ section > .sec-h { margin-bottom: 16px; }
 .progress.labeled .progress-fill { grid-area: 1 / 1; height: 6px; }
 .progress-label { font-size: var(--s); font-weight: 500; font-variant-numeric: tabular-nums; }
 .spinner-row { display: flex; align-items: center; gap: 12px; color: var(--muted); padding: 8px 0; }
-.spinner { display: inline-block; width: 1rem; height: 1rem; border: 2px solid var(--card3); border-top-color: var(--text); border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: middle; flex: 0 0 auto; }
-@keyframes spin { to { transform: rotate(360deg); } }
+/* no endless spinning anywhere: the inline marker is hidden, the text says what is happening */
+.spinner { display: none; }
+.skel { display: flex; flex-wrap: wrap; gap: var(--gap); align-items: flex-start; padding: 8px 0; }
+.skel-board { width: min(100%, 560px); aspect-ratio: 1; border-radius: 12px; background: var(--card3); }
+.skel-lines { flex: 1 1 240px; display: grid; gap: 12px; }
+.skel-lines i { display: block; height: 20px; border-radius: 10px; background: var(--card3); }
+.skel-lines i + i { width: 60%; }
 
 /* ---------------------------------------------------------------- markdown / chat */
 .md { line-height: 1.5; }
@@ -479,7 +484,7 @@ section > .sec-h { margin-bottom: 16px; }
 .msg.user { align-self: flex-end; background: var(--solid); color: var(--on-solid); border-bottom-right-radius: 6px; }
 .msg.assistant { align-self: flex-start; background: var(--card2); white-space: normal; border-bottom-left-radius: 6px; }
 .msg.error { background: var(--t-bad); color: var(--bad); }
-.typing { color: var(--muted); animation: pulse 1.2s ease-in-out infinite; }
+.typing { color: var(--muted); }
 .msg-badge { display: block; margin-top: 6px; font-size: 12px; color: var(--good); }
 .chat-note { margin: 0 0 8px; font-size: 14px; }
 @keyframes pulse { 50% { opacity: 0.4; } }
@@ -519,7 +524,7 @@ section > .sec-h { margin-bottom: 16px; }
 .vl-no { color: var(--muted); padding-left: 4px; }
 .vl-mv { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; font-weight: 500; min-height: 44px; padding: 0 10px 0 6px; border-radius: 99px; cursor: pointer; }
 .vl-mv.on { background: var(--solid); color: var(--on-solid); }
-.vl-wait { width: 15px; height: 15px; border-radius: 50%; border: 2px solid var(--card3); border-top-color: var(--muted); animation: spin 0.9s linear infinite; }
+.vl-wait { width: 15px; height: 15px; border-radius: 50%; border: 2px solid var(--card3); }
 .move-card h2, .vari-move h2 { font-size: var(--l); font-weight: 400; letter-spacing: -0.03em; line-height: 1.2; margin: 12px 0 2px; }
 .top-moves { display: flex; flex-direction: column; margin-top: 16px; }
 .tm-h { color: var(--muted); font-size: var(--s); margin-bottom: 4px; }
@@ -600,7 +605,7 @@ section > .sec-h { margin-bottom: 16px; }
 .job-t { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .job-t small { color: var(--muted); }
 .job-pct { font-size: var(--l); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
-.job-spin { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--card3); border-top-color: var(--accent); animation: spin 0.8s linear infinite; flex: none; }
+.job-spin { display: none; }
 .job-bar { height: 6px; border-radius: 99px; background: var(--card3); overflow: hidden; flex: none; }
 .job-bar i { display: block; height: 100%; border-radius: 99px; background: var(--accent); transition: width 0.3s ease; }
 .job .btn { align-self: flex-start; }
@@ -1366,3 +1371,19 @@ kbd { display: inline-block; min-width: 24px; padding: 2px 6px; border-radius: 6
   .rating-facts dt { opacity: 0.7; }
   .rating-facts dd { margin: 0; font-variant-numeric: tabular-nums; }
 }
+
+/* wrong puzzle move: the board gives a small nudge */
+@keyframes nudge { 0%, 100% { transform: none; } 25% { transform: translateX(-5px); } 60% { transform: translateX(4px); } }
+.puzzle.nudge > .board { animation: nudge 0.22s var(--ease); }
+@media (prefers-reduced-motion: reduce) { .puzzle.nudge > .board { animation: none; } }
+
+/* page change: a short cross-fade (View Transitions; older browsers just switch) */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 150ms; animation-timing-function: var(--ease); }
+
+/* Reveal: opening content grows from zero height instead of jumping */
+@keyframes reveal { from { grid-template-rows: 0fr; opacity: 0; } to { grid-template-rows: 1fr; opacity: 1; } }
+.reveal { display: grid; grid-template-rows: 1fr; }
+.reveal > div { min-width: 0; }
+.reveal.anim { animation: reveal 0.2s var(--ease); }
+.reveal.anim > div { min-height: 0; overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .reveal.anim { animation: none; } }

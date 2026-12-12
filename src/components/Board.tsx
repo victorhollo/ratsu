@@ -131,6 +131,8 @@ function piecesFor(set: string, svgs?: Record<string, string>) {
 }
 
 const LAST = 'rgba(240, 176, 48, 0.5)';
+/** "Reduce motion" in the system settings: pieces jump instead of sliding. */
+const CALM = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SEL = 'rgba(240, 160, 40, 0.7)';
 const DOT = 'radial-gradient(circle, rgba(10,20,30,0.28) 22%, transparent 23.5%)';
 const RING = 'radial-gradient(circle, transparent 66%, rgba(10,20,30,0.28) 67.5%)';
@@ -315,7 +317,7 @@ function BoardImpl({
           arrowOptions: ARROWS,
           onArrowsChange,
           squareStyles,
-          animationDurationInMs: animate && !jump ? 210 : 0,
+          animationDurationInMs: animate && !jump && !CALM ? 210 : 0,
           allowDragging: !!interactive,
           allowDrawingArrows: true,
           clearArrowsOnPositionChange: true,

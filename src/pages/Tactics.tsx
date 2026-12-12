@@ -205,7 +205,7 @@ function Trainer({ theme }: { theme?: string }) {
     }
   }, [list, theme, n]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!list) return <Spinner text="Ladataan tehtäviä…" />;
+  if (!list) return <Spinner board text="Ladataan tehtäviä…" />;
   if (!p) return <Card title="Ei tehtäviä tälle teemalle">{null}</Card>;
   const tr = theme ? st.themes?.[theme] : undefined;
   return (
@@ -263,7 +263,7 @@ function Trainer({ theme }: { theme?: string }) {
 function Daily() {
   const list = usePuzzles();
   const st = puzzleStats.use();
-  if (!list) return <Spinner text="Ladataan…" />;
+  if (!list) return <Spinner board text="Ladataan…" />;
   const p = dailyPuzzle(list);
   return (
     <div className="analysis-layout">
@@ -324,7 +324,7 @@ function Rush() {
     }
   }, [left, strikes, endAt, over, score, seq, i, results.length]);
 
-  if (!list) return <Spinner text="Ladataan…" />;
+  if (!list) return <Spinner board text="Ladataan…" />;
   const start = () => {
     setSeq(rushSequence(list));
     setI(0);
@@ -531,7 +531,7 @@ function Favs() {
   const [i, setI] = useState(0);
   const [n, setN] = useState(0);
   const items = useMemo(() => (list ? favs.map((id) => list.find((p) => p.id === id)).filter((p): p is Puzzle => !!p) : []), [list, favs]);
-  if (!list) return <Spinner text="Ladataan…" />;
+  if (!list) return <Spinner board text="Ladataan…" />;
   const p = items.length ? items[i % items.length] : null;
   return (
     <div className="analysis-layout">
@@ -606,7 +606,7 @@ function MateSprint() {
     }
   }, [left, endAt, over, score, miss, seq, i]);
 
-  if (!list) return <Spinner text="Ladataan…" />;
+  if (!list) return <Spinner board text="Ladataan…" />;
   const start = () => {
     const mates = list.filter((p) => p.themes.includes('mateIn1'));
     for (let k = mates.length - 1; k > 0; k--) {
@@ -699,7 +699,7 @@ function Threat() {
     return { fen, san0: m0.san, from0: m0.from, to0: m0.to, me: m0.color, threat: tm.san, mate: p.themes.includes('mateIn1') || p.themes.includes('mateIn2') };
   }, [p]);
 
-  if (!list || !p || !pos) return <Spinner text="Ladataan…" />;
+  if (!list || !p || !pos) return <Spinner board text="Ladataan…" />;
   const settle = (ok: boolean, uci?: string) => {
     setAnswer({ ok, uci });
     threatStats.set((s) => ({ ok: s.ok + (ok ? 1 : 0), n: s.n + 1 }));

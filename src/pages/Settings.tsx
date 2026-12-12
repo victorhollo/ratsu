@@ -200,6 +200,9 @@ export function Settings() {
         <label className="row">
           <input type="checkbox" checked={s.sound} onChange={(e) => saveSettings({ sound: e.target.checked })} /> Siirtoäänet
         </label>
+        <label className="row">
+          <input type="checkbox" checked={s.vibrate} onChange={(e) => saveSettings({ vibrate: e.target.checked })} /> Värinä oikeasta ja väärästä siirrosta
+        </label>
       </Card>
 
       <Card title="AI-valmentaja (valinnainen)">

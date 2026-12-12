@@ -1,5 +1,6 @@
 // Board sounds: recorded wooden pieces (src/sounds), decoded once and played without delay.
 import { useEffect, useRef } from 'react';
+import { buzz } from './haptic';
 import { getSettings } from './storage';
 
 const files = import.meta.glob<string>('../sounds/*.mp3', { eager: true, query: '?url', import: 'default' });
@@ -74,6 +75,7 @@ if (getSettings().sound) window.addEventListener('load', () => setTimeout(downlo
 for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(e, unlock, { capture: true, passive: true });
 
 export function playMoveSound(kind: Sound = 'move') {
+  if (kind === 'error') buzz('bad');
   if (!getSettings().sound) return;
   const now = performance.now();
   // a mate or a promotion already ends in a melody of its own
