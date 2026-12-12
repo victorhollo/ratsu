@@ -3,7 +3,9 @@ import { Art, Card, Go, Sparkline, type ArtName } from '../components/ui';
 import { PlanCard, nextItem } from '../components/DailyPlan';
 import { dailyPuzzle, loadPuzzles, puzzleStats, todayKey, type Puzzle } from '../lib/puzzles';
 import { navigate } from '../lib/router';
-import { useGameIndex, useSettings } from '../lib/storage';
+import { saveSettings, useGameIndex, useSettings } from '../lib/storage';
+import { pathNext } from '../data/campaign';
+import { planLen, startStore, type PlanLen, type StartLevel } from '../lib/daily';
 import { useProfile } from '../lib/useProfile';
 import { useReviewQueue } from '../lib/review';
 import { minutesFor } from '../lib/srs';
@@ -52,6 +54,7 @@ function useHome() {
   return {
     games, d, empty, week, all: data?.games ?? [],
     next: nextItem(d),
+    path: pathNext(startStore.get()?.level === 'new'),
     named: !!(settings.chesscom || settings.lichess),
     rating: stats.rating,
     pz: stats,
@@ -197,13 +200,58 @@ function Problem({ h }: { h: HomeData }) {
   );
 }
 
+const LEVELS: [StartLevel, string][] = [['new', 'En vielä'], ['rules', 'Osaan'], ['player', 'Pelaan jo']];
+
+/** First open: three quick questions that shape the starter plan. */
+function Welcome() {
+  const [level, setLevel] = useState<StartLevel>('rules');
+  const [len, setLen] = useState<PlanLen>(planLen.get());
+  const [name, setName] = useState('');
+  const done = () => {
+    planLen.set(len);
+    const n = name.trim();
+    if (n) saveSettings({ chesscom: n });
+    startStore.set({ level, at: Date.now() });
+  };
+  return (
+    <section className="card dark on-card welcome start">
+      <h2>Tervetuloa Ratsuun</h2>
+      <p>Kolme kysymystä, niin päivän suunnitelma sopii sinulle.</p>
+      <div className="start-q">
+        <span>Osaatko shakin säännöt?</span>
+        <div className="seg" role="group" aria-label="Säännöt">
+          {LEVELS.map(([v, l]) => <button key={v} className={level === v ? 'on' : ''} onClick={() => setLevel(v)}>{l}</button>)}
+        </div>
+      </div>
+      <div className="start-q">
+        <span>Paljonko aikaa päivässä?</span>
+        <div className="seg" role="group" aria-label="Aika">
+          {([10, 20, 45] as PlanLen[]).map((m) => <button key={m} className={len === m ? 'on' : ''} onClick={() => setLen(m)}>{m} min</button>)}
+        </div>
+      </div>
+      {level === 'player' && (
+        <label className="start-q">
+          <span>Chess.com-tunnus (vapaaehtoinen)</span>
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="käyttäjänimi" autoCapitalize="off" autoComplete="off" />
+        </label>
+      )}
+      <div className="row wrap">
+        <Go onClick={done}>Valmis</Go>
+        <button className="btn ghost" onClick={() => startStore.set({ level: 'player', at: Date.now() })}>Ohita</button>
+      </div>
+    </section>
+  );
+}
+
 /** No games yet: one thing to do, the starter plan and the practice modes. */
 function Empty({ h }: { h: HomeData }) {
+  const start = startStore.use();
   return (
     <>
       <div className="home-two">
         <div className="col-art">
           <Head h={h} />
+          {!start && h.pz.games === 0 ? <Welcome /> : (
           <section className="card dark on-card welcome">
             <Art name="queen" />
             <h2>Tervetuloa Ratsuun</h2>
@@ -211,9 +259,10 @@ function Empty({ h }: { h: HomeData }) {
               Analysoi pelisi Stockfishillä, opettele avauksia ja taktiikoita ja anna valmentajan kertoa, mihin kannattaa keskittyä.
               Kaikki toimii ilmaiseksi suoraan selaimessa.
             </p>
-            <Go onClick={() => navigate('analyysi')}>Analysoi ensimmäinen peli</Go>
+            {start?.level === 'new' ? <Go onClick={() => navigate('perusteet')}>Aloita alusta</Go> : <Go onClick={() => navigate('analyysi')}>Analysoi ensimmäinen peli</Go>}
             {!h.named && <button className="btn ghost" onClick={() => navigate('asetukset')}>Lisää Chess.com- tai Lichess-tunnus</button>}
           </section>
+          )}
         </div>
         <PlanCard d={h.d} />
       </div>
@@ -230,12 +279,17 @@ function Full({ h }: { h: HomeData }) {
         <Head h={h} />
         <section className="stage">
           <img src={stage} alt="" width={1800} height={720} draggable={false} />
-          {h.d && (
+          {h.d && (h.next || !h.path ? (
             <Go wide onClick={() => (h.next ? runPlan(h.next.action) : navigate('taktiikka/tehtavat'))}>
               <b>{h.next ? h.next.title : 'Ratkaise lisää tehtäviä'}</b>
               <small>{h.next ? `Seuraavaksi, noin ${h.next.minutes} min` : `Taktiikkaluku ${h.rating}`}</small>
             </Go>
-          )}
+          ) : (
+            <Go wide onClick={() => navigate(h.path!.to)}>
+              <b>{h.path.title}</b>
+              <small>Polun seuraava askel</small>
+            </Go>
+          ))}
         </section>
         <Stats h={h} />
         <div className="ha-side">

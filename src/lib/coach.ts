@@ -232,7 +232,8 @@ export type PlanAction =
   | { kind: 'analyze' }
   | { kind: 'daily' }
   | { kind: 'rush' }
-  | { kind: 'review'; id: string; ply?: number };
+  | { kind: 'review'; id: string; ply?: number }
+  | { kind: 'path' };
 
 export interface PlanItem {
   title: string;

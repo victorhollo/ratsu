@@ -1,4 +1,5 @@
 import { PageHead } from '../components/ui';
+import { navigate } from '../lib/router';
 import { ChallengeItem, RecordsCard } from '../components/Motivation';
 import { AREAS, campaignStore } from '../data/campaign';
 import { STRUCTURES } from '../data/structures';
@@ -97,6 +98,12 @@ export function Achievements() {
   return (
     <div className="page">
       <PageHead title="Saavutukset." grey={`${got}/${list.length} avattu.`} sub="Saavutukset lasketaan siitä, mitä olet jo tehnyt." art="steps" />
+      {got === 0 && (
+        <div className="empty-state">
+          <p className="muted">Ensimmäinen avautuu, kun ratkaiset päivän tehtävän.</p>
+          <button className="btn" onClick={() => navigate('taktiikka/paiva')}>Päivän tehtävä</button>
+        </div>
+      )}
       <div className="ach-top">
         <ChallengeItem />
         <RecordsCard />

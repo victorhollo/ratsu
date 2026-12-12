@@ -1,5 +1,7 @@
 import type { PlanItem } from './coach';
 import { navigate } from './router';
+import { pathNext } from '../data/campaign';
+import { startStore } from './daily';
 
 /** Open the page a plan item points to. */
 export function runPlan(a: PlanItem['action']) {
@@ -20,6 +22,8 @@ export function runPlan(a: PlanItem['action']) {
       return navigate('taktiikka/paiva');
     case 'rush':
       return navigate('taktiikka/rush');
+    case 'path':
+      return navigate(pathNext(startStore.get()?.level === 'new')?.to ?? 'kampanja');
     case 'review':
       return navigate(`peli/${a.id}${a.ply ? `?siirto=${a.ply}` : ''}`);
   }

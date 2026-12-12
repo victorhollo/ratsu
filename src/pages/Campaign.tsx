@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { PuzzleSolver } from '../components/PuzzleSolver';
-import { Back, Card, Go, PageHead, Progress, Spinner } from '../components/ui';
-import { AREAS, PUZZLES_PER_AREA, areaById, areaDone, areaOpen, bossOpen, campaignStore, markArea, type Area } from '../data/campaign';
+import { Back, Card, Go, HubItem, PageHead, Progress, Spinner } from '../components/ui';
+import { AREAS, PUZZLES_PER_AREA, areaById, areaDone, areaOpen, basicsStore, bossOpen, campaignStore, markArea, type Area } from '../data/campaign';
 import { loadPuzzles, pickPuzzle, recordResult, type Puzzle } from '../lib/puzzles';
 import { navigate } from '../lib/router';
 import { logActivity } from '../lib/activity';
+import { BASICS, basicsDone } from '../data/basics';
+import { ruleById } from '../data/principles';
 
 /** "Tie mestariksi": the map, one area, or an area's puzzles. */
 export function Campaign({ id, sub }: { id?: string; sub?: string }) {
@@ -18,14 +20,25 @@ export function Campaign({ id, sub }: { id?: string; sub?: string }) {
 function CampaignMap() {
   const prog = campaignStore.use();
   const done = AREAS.filter((a) => areaDone(prog[a.id])).length;
+  const bp = basicsStore.use();
   return (
     <div className="page narrow">
       <Back to="harjoittele">Harjoittele</Back>
-      <PageHead title="Tie mestariksi." grey="Kymmenen aluetta, kymmenen pomoa." />
+      <PageHead title="Tie mestariksi." grey="Perusteet ja kymmenen pomoa." />
       <Card>
         <Progress value={done} max={AREAS.length} label={`${done}/${AREAS.length} aluetta`} />
       </Card>
       <ol className="camp-map">
+        <li>
+          <button className={`camp-area ${basicsDone(bp) === BASICS.length ? 'won' : ''}`} onClick={() => navigate('perusteet')}>
+            <span className="camp-n">0</span>
+            <span className="t">
+              <strong>Perusteet</strong>
+              <small>Shakin säännöt</small>
+            </span>
+            <span className="camp-state small">{basicsDone(bp) === BASICS.length ? 'Tehty' : `${basicsDone(bp)}/${BASICS.length} oppituntia`}</span>
+          </button>
+        </li>
         {AREAS.map((a, i) => {
           const p = prog[a.id];
           const open = areaOpen(i, prog);
@@ -82,6 +95,11 @@ function AreaPage({ a, i }: { a: Area; i: number }) {
             Ratkaise tehtävät
           </button>
         )}
+      </Card>
+      <Card title="Säännöt, jotka kuuluvat tähän">
+        {a.rules.map((id) => ruleById(id)).filter((r) => !!r).map((r) => (
+          <HubItem key={r.id} title={r.rule} onClick={() => navigate(`saannot/${r.id}`)} />
+        ))}
       </Card>
       <Card title={`3. Pomo: ${a.boss.name}${p.boss ? ' ✓' : ''}`}>
         <p>

@@ -39,6 +39,24 @@ for (const c of COURSES) {
 }
 console.log(`${total - bad}/${total} lines OK`);
 
+// Perusteet: every task position is legal, every listed answer is a legal move, every token can be met
+const { BASICS, answers } = await import('../src/data/basics.ts');
+let bbad = 0;
+for (const l of BASICS) {
+  if (l.tasks.length !== 3) { bbad++; console.log(`✗ perusteet/${l.id}: ${l.tasks.length} tehtävää, pitää olla 3`); }
+  for (const t of l.tasks) {
+    let g;
+    try { g = new Chess(t.fen); } catch (e) { bbad++; console.log(`✗ perusteet/${l.id}: laiton asema ${t.fen}`); continue; }
+    const legal = g.moves();
+    for (const o of t.ok) {
+      const hit = ['#', '+', 'x'].includes(o) ? legal.some((m) => answers({ ...t, ok: [o] }, m)) : legal.includes(o);
+      if (!hit) { bbad++; console.log(`✗ perusteet/${l.id}: "${o}" ei käy asemassa ${t.fen} (lailliset: ${legal.join(' ')})`); }
+    }
+  }
+}
+console.log(bbad ? `${bbad} perustevirhettä` : `Perusteet OK (${BASICS.length} oppituntia)`);
+bad += bbad;
+
 // Vocabulary (docs/sanasto.md): banned words in visible strings, and short buttons.
 import('node:fs').then(({ readFileSync, readdirSync, statSync }) => {
   const BANNED = [/pulm/i, /arvioint/i, /katselmo/i, /muistikort/i, /blunderi/i];

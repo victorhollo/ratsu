@@ -20,6 +20,14 @@ function RuleList() {
     <div className="page narrow">
       <Back to="harjoittele">Harjoittele</Back>
       <PageHead title="Säännöt." grey="Mitä rikot useimmin." sub={`Luvut ovat viimeisistä ${WINDOW} pelistäsi. Ratsu tunnistaa säännön analyysin virheistä.`} />
+      {!data.games.some((g) => g.summary.userColor) && (
+        <Card>
+          <div className="empty-state">
+            <p className="muted">Luvut tulevat, kun analysoit omia pelejäsi.</p>
+            <button className="btn" onClick={() => navigate('analyysi')}>Analysoi peli</button>
+          </div>
+        </Card>
+      )}
       {RULE_CATS.map((c) => (
         <Card key={c.id} title={c.title}>
           {RULES.filter((x) => x.cat === c.id).map((x) => {

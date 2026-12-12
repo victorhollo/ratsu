@@ -235,7 +235,10 @@ export function Analyze() {
       {filter !== 'new' && (
         <Card title={`Analysoidut pelit (${ownShown.length})`}>
           {index.length === 0 ? (
-            <p className="muted">Ei vielä analysoituja pelejä.</p>
+            <div className="empty-state">
+              <p className="muted">Ei vielä pelejä. Pelaa botin kanssa, niin peli tulee tähän.</p>
+              <button className="btn" onClick={() => navigate('pelaa')}>Pelaa</button>
+            </div>
           ) : !ownShown.length ? (
             <p className="muted">Ei osumia.</p>
           ) : (

@@ -262,11 +262,20 @@ function reviewItem(games: StoredGame[], acts: Act[], now: Date): DailyItem | nu
 
 const DAILY: DailyItem = { id: 'daily', title: 'Päivän tehtävä', desc: 'Yksi huolella valittu tehtävä joka päivälle.', minutes: 3, action: { kind: 'daily' }, target: 1, unit: 'tehtävä' };
 
-/** Plan for someone with no analysed games of their own yet. */
-const starterItems = (): DailyItem[] => [
+/** First-open answers: how much chess the user knows. Set once on the welcome screen (or skipped = null). */
+export type StartLevel = 'new' | 'rules' | 'player';
+export const startStore = createLocalStore<{ level: StartLevel; at: number } | null>('ratsu.start', null);
+
+const PATH: DailyItem = { id: uid({ kind: 'path' }), title: 'Tie mestariksi', desc: 'Aloita alusta: lyhyt oppitunti, muutama tehtävä ja peli.', minutes: 10, action: { kind: 'path' }, target: 1, unit: 'askel' };
+const FIRST_GAME: DailyItem = { id: uid({ kind: 'play' }), title: 'Pelaa botin kanssa', desc: 'Rauhallinen peli helppoa bottia vastaan, harjoitusapu päällä.', minutes: 10, action: { kind: 'play' }, target: 1, unit: 'peli' };
+const PRINCIPLES: DailyItem = { id: uid({ kind: 'course', id: 'periaatteet' }), title: 'Avausperiaatteet', desc: 'Keskusta, kehitys ja kuninkaan turvallisuus.', minutes: 6, action: { kind: 'course', id: 'periaatteet' }, target: 2, unit: 'linjaa' };
+
+/** Plan for someone with no analysed games of their own yet, by what they said they know. */
+const starterItems = (level: StartLevel | undefined = startStore.get()?.level): DailyItem[] =>
+  level === 'new' ? [PATH, FIRST_GAME] : level === 'rules' ? [PRINCIPLES, DAILY, FIRST_GAME] : [
   { id: 'analyze', title: 'Analysoi oma peli', desc: 'Tuo pelejäsi Chess.comista tai Lichessistä – suunnitelma rakentuu niiden pohjalta.', minutes: 3, action: { kind: 'analyze' }, target: 1, unit: 'peli' },
   DAILY,
-  { id: uid({ kind: 'course', id: 'periaatteet' }), title: 'Avausperiaatteet', desc: 'Keskusta, kehitys ja kuninkaan turvallisuus.', minutes: 6, action: { kind: 'course', id: 'periaatteet' }, target: 2, unit: 'linjaa' },
+  PRINCIPLES,
 ];
 
 /** Kertaus item: today's review queue, as many cards as fit the time. */
@@ -362,7 +371,7 @@ export interface BuildInput {
 }
 
 export const planBasis = (games: StoredGame[], goalItems?: PlanItem[], len: PlanLen = 20) =>
-  `${games.length}:${games[0]?.summary.id ?? ''}:${goalItems ? 'g' + goalItems.length : ''}:${len}`;
+  `${games.length}:${games[0]?.summary.id ?? ''}:${goalItems ? 'g' + goalItems.length : ''}:${len}:${startStore.get()?.level ?? ''}`;
 
 export function buildDaily(inp: BuildInput): DailyPlan {
   const now = inp.now ?? new Date();
@@ -374,7 +383,7 @@ export function buildDaily(inp: BuildInput): DailyPlan {
 
 /** The starter plan (no own games yet) gives way to a real one once games are analysed, keeping what was already done. */
 export function upgradeStarter(old: DailyPlan, next: DailyPlan, progress: number[]): DailyPlan | null {
-  const starter = new Set(starterItems().map((it) => it.id));
+  const starter = new Set((['new', 'rules', 'player'] as const).flatMap((l) => starterItems(l)).map((it) => it.id));
   if (!old.items.every((it) => starter.has(it.id)) || next.items.every((it) => starter.has(it.id))) return null;
   const keep = old.items.filter((it, i) => progress[i] > 0);
   const items = [...keep, ...next.items.filter((it) => !keep.some((k) => k.id === it.id))].slice(0, Math.max(3, keep.length));

@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { activity } from './activity';
-import { buildDaily, dailyHistory, dailyStore, dailyStreak, planBasis, planLen, progressOf, upgradeStarter, weekDots, type DailyPlan } from './daily';
+import { buildDaily, dailyHistory, dailyStore, dailyStreak, planBasis, planLen, startStore, progressOf, upgradeStarter, weekDots, type DailyPlan } from './daily';
 import { buildPlan, currentWeek, dayKey, goalStore, weekdayMon } from './goal';
 import { puzzleStats } from './puzzles';
 import { useReviewQueue } from './review';
@@ -32,6 +32,7 @@ export function useDaily(data: ProfileData | null, skills: SkillProfile | null):
   const goal = goalStore.use();
   const hist = dailyHistory.use();
   const len = planLen.use();
+  const level = startStore.use()?.level;
   const queue = useReviewQueue(data);
   const today = dayKey();
 
@@ -61,7 +62,7 @@ export function useDaily(data: ProfileData | null, skills: SkillProfile | null):
     }
     dailyStore.set(() => (fresh ? { ...next, manual: fresh.manual } : next));
     // puzzles is read at build time only
-  }, [data, skills, goalItems, fresh?.basis, fresh?.day, touched, len, !queue]);
+  }, [data, skills, goalItems, fresh?.basis, fresh?.day, touched, len, level, !queue]);
 
   const done = progress && fresh ? progress.filter((x, i) => x >= fresh.items[i].target).length : 0;
   const total = fresh?.items.length ?? 0;

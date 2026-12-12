@@ -23,6 +23,7 @@ const Endgames = lazy(() => import('./pages/Endgames').then((m) => ({ default: m
 const Coords = lazy(() => import('./pages/Coords').then((m) => ({ default: m.Coords })));
 const Repertoire = lazy(() => import('./pages/Repertoire').then((m) => ({ default: m.Repertoire })));
 const Strategy = lazy(() => import('./pages/Strategy').then((m) => ({ default: m.Strategy })));
+const Basics = lazy(() => import('./pages/Basics').then((m) => ({ default: m.Basics })));
 const Campaign = lazy(() => import('./pages/Campaign').then((m) => ({ default: m.Campaign })));
 const Vision = lazy(() => import('./pages/Vision').then((m) => ({ default: m.Vision })));
 const Guess = lazy(() => import('./pages/Guess').then((m) => ({ default: m.Guess })));
@@ -48,7 +49,7 @@ const NAV: { to: string; label: string; match: string[]; subs?: { to: string; la
     ],
   },
   {
-    to: 'harjoittele', label: 'Harjoittele', match: ['harjoittele', 'kertaus', 'avaukset', 'taktiikka', 'valmentaja', 'pelaa', 'loppupelit', 'koordinaatit', 'nakokyky', 'arvaa', 'avausvisa', 'gambiitit', 'saavutukset', 'tehtavaarkki', 'strategia', 'kampanja'],
+    to: 'harjoittele', label: 'Harjoittele', match: ['harjoittele', 'kertaus', 'avaukset', 'taktiikka', 'valmentaja', 'pelaa', 'loppupelit', 'koordinaatit', 'nakokyky', 'arvaa', 'avausvisa', 'gambiitit', 'saavutukset', 'tehtavaarkki', 'strategia', 'kampanja', 'perusteet'],
     subs: [
       { to: 'valmentaja', label: 'Valmentaja', match: 'valmentaja' },
       { to: 'taktiikka', label: 'Taktiikka', match: 'taktiikka' },
@@ -103,6 +104,9 @@ export function App() {
     case 'pelaa':
       page = <Play key={(query.get('fen') ?? '') + (query.get('loppupeli') ?? '')} query={query} />;
       break;
+    case 'perusteet':
+      page = <Basics key={p1 ?? ''} id={p1} />;
+      break;
     case 'kampanja':
       page = <Campaign key={`${p1}/${p2}`} id={p1} sub={p2} />;
       break;
@@ -143,7 +147,7 @@ export function App() {
       page = <Rules key={p1 ?? ''} id={p1} />;
       break;
     case 'kertaus':
-      page = <Kertaus key={query.get('saanto') ?? ''} rule={query.get('saanto') ?? undefined} />;
+      page = <Kertaus key={(query.get('saanto') ?? '') + (query.get('peli') ?? '')} rule={query.get('saanto') ?? undefined} game={query.get('peli') ?? undefined} />;
       break;
     case 'harjoittele':
       page = <Practice />;

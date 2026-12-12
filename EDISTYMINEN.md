@@ -124,6 +124,8 @@ Työkalut: `npm run build` → `npm run ui-check` (kaikki sivut 3 koossa, vaalea
 | 5 Etusivu ja siirtokortti | valmis 2026-12-12 |
 | 6 Harjoittele, Pelaa, Analysoi, työpöytä, sanasto | valmis 2026-12-12 |
 | 7 Liike ja palaute: värinä, sivusiirtymät, avautuminen, luurangot | valmis 2026-12-12 |
+| 8 Tyhjät tilat, tumma tila, ensiavaus | valmis 2026-12-12 |
+| 9 Perusteet, yksi polku, pelin opetus | valmis 2026-12-12 |
 
 ## Mittaukset (npm run perf, puhelinkoko, CPU ×4, välimuisti pois)
 
@@ -177,3 +179,12 @@ Työkalut: `npm run build` → `npm run ui-check` (kaikki sivut 3 koossa, vaalea
 - 3.4 `Reveal`-komponentti (grid-rows 0fr → 1fr, 200 ms): siirtokortin "Näytä lisää" (3 parasta), moottoririvit, muistiinpano.
 - 3.5 Ei pyöriviä animaatioita: `Spinner` on nyt harmaa paikka (lauta tehtäväsivuilla, muuten rivit), inline-pyörät pois (teksti kertoo tilan), analyysin edistyminen palkkina, AI-"miettii" ei sykki.
 
+## Kierros 8
+- 3.6 Tyhjät listat: yksi lause + yksi nappi (Analysoidut pelit → Pelaa, Kertaus ilman kortteja → Ratkaise tehtäviä, Säännöt ilman omia pelejä → Analysoi peli, Saavutukset 0 → Päivän tehtävä).
+- 3.7 Tumma tila: kontrastit laskettu. Ainoa alle 4,5:1 oli harmaa teksti tumman kortin vaaleimmalla pohjalla yötilassa (3,9) → 5,0. Täysi ui-check tummana ja tyhjänä: 0 varoitusta.
+- 4.1 Ensiavaus: kolme kysymystä (osaatko säännöt, aikaa päivässä, Chess.com-tunnus jos pelaa jo). Vastaus muuttaa aloitussuunnitelman: aloittelija → Tie mestariksi + peli, säännöt osaava → Avausperiaatteet + päivän tehtävä + peli, pelaaja → kuten ennen. "Ohita" toimii.
+
+## Kierros 9
+- 4.2 Perusteet: 8 oppituntia (lauta, torni, lähetti ja kuningatar, ratsu, sotilas ja kuningas, shakki ja matti, erikoissiirrot, tasapeli), jokaisessa 3 laudalla tehtävää tehtävää. Väärästä siirrosta vihje. `check-content` pelaa jokaisen tehtävän chess.js:llä.
+- 4.3 Tie mestariksi: alue 0 Perusteet karttaan, jokaisella alueella "Säännöt, jotka kuuluvat tähän". Etusivu ehdottaa polun seuraavaa askelta, kun päivän suunnitelma on tehty (aloittelijalle ensin Perusteet).
+- 4.4 Pelin jälkeen kortti "Tämän pelin tärkein opetus": suurin virhe, rikottu sääntö, "Harjoittele tätä (3 tehtävää)" = pelin 2 kalleinta virhettä + saman teeman tehtävä.

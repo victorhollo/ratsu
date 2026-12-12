@@ -113,7 +113,7 @@
   color-scheme: dark;
 }
 /* at night the black card is a step lighter than the others */
-:root[data-theme='dark'] .dark { --card: #2c2926; --card2: #36332f; --card3: #423e3a; }
+:root[data-theme='dark'] .dark { --card: #2c2926; --card2: #36332f; --card3: #423e3a; --muted: #b8b1aa; }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
@@ -1011,6 +1011,12 @@ section > .sec-h { margin-bottom: 16px; }
 .welcome { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
 .welcome h2, .welcome p { margin: 0; }
 .welcome p { color: var(--text2); max-width: 34rem; }
+.empty-state { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.empty-state p { margin: 0; }
+.start-q { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.start-q > span { font-weight: 600; }
+.start-q .seg { align-self: flex-start; }
+.start-q input { max-width: 22rem; }
 
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; }
 .stats > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 4px; padding: 4px 8px 4px 12px; border-left: 1px solid var(--line2); }

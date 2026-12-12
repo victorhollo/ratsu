@@ -31,7 +31,22 @@ export function RuleDebrief({ a, me, g, games, onMoment }: { a: GameAnalysis; me
   const by = new Map<string, PlyAnalysis[]>();
   for (const p of a.plies) if (p.color === me && p.rule && ruleById(p.rule.id)) by.set(p.rule.id, [...(by.get(p.rule.id) ?? []), p]);
   const list = [...by.entries()].sort((x, y) => y[1].reduce((s, p) => s + p.loss, 0) - x[1].reduce((s, p) => s + p.loss, 0));
+  const worst = a.plies.filter((p) => p.color === me && (p.cls === 'blunder' || p.cls === 'mistake' || p.cls === 'miss')).sort((x, y) => y.loss - x.loss)[0];
+  const wr = worst?.rule && ruleById(worst.rule.id);
   return (
+    <>
+    {worst && (
+      <Card title="Tämän pelin tärkein opetus">
+        <p>
+          Suurin virhe: <b>{Math.ceil(worst.ply / 2)}{worst.color === 'w' ? '.' : '...'} {worst.san}</b>, voittomahdollisuudet −{Math.round(worst.loss)} %.
+        </p>
+        {wr && <p className="small">Sääntö: <b>{wr.rule}</b></p>}
+        <div className="row wrap">
+          <button className="btn primary" onClick={() => navigate(`kertaus?peli=${g.summary.id}`)}>Harjoittele tätä (3 tehtävää)</button>
+          <button className="btn" onClick={() => onMoment(worst.ply)}>Näytä siirto</button>
+        </div>
+      </Card>
+    )}
     <Card title="Rikotut säännöt">
       {!list.length ? (
         <p className="small">Et rikkonut tässä pelissä yhtään sääntöä, jonka Ratsu tunnistaa.</p>
@@ -56,5 +71,6 @@ export function RuleDebrief({ a, me, g, games, onMoment }: { a: GameAnalysis; me
         </div>
       )}
     </Card>
+    </>
   );
 }
