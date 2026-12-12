@@ -79,7 +79,7 @@ export function SkillCard({ sp }: { sp: SkillProfile }) {
       </div>
       <Verdict sp={sp} />
 
-      <div className="sk-rows">
+      <div className="sk-rows" data-clip>
         <div className="sk-legend" aria-hidden>
           <span />
           <span className="sk-legend-bar">

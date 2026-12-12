@@ -49,14 +49,29 @@ for (const data of args.quick ? ['seed'] : ['seed', 'empty']) for (const scheme 
         const W = document.documentElement.clientWidth;
         const over = Math.max(0, document.documentElement.scrollWidth - W);
         const small = [], clip = [];
+        // tap area: the element, its wrapping label, or an absolute ::after/::before that widens it
+        const hit = (e) => {
+          const t = e.matches('input') && e.closest('label') ? e.closest('label') : e;
+          const r = t.getBoundingClientRect();
+          let h = r.height, w = r.width;
+          for (const pe of ['::after', '::before']) {
+            const cs = getComputedStyle(t, pe);
+            if (cs.content === 'none' || cs.position !== 'absolute') continue;
+            const n = (v) => (v.endsWith('px') ? parseFloat(v) : 0);
+            h = Math.max(h, r.height - n(cs.top) - n(cs.bottom));
+            w = Math.max(w, r.width - n(cs.left) - n(cs.right));
+          }
+          return { height: h, width: w };
+        };
         for (const e of document.querySelectorAll('a,button,input,select,summary,textarea,[role=button]')) {
           if (e.closest('[data-boardid],.board,svg')) continue;
-          const b = e.getBoundingClientRect();
-          if (!b.width || !b.height || getComputedStyle(e).visibility === 'hidden') continue;
+          if (!e.getBoundingClientRect().width || getComputedStyle(e).visibility === 'hidden') continue;
+          const b = hit(e);
           if (W < 700 && (b.height < 43.5 || b.width < 43.5)) small.push(`${(e.textContent || e.getAttribute('aria-label') || e.tagName).trim().slice(0, 18)} ${Math.round(b.width)}x${Math.round(b.height)}`);
         }
         for (const e of document.querySelectorAll('main *')) {
-          if (e.closest('svg,[data-boardid],.board')) continue;
+          // screen-reader-only text and containers that clip decoration on purpose (data-clip) are fine
+          if (e.closest('svg,[data-boardid],.board,[data-clip]') || e.clientWidth <= 1) continue;
           const cs = getComputedStyle(e);
           if (e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1 && cs.overflowX !== 'visible' && cs.overflowX !== 'auto' && cs.overflowX !== 'scroll' && cs.textOverflow !== 'ellipsis') clip.push((e.textContent || '').trim().slice(0, 24));
         }

@@ -120,6 +120,7 @@ Työkalut: `npm run build` → `npm run ui-check` (kaikki sivut 3 koossa, vaalea
 | 1 Mittari, kuvatesti, CSS-törmäykset | valmis 2026-12-12 |
 | 2 Akku: tehotila, tauko taustalla, moottorien vapautus | valmis 2026-12-12 |
 | 3 Nopeus: AI-kirjasto ja kurssidata tarvittaessa, kellot, äänet, kuva | valmis 2026-12-12 |
+| 4 Kosketuskohteet, otsikot, leikkautuvat tekstit | valmis 2026-12-12 |
 
 ## Mittaukset (npm run perf, puhelinkoko, CPU ×4, välimuisti pois)
 
@@ -147,3 +148,10 @@ Työkalut: `npm run build` → `npm run ui-check` (kaikki sivut 3 koossa, vaalea
 - 1.7 `will-change` pois laudan nappuloilta.
 - 1.8 Äänet WAV → MP3 64 kt (312 → 52 kt, Chromium poistaa enkooderiviiveen, alku sama). stage.webp 2450 → 1800 px, 137 → 50 kt. dist ilman moottoria 3,6 Mt.
 - Huom: etusivun "ladattu kt" on enimmäkseen puzzles.json (735 kt pakkaamattomana; preview ei pakkaa, GitHub Pages pakkaa).
+
+## Kierros 4
+- ui-check laskee kosketusalueeksi myös ympäröivän labelin ja absoluuttisen `::after`/`::before`-laajennuksen (sovellus käytti sitä jo; aiemmat 36 px -varoitukset olivat vääriä). Leikkaustesti ohittaa ruudunlukijatekstin (≤1 px) ja `data-clip`-säiliöt (SkillCardin 100vw-erotinviiva).
+- Korjattu oikeasti pienet: `.check-row` 44 px korkea, tekstin sisäiset linkit (`main a:not([class])`) saavat 44 px kosketusalueen siirtämättä tekstiä.
+- 2.5 Puhelimella (≤600 px) sivun otsikko 40 → 32 px ja kuva pienempi: sisältö alkaa ~25–40 px ylempää. Alle 160 px ei tavoiteta kuvallisilla otsikoilla (3 riviä otsikkoa) – ei pakoteta.
+- 2.1 Alanavigaatio ei peitä mitään (tarkistettu jo kierroksella 1).
+- Täysi ui-check: 198 näkymää, 0 vakavaa, 0 varoitusta.

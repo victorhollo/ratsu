@@ -228,6 +228,9 @@ tr:last-child td { border-bottom: 0; }
 .fen { overflow-wrap: anywhere; }
 .tlink { position: relative; font-size: var(--s); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line2); }
 .tlink::after { content: ''; position: absolute; inset: -12px 0; }
+/* plain links in text: a finger-sized tap area without moving the text */
+main a:not([class]) { position: relative; }
+main a:not([class])::after { content: ''; position: absolute; inset: -13px -4px; }
 .back { display: inline-flex; align-items: center; align-self: flex-start; gap: 4px; font-size: var(--s); font-weight: 500; min-height: 44px; margin: -8px 0 -8px -4px; padding-right: 12px; }
 .back .ic { font-size: 1.1em; }
 .sec-h { font-size: var(--l); font-weight: 400; letter-spacing: -0.03em; margin: 24px 0 0; }
@@ -249,6 +252,12 @@ section > .sec-h { margin-bottom: 16px; }
 .art { --w: calc(var(--h) * var(--k)); position: absolute; display: block; width: var(--w); height: var(--w); max-width: none; pointer-events: none; user-select: none; -webkit-user-select: none; }
 .phead.has-art .sub { padding-right: 24px; }
 .phead .art { --h: 220px; right: calc(var(--r) * var(--w) * -1 + 16px); bottom: calc((1 - var(--b)) * var(--w) * -1 - var(--gap) - 12px); }
+/* phone: a smaller head so the content starts higher */
+@media (max-width: 600px) {
+  .phead .large-title { font-size: 2rem; }
+  .phead.has-art { min-height: 112px; padding-right: 120px; }
+  .phead .art { --h: 176px; }
+}
 @media (min-width: 801px) {
   .phead.has-art .sub { padding-right: 0; }
   .phead.has-art { min-height: 168px; padding-right: 260px; }
@@ -1164,7 +1173,7 @@ section > .sec-h { margin-bottom: 16px; }
 .rep-game:hover span:first-child { text-decoration: underline; }
 
 /* settings checkbox, blindfold board */
-.check-row { display: flex; align-items: center; gap: 10px; margin-top: 14px; cursor: pointer; }
+.check-row { display: flex; align-items: center; gap: 10px; margin-top: 4px; min-height: 44px; cursor: pointer; }
 .check-row input { width: 18px; height: 18px; accent-color: var(--accent); }
 .board.blind .pc { opacity: 0; }
 
