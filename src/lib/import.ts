@@ -29,13 +29,13 @@ export const timeClassFi = (t?: string) => (t ? TIME_FI[t] ?? t : '');
 
 export async function fetchChessCom(user: string, max = 40): Promise<RemoteGame[]> {
   const u = encodeURIComponent(user.trim().toLowerCase());
-  const r = await fetch(`https://api.chess.com/pub/player/${u}/games/archives`);
+  const r = await fetch(`https://api.chess.com/pub/player/${u}/games/archives`, { cache: 'no-cache' });
   if (r.status === 404) throw new Error(`Chess.com-käyttäjää "${user}" ei löytynyt.`);
   if (!r.ok) throw new Error(`Chess.com vastasi virheellä ${r.status}.`);
   const { archives } = (await r.json()) as { archives: string[] };
   const out: RemoteGame[] = [];
   for (const url of [...archives].reverse().slice(0, 3)) {
-    const res = await fetch(url);
+    const res = await fetch(url, { cache: 'no-cache' });
     if (!res.ok) continue;
     const { games } = (await res.json()) as { games: ChessComGame[] };
     for (const g of games) {
@@ -69,7 +69,7 @@ interface ChessComGame {
 export async function fetchLichess(user: string, max = 40): Promise<RemoteGame[]> {
   const u = encodeURIComponent(user.trim());
   const r = await fetch(`https://lichess.org/api/games/user/${u}?max=${max}&pgnInJson=true&clocks=true&opening=true`, {
-    headers: { Accept: 'application/x-ndjson' },
+    headers: { Accept: 'application/x-ndjson' }, cache: 'no-cache',
   });
   if (r.status === 404) throw new Error(`Lichess-käyttäjää "${user}" ei löytynyt.`);
   if (!r.ok) throw new Error(`Lichess vastasi virheellä ${r.status}.`);

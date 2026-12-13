@@ -3,7 +3,7 @@ import { fetchChessCom, fetchLichess, type RemoteGame } from './import';
 import { gameId, useGameIndex, useSettings } from './storage';
 
 const CHECK_KEY = 'ratsu.newGames';
-const EVERY = 10 * 60e3;
+const EVERY = 60e3;
 const RECENT = 14 * 864e5;
 
 /** Games from the last two weeks on Chess.com / Lichess that are not analysed yet. Fetches only the lists, never analyses by itself. */
