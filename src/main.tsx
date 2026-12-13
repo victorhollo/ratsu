@@ -8,6 +8,9 @@ import { loadLang } from './lib/i18n';
 
 installErrorLog();
 
+// iPhone Safari shows :active press effects only when the page listens to touches
+document.addEventListener('touchstart', () => {}, { passive: true });
+
 // Pull in what the other devices did first, so nothing on screen changes under the user afterwards.
 // the dictionary loads before App's modules run, so their module-level texts are already translated
 void Promise.all([syncOnStart(), loadLang()]).then(async ([changed]) => {

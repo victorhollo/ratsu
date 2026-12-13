@@ -118,6 +118,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
 body { background: var(--bg); font-size: var(--m); -webkit-tap-highlight-color: transparent; overflow-x: clip; }
+a, button, input, select, summary, label { touch-action: manipulation; }
 a { color: inherit; text-decoration: none; }
 p a, li a, label a { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 h1, h2, h3, h4 { font-weight: 500; text-wrap: balance; }
@@ -210,9 +211,14 @@ tr:last-child td { border-bottom: 0; }
     padding: 32px 16px max(12px, calc(env(safe-area-inset-bottom) - 6px));
     background: linear-gradient(to top, var(--bg) 35%, rgba(238, 235, 231, 0));
   }
-  .bottomnav > div { display: flex; width: 100%; max-width: 400px; padding: 6px; border-radius: 99px; background: var(--ink); pointer-events: auto; }
-  .bottomnav a { flex: 1 1 auto; min-height: 48px; padding: 0 12px; display: grid; place-items: center; border-radius: 99px; font-size: var(--s); font-weight: 500; color: #d6d0ca; transition: background 0.2s var(--ease), color 0.2s; }
-  .bottomnav a.on { background: #fff; color: var(--ink); }
+  /* equal tabs and one white pill that slides to the tapped tab; the bar never fades with the page */
+  .bottomnav > div { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; max-width: 400px; padding: 6px; border-radius: 99px; background: var(--ink); pointer-events: auto; view-transition-name: bottomnav; }
+  .bottomnav .pill { position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 12px) / 3); border-radius: 99px; background: #fff; transform: translateX(calc(var(--i) * 100%)); transition: transform 0.26s cubic-bezier(0.25, 0.9, 0.3, 1), opacity 0.15s; }
+  .bottomnav .pill.off { opacity: 0; }
+  .bottomnav a { position: relative; min-width: 0; min-height: 48px; padding: 0 8px; display: grid; place-items: center; border-radius: 99px; font-size: var(--s); font-weight: 500; color: #d6d0ca; white-space: nowrap; transition: color 0.22s var(--ease), transform 0.1s var(--ease); }
+  .bottomnav a.on { color: var(--ink); }
+  .bottomnav a:active { transform: scale(0.94); }
+  @media (prefers-reduced-motion: reduce) { .bottomnav .pill { transition: none; } }
 }
 
 /* ---------------------------------------------------------------- layout helpers */
@@ -348,7 +354,7 @@ section > .sec-h { margin-bottom: 16px; }
 .promo-box { display: flex; gap: 8px; background: #fff; padding: 8px; border-radius: 24px; }
 .promo-box button { width: clamp(3.25rem, 17vw, 4rem); aspect-ratio: 1; border-radius: 16px; border: 0; background: var(--card2); cursor: pointer; padding: 4px; }
 .promo-box button img { width: 100%; height: 100%; display: block; }
-.promo-box button:hover { background: var(--card3); }
+@media (hover: hover) { .promo-box button:hover { background: var(--card3); } }
 
 .evalbar { position: relative; width: 22px; flex: 0 0 22px; background: var(--ink); border-radius: 8px; overflow: hidden; }
 .evalbar-white { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; transition: height 0.45s cubic-bezier(0.3, 0.9, 0.3, 1); }
@@ -1192,7 +1198,7 @@ section > .sec-h { margin-bottom: 16px; }
 .rep-games { display: flex; flex-direction: column; gap: 2px; padding-top: 10px; align-items: flex-start; }
 .rep-games .chip { margin-bottom: 6px; }
 .rep-game { display: flex; flex-direction: column; padding: 8px 0; color: inherit; text-decoration: none; line-height: 1.3; width: 100%; }
-.rep-game:hover span:first-child { text-decoration: underline; }
+@media (hover: hover) { .rep-game:hover span:first-child { text-decoration: underline; } }
 
 /* settings checkbox, blindfold board */
 .check-row { display: flex; align-items: center; gap: 10px; margin-top: 4px; min-height: 44px; cursor: pointer; }
@@ -1226,7 +1232,7 @@ section > .sec-h { margin-bottom: 16px; }
 /* opening tree */
 .tree-list { display: flex; flex-direction: column; margin-top: 6px; }
 .tree-row { display: grid; grid-template-columns: 64px 32px 1fr 46px; align-items: center; gap: 10px; min-height: 44px; background: none; border: 0; border-top: 1px solid var(--line); padding: 4px 0; text-align: left; cursor: pointer; color: inherit; font: inherit; }
-.tree-row:hover strong { color: var(--accent); }
+@media (hover: hover) { .tree-row:hover strong { color: var(--accent); } }
 .tree-row .rep-pct { text-align: right; font-size: 14px; }
 
 /* achievements */
@@ -1294,7 +1300,7 @@ kbd { display: inline-block; min-width: 24px; padding: 2px 6px; border-radius: 6
 .tr-list { display: flex; flex-direction: column; }
 .tr-row { display: grid; grid-template-columns: minmax(110px, 180px) 1fr 84px; align-items: center; gap: 14px; padding: 9px 0; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; cursor: pointer; color: var(--text); font: inherit; }
 .tr-row:first-child { border-top: 0; }
-.tr-row:hover .tr-name { text-decoration: underline; }
+@media (hover: hover) { .tr-row:hover .tr-name { text-decoration: underline; } }
 .tr-name { font-size: 14px; }
 .tr-bar { position: relative; height: 8px; border-radius: 4px; background: var(--card2); }
 .tr-mid { position: absolute; left: 50%; top: -4px; bottom: -4px; width: 2px; background: var(--line2); }
@@ -1391,6 +1397,10 @@ kbd { display: inline-block; min-width: 24px; padding: 2px 6px; border-radius: 6
 
 /* page change: a short cross-fade (View Transitions; older browsers just switch) */
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 150ms; animation-timing-function: var(--ease); }
+/* the tab bar stays as it is during a page fade */
+::view-transition-old(bottomnav) { display: none; }
+::view-transition-new(bottomnav) { animation: none; }
+::view-transition-group(bottomnav) { animation: none; }
 
 /* Reveal: opening content grows from zero height instead of jumping */
 @keyframes reveal { from { grid-template-rows: 0fr; opacity: 0; } to { grid-template-rows: 1fr; opacity: 1; } }

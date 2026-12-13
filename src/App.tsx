@@ -1,7 +1,7 @@
-import { lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { JobBanner, Analyze } from './pages/Analyze';
 import { Home } from './pages/Home';
-import { navigate, useRoute } from './lib/router';
+import { navigate, switchInstantly, useRoute } from './lib/router';
 import { Icon } from './components/Icon';
 import { Go, PageHead } from './components/ui';
 import { Spinner } from './components/ui';
@@ -65,6 +65,22 @@ const NAV: { to: string; label: string; match: string[]; subs?: { to: string; la
 export function App() {
   const { path, query } = useRoute();
   const [p0 = '', p1, p2] = path;
+  // fetch the most used pages while the phone is idle, so the first visit opens without a spinner
+  useEffect(() => {
+    const loads = [() => import('./pages/Practice'), () => import('./pages/Review'), () => import('./pages/Tactics'), () => import('./pages/Openings'), () => import('./pages/Play'), () => import('./pages/Coach'), () => import('./pages/Settings')];
+    const idle = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 300));
+    let stop = false;
+    const next = () => {
+      const l = loads.shift();
+      if (l && !stop) idle(() => void l().catch(() => {}).finally(next));
+    };
+    const t = setTimeout(next, 2500);
+    return () => {
+      stop = true;
+      clearTimeout(t);
+    };
+  }, []);
+
   // Ctrl+K: search on the practice page
   useEffect(() => {
     if (p0 === 'harjoittele') return;
@@ -77,6 +93,10 @@ export function App() {
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [p0]);
+
+  const tab = NAV.findIndex((n) => n.match.includes(p0));
+  const [lastTab, setLastTab] = useState(Math.max(0, tab));
+  if (tab >= 0 && tab !== lastTab) setLastTab(tab);
 
   let page: ReactNode;
   switch (p0) {
@@ -218,9 +238,10 @@ export function App() {
         </ErrorBoundary>
       </main>
       <nav className="bottomnav">
-        <div>
+        <div style={{ '--i': tab >= 0 ? tab : lastTab } as CSSProperties}>
+          <i className={`pill ${tab < 0 ? 'off' : ''}`} aria-hidden="true" />
           {NAV.map((n) => (
-            <a key={n.to} href={`#/${n.to}`} className={n.match.includes(p0) ? 'on' : ''} aria-current={n.match.includes(p0) ? 'page' : undefined}>
+            <a key={n.to} href={`#/${n.to}`} onClick={switchInstantly} className={n.match.includes(p0) ? 'on' : ''} aria-current={n.match.includes(p0) ? 'page' : undefined}>
               {n.label}
             </a>
           ))}

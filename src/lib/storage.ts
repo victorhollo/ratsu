@@ -247,6 +247,8 @@ async function loadGameNow(id: string): Promise<StoredGame | undefined> {
   const g = await get<StoredGame>('game:' + id, store);
   if (g && (g.analysis.version ?? 1) < ANALYSIS_VERSION) {
     try {
+      // one game at a time with a breath in between, so the screen keeps answering taps during a re-grade
+      await new Promise((r) => setTimeout(r, 16));
       g.analysis = await reclassify(g.pgn, g.analysis);
       g.summary = { ...g.summary, accW: g.analysis.accuracy.w, accB: g.analysis.accuracy.b };
       await set('game:' + id, g, store);
