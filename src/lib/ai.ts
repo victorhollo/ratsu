@@ -243,18 +243,31 @@ export function askGroq(opts: CompatOpts): Promise<string> {
   });
 }
 
+const noMinimal = new Set<string>();
+
 export function askGemini(opts: CompatOpts): Promise<string> {
   if (!opts.apiKey) throw new CoachError('Lisää ilmainen Gemini-avain asetuksiin, niin AI-valmentaja on käytössä.');
   const first = GEMINI_MODELS.find((m) => m.id === opts.model)?.id ?? GEMINI_MODELS[0].id;
   const models = [first, ...GEMINI_MODELS.map((m) => m.id).filter((id) => id !== first)];
-  return withFallback(opts, models, (o, model) =>
+  const ask = (o: CompatOpts, model: string, effort: string) =>
     askCompat(o, {
       name: 'Gemini',
       url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
       // thinking tokens count towards the output limit
-      body: { model, max_tokens: (o.maxTokens ?? 4096) + 2048, reasoning_effort: o.effort },
-    }),
-  );
+      body: { model, max_tokens: (o.maxTokens ?? 4096) + 2048, reasoning_effort: effort },
+    });
+  return withFallback(opts, models, async (o, model) => {
+    if (o.effort !== 'low' || noMinimal.has(model)) return ask(o, model, o.effort);
+    // "Nopea": the lightest thinking level, so the answer starts in a couple of seconds instead of
+    // after a long think. A model that refuses it gets the old "low" level.
+    try {
+      return await ask(o, model, 'none');
+    } catch (e) {
+      if (!(e instanceof CoachError) || !/\(400\)/.test(e.message) || o.signal?.aborted) throw e;
+      noMinimal.add(model);
+      return ask(o, model, 'low');
+    }
+  });
 }
 
 /** Streaming chat completion against an OpenAI-compatible endpoint (Groq, Gemini). */
