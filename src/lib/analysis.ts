@@ -251,6 +251,12 @@ export async function evaluatePositions(
   const k = engines.length;
   const ranges = engines.map((_, j) => ({ lo: Math.floor((j * fens.length) / k), hi: Math.floor(((j + 1) * fens.length) / k) }));
   let done = 0;
+  const times: number[] = [];
+  const capMs = () => {
+    if (times.length < 6) return 3_000;
+    const t = [...times].sort((a, b) => a - b);
+    return Math.max(800, 4 * t[t.length >> 1]);
+  };
   const take = (j: number): number | null => {
     const r = ranges[j];
     if (r.lo >= r.hi) {
@@ -272,7 +278,21 @@ export async function evaluatePositions(
       const t = terminalEval(fens[i]);
       if (t) out[i] = t;
       else {
-        const r: EngineResult = await e.analyze(fens[i], { depth: depthAt?.(i) ?? depth, multipv: 2 });
+        // (A single legal move needs no second line; asking for one made those searches crawl.)
+        // Decided positions (a side up 5+ pawns or mating) can make the search explode: 20 s instead
+        // of the usual 0.4 s, which looked like the analysis hanging near the end of a game. Once such a
+        // search has run far longer than a typical position, take what it has: deeper search there no
+        // longer changes any win% the move grades rely on. Undecided positions always reach full depth.
+        const t0 = performance.now();
+        const cap = capMs();
+        let last: EngineResult | null = null;
+        const watch = setInterval(() => {
+          if (last && performance.now() - t0 > cap && decided(last)) e.stop();
+        }, 200);
+        const r: EngineResult = await e
+          .analyze(fens[i], { depth: depthAt?.(i) ?? depth, multipv: new Chess(fens[i]).moves().length > 1 ? 2 : 1, onInfo: (x) => (last = x) })
+          .finally(() => clearInterval(watch));
+        times.push(performance.now() - t0);
         out[i] = { fen: fens[i], depth: r.depth, lines: r.lines.map(toStored) };
       }
       done++;
@@ -304,6 +324,12 @@ function normScore(pe: PositionEval): Score {
     return { mate: toMove === 'w' ? -0.5 : 0.5 } as Score; // ±0.5 => winPct 0/100
   }
   return s;
+}
+
+/** The game is decided in this position: deeper search cannot change how its moves are graded. */
+function decided(r: EngineResult): boolean {
+  const s = r.lines[0]?.score;
+  return !!s && r.depth >= 10 && (s.mate !== undefined || Math.abs(s.cp) >= 500);
 }
 
 export async function analyzeGame(

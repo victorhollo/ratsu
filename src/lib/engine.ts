@@ -161,6 +161,7 @@ export class Engine {
     const lines: EngineLine[] = [];
     let depth = 0;
     let lastEmit = 0;
+    let emitted = 0;
     const result = (): EngineResult => ({
       fen,
       depth,
@@ -191,8 +192,10 @@ export class Engine {
           if (idx === 0) depth = parsed.line.depth;
           if (opts.onInfo && idx === multipv - 1) {
             const now = performance.now();
-            if (now - lastEmit > 120) {
+            // throttled, but every finished depth gets through (callers watch the depth)
+            if (now - lastEmit > 120 || parsed.line.depth > emitted) {
               lastEmit = now;
+              emitted = parsed.line.depth;
               opts.onInfo(result());
             }
           }
