@@ -27,8 +27,9 @@ function precache(): Plugin {
         }
       };
       walk(out);
-      const version = createHash('sha1').update(JSON.stringify(files)).digest('hex').slice(0, 10);
       const sw = join(out, 'sw.js');
+      // a change in the worker itself is a new version too
+      const version = createHash('sha1').update(JSON.stringify(files) + readFileSync(sw, 'utf8')).digest('hex').slice(0, 10);
       writeFileSync(sw, readFileSync(sw, 'utf8').replace('/*FILES*/ {}', JSON.stringify(files)).replace("/*VERSION*/ 'dev'", JSON.stringify(version)));
     },
   };
