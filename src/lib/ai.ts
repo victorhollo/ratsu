@@ -62,6 +62,7 @@ export class CoachError extends Error {}
 class BusyError extends CoachError {}
 /** This model won't answer now (its own free quota is used up, or it isn't available to the key): go straight to the next one. */
 class NextModelError extends CoachError {}
+const FIRST_TOKEN_MS = 8000;
 const BUSY = 'Tekoälypalvelu on juuri nyt ruuhkautunut. Yritä hetken päästä uudelleen.';
 
 /**
@@ -73,14 +74,28 @@ async function withFallback(opts: CompatOpts, models: string[], run: (o: CompatO
   let first: unknown;
   for (let i = 0; i < chain.length; i++) {
     let got = false;
+    // a model that hasn't started answering in FIRST_TOKEN_MS is skipped for the next one (the last one gets all the time it needs)
+    const inner = new AbortController();
+    const stop = () => inner.abort();
+    opts.signal?.addEventListener('abort', stop);
+    let slow = false;
+    const timer = i < chain.length - 1 ? setTimeout(() => { if (!got) { slow = true; inner.abort(); } }, FIRST_TOKEN_MS) : undefined;
     try {
-      return await run({ ...opts, onText: (d) => ((got = true), opts.onText(d)) }, chain[i]);
+      return await run({ ...opts, signal: inner.signal, onText: (d) => ((got = true), opts.onText(d)) }, chain[i]);
     } catch (e) {
+      if (slow && !opts.signal?.aborted) {
+        first ??= new BusyError(BUSY);
+        if (i === 0) i++; // no second try on the same slow model
+        continue;
+      }
       const next = e instanceof NextModelError;
       if ((!next && !(e instanceof BusyError)) || got || opts.signal?.aborted) throw e;
       first ??= e;
       if (next && i === 0) i++; // no second try on the same model
       if (i < chain.length - 1) await new Promise((r) => setTimeout(r, next ? 0 : i === 0 ? 1500 : 500));
+    } finally {
+      clearTimeout(timer);
+      opts.signal?.removeEventListener('abort', stop);
     }
   }
   throw first;
@@ -261,7 +276,7 @@ export function askGemini(opts: CompatOpts): Promise<string> {
     // "Nopea": the lightest thinking level, so the answer starts in a couple of seconds instead of
     // after a long think. A model that refuses it gets the old "low" level.
     try {
-      return await ask(o, model, 'none');
+      return await ask(o, model, 'minimal');
     } catch (e) {
       if (!(e instanceof CoachError) || !/\(400\)/.test(e.message) || o.signal?.aborted) throw e;
       noMinimal.add(model);
