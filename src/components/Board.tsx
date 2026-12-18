@@ -487,7 +487,7 @@ export function MiniBoard({ fen, orientation = 'white', hl, hlColor, badge }: { 
         r.map((p, x) => (
           <span key={y * 8 + x} style={{ background: (x + y) % 2 ? t.dark : t.light }}>
             {hl?.includes(sqName(x, y, orientation)) && <i className="mb-hl" style={hlColor ? { background: hlColor } : undefined} />}
-            {p !== '.' && <img src={pieceUrl(pieceSet, (p === p.toUpperCase() ? 'w' : 'b') + p.toUpperCase())} alt="" draggable={false} />}
+            {p !== '.' && <img src={pieceUrl(pieceSet, (p === p.toUpperCase() ? 'w' : 'b') + p.toUpperCase())} alt="" draggable={false} decoding="async" />}
             {badge?.sq === sqName(x, y, orientation) && <b className="mb-badge">{badge.node}</b>}
           </span>
         )),

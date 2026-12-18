@@ -24,6 +24,7 @@ const PERIODS = [
 ] as const;
 type Period = (typeof PERIODS)[number][0];
 const SINCE: Record<Period, string> = { all: '', year: T('viimeisen vuoden aikana'), month: T('viimeisen kuukauden aikana'), week: T('viimeisen viikon aikana') };
+const PAGE = 18;
 const PERIOD_KEY = 'ratsu.brilPeriod';
 
 /** When the game was played (its date tag), or when it was analysed if the date is missing. */
@@ -65,12 +66,15 @@ function Tile({ f, cls }: { f: Find; cls: Cls }) {
 /** Every brilliant (and great) move the user has played in their analysed games, as a gallery. */
 export function Brilliants() {
   const [games, setGames] = useState<StoredGame[] | null>(null);
-  const [cls, setCls] = useState<'brilliant' | 'great'>('brilliant');
+  const [cls, setClsState] = useState<'brilliant' | 'great'>('brilliant');
+  const [shown, setShown] = useState(PAGE);
+  const setCls = (v: 'brilliant' | 'great') => { setClsState(v); setShown(PAGE); };
   const [period, setPeriodState] = useState<Period>(() => {
     try { return (PERIODS.find((x) => x[0] === localStorage.getItem(PERIOD_KEY))?.[0]) ?? 'all'; } catch { return 'all'; }
   });
   const setPeriod = (v: Period) => {
     setPeriodState(v);
+    setShown(PAGE);
     try { localStorage.setItem(PERIOD_KEY, v); } catch { /* private mode */ }
   };
   useEffect(() => {
@@ -183,10 +187,13 @@ export function Brilliants() {
 
       {list.length ? (
         <div className="bril-grid">
-          {list.map((f) => <Tile key={`${f.g.summary.id}:${f.p.ply}`} f={f} cls={cls} />)}
+          {list.slice(0, shown).map((f) => <Tile key={`${f.g.summary.id}:${f.p.ply}`} f={f} cls={cls} />)}
         </div>
       ) : (
         <Card><p className="muted">{cls === 'brilliant' ? T('Ei nerokkaita siirtoja vielä.') : T('Ei löytöjä vielä.')}</p></Card>
+      )}
+      {list.length > shown && (
+        <button className="btn ghost small more-btn" onClick={() => setShown(shown + PAGE * 2)}>{T`Näytä lisää (${list.length - shown})`}</button>
       )}
       <p className="muted small">{T('Avaa siirto, niin näet sen pelissä. Lasketaan omista analysoiduista peleistäsi.')}</p>
     </div>
