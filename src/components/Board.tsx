@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type JSX, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type JSX } from 'react';
 import { Chessboard } from 'react-chessboard';
 import { Chess, type Square } from 'chess.js';
 import { CLS_INFO, type Cls } from '../lib/analysis';
@@ -473,10 +473,8 @@ function pieceAt(fen: string, sq: string): string {
 export const uciArrow = (uci: string | undefined, color?: string): BoardArrow[] =>
   uci && uci.length >= 4 ? [{ from: uci.slice(0, 2), to: uci.slice(2, 4), color }] : [];
 
-const sqName = (x: number, y: number, o: 'white' | 'black') => (o === 'white' ? 'abcdefgh'[x] + (8 - y) : 'abcdefgh'[7 - x] + (y + 1));
-
 /** Static, lightweight board picture (no interaction) for tiles and previews. */
-export function MiniBoard({ fen, orientation = 'white', hl, hlColor, badge }: { fen: string; orientation?: 'white' | 'black'; hl?: string[]; hlColor?: string; badge?: { sq: string; node: ReactNode } }) {
+export function MiniBoard({ fen, orientation = 'white' }: { fen: string; orientation?: 'white' | 'black' }) {
   const { pieceSet, boardTheme } = useSettings();
   const t = BOARD_THEMES[boardTheme] ?? BOARD_THEMES.kivi;
   const rows = fen.split(' ')[0].split('/').map((r) => r.replace(/\d/g, (d) => '.'.repeat(+d)).split(''));
@@ -486,9 +484,7 @@ export function MiniBoard({ fen, orientation = 'white', hl, hlColor, badge }: { 
       {grid.flatMap((r, y) =>
         r.map((p, x) => (
           <span key={y * 8 + x} style={{ background: (x + y) % 2 ? t.dark : t.light }}>
-            {hl?.includes(sqName(x, y, orientation)) && <i className="mb-hl" style={hlColor ? { background: hlColor } : undefined} />}
-            {p !== '.' && <img src={pieceUrl(pieceSet, (p === p.toUpperCase() ? 'w' : 'b') + p.toUpperCase())} alt="" draggable={false} decoding="async" />}
-            {badge?.sq === sqName(x, y, orientation) && <b className="mb-badge">{badge.node}</b>}
+            {p !== '.' && <img src={pieceUrl(pieceSet, (p === p.toUpperCase() ? 'w' : 'b') + p.toUpperCase())} alt="" draggable={false} />}
           </span>
         )),
       )}

@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { Back, Card, ClsIcon, Go, PageHead, Spinner } from '../components/ui';
-import { MiniBoard } from '../components/Board';
+import { BoardPic } from '../components/BoardPic';
 import { CLS_INFO, PHASE_FI, type Cls, type PlyAnalysis } from '../lib/analysis';
 import { navigate } from '../lib/router';
 import { loadAllGames, type StoredGame } from '../lib/storage';
@@ -37,12 +37,12 @@ function playedAt(g: StoredGame): number {
 /** The squares the move left and reached, for the highlight on the little board. */
 const squares = (p: PlyAnalysis) => [p.uci.slice(0, 2), p.uci.slice(2, 4)];
 
-function Tile({ f, cls }: { f: Find; cls: Cls }) {
+const Tile = memo(function Tile({ f, cls }: { f: Find; cls: Cls }) {
   const me = f.p.color;
   const open = () => navigate(`peli/${f.g.summary.id}?siirto=${f.p.ply}`);
   return (
     <button className="bril-tile" onClick={open} aria-label={T`${moveNo(f.p)} vastaan ${f.opp}`}>
-      <MiniBoard
+      <BoardPic
         fen={f.p.fenAfter}
         orientation={me === 'w' ? 'white' : 'black'}
         hl={squares(f.p)}
@@ -61,20 +61,20 @@ function Tile({ f, cls }: { f: Find; cls: Cls }) {
       </span>
     </button>
   );
-}
+});
 
 /** Every brilliant (and great) move the user has played in their analysed games, as a gallery. */
 export function Brilliants() {
   const [games, setGames] = useState<StoredGame[] | null>(null);
   const [cls, setClsState] = useState<'brilliant' | 'great'>('brilliant');
-  const [shown, setShown] = useState(PAGE);
-  const setCls = (v: 'brilliant' | 'great') => { setClsState(v); setShown(PAGE); };
+  const [shown, setShown] = useState({ brilliant: PAGE, great: PAGE });
+  const setCls = setClsState;
   const [period, setPeriodState] = useState<Period>(() => {
     try { return (PERIODS.find((x) => x[0] === localStorage.getItem(PERIOD_KEY))?.[0]) ?? 'all'; } catch { return 'all'; }
   });
   const setPeriod = (v: Period) => {
     setPeriodState(v);
-    setShown(PAGE);
+    setShown({ brilliant: PAGE, great: PAGE });
     try { localStorage.setItem(PERIOD_KEY, v); } catch { /* private mode */ }
   };
   useEffect(() => {
@@ -127,7 +127,6 @@ export function Brilliants() {
   const bril = finds.brilliant;
   const withBril = new Set(bril.map((f) => f.g.summary.id)).size;
   const latest = bril[0];
-  const list = finds[cls];
   const every = bril.length ? Math.max(1, Math.round(inPeriod.length / bril.length)) : 0;
 
   return (
@@ -159,12 +158,13 @@ export function Brilliants() {
         </div>
         {latest ? (
           <button className="bril-latest" onClick={() => navigate(`peli/${latest.g.summary.id}?siirto=${latest.p.ply}`)}>
-            <MiniBoard
+            <BoardPic
               fen={latest.p.fenAfter}
               orientation={latest.p.color === 'w' ? 'white' : 'black'}
               hl={squares(latest.p)}
               hlColor={`${CLS_INFO.brilliant.color}77`}
               badge={{ sq: latest.p.uci.slice(2, 4), node: <ClsIcon cls="brilliant" size={30} title={false} /> }}
+              px={340}
             />
             <span className="bril-latest-t">
               <span className="muted small">{T('Uusin')}</span>
@@ -185,16 +185,21 @@ export function Brilliants() {
         <span className="muted small">{cls === 'brilliant' ? T('Toimiva uhraus.') : T('Ainoa siirto, joka pitää aseman.')}</span>
       </div>
 
-      {list.length ? (
-        <div className="bril-grid">
-          {list.slice(0, shown).map((f) => <Tile key={`${f.g.summary.id}:${f.p.ply}`} f={f} cls={cls} />)}
+      {/* both lists stay drawn; the switch only shows one, so it never redraws boards */}
+      {(['brilliant', 'great'] as const).map((k) => (
+        <div key={k} hidden={k !== cls}>
+          {finds[k].length ? (
+            <div className="bril-grid">
+              {finds[k].slice(0, shown[k]).map((f) => <Tile key={`${f.g.summary.id}:${f.p.ply}`} f={f} cls={k} />)}
+            </div>
+          ) : (
+            <Card><p className="muted">{k === 'brilliant' ? T('Ei nerokkaita siirtoja vielä.') : T('Ei löytöjä vielä.')}</p></Card>
+          )}
+          {finds[k].length > shown[k] && (
+            <button className="btn ghost small more-btn" onClick={() => setShown({ ...shown, [k]: shown[k] + PAGE * 2 })}>{T`Näytä lisää (${finds[k].length - shown[k]})`}</button>
+          )}
         </div>
-      ) : (
-        <Card><p className="muted">{cls === 'brilliant' ? T('Ei nerokkaita siirtoja vielä.') : T('Ei löytöjä vielä.')}</p></Card>
-      )}
-      {list.length > shown && (
-        <button className="btn ghost small more-btn" onClick={() => setShown(shown + PAGE * 2)}>{T`Näytä lisää (${list.length - shown})`}</button>
-      )}
+      ))}
       <p className="muted small">{T('Avaa siirto, niin näet sen pelissä. Lasketaan omista analysoiduista peleistäsi.')}</p>
     </div>
   );
