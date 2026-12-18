@@ -1415,3 +1415,36 @@ kbd { display: inline-block; min-width: 24px; padding: 2px 6px; border-radius: 6
 .term::after { content: ''; position: absolute; inset: -12px -8px; }
 .term-pop { display: flex; gap: 12px; align-items: flex-start; margin: 8px 0; padding: 12px; border-radius: 12px; background: var(--bg); }
 .term-pop .miniboard { width: 96px; flex: none; }
+
+/* nerokkaat: the user's brilliant moves as a gallery */
+.miniboard .mb-hl { position: absolute; inset: 0; }
+.miniboard .mb-badge { position: absolute; top: -6%; right: -6%; width: 50%; height: 50%; z-index: 2; display: grid; place-items: center; pointer-events: none; }
+.miniboard .mb-badge svg { width: 100%; height: 100%; }
+.bril-hero { display: grid; grid-template-columns: 1fr; gap: 24px; margin-bottom: var(--gap); align-items: center; }
+@media (min-width: 801px) { .bril-hero { grid-template-columns: 1fr minmax(240px, 340px); gap: 40px; } }
+.bril-big { display: flex; align-items: flex-start; gap: 10px; }
+.bril-big .big-num { font-size: clamp(4rem, 2.5rem + 6vw, 7rem); font-weight: 400; }
+.bril-bang { color: #a98be6; font-size: clamp(2rem, 1.4rem + 2.4vw, 3.25rem); font-weight: 500; letter-spacing: -0.06em; line-height: 1; margin-top: 0.15em; }
+.bril-cap { margin: 4px 0 24px; color: var(--text2); font-size: var(--m); }
+.bril-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; margin: 0; }
+@media (min-width: 1100px) { .bril-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.bril-facts div { border-top: 1px solid var(--line); padding-top: 8px; }
+.bril-facts dt { color: var(--muted); font-size: var(--s); }
+.bril-facts dd { margin: 2px 0 0; font-size: var(--l); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.bril-latest { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 12px; border-radius: 16px; transition: transform 0.2s var(--ease); }
+.bril-latest:hover { transform: translateY(-2px); }
+.bril-latest:focus-visible, .bril-tile:focus-visible { outline: 2px solid var(--solid); outline-offset: 4px; }
+.bril-latest-t { display: flex; flex-direction: column; gap: 2px; }
+.bril-latest-t strong { font-size: var(--l); font-weight: 500; letter-spacing: -0.03em; }
+.bril-none { color: var(--text2); margin: 0; }
+.bril-tools { align-items: center; gap: 12px; margin-bottom: var(--gap); }
+.bril-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: var(--gap); margin-bottom: var(--gap); }
+@media (max-width: 500px) { .bril-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
+.bril-tile { all: unset; box-sizing: border-box; cursor: pointer; background: var(--card); border-radius: var(--radius); padding: 14px 14px 16px; display: flex; flex-direction: column; gap: 4px; min-width: 0; transition: transform 0.2s var(--ease), background 0.2s; }
+.bril-tile:hover { transform: translateY(-2px); }
+.bril-tile:active { transform: scale(0.98); }
+.bril-tile .miniboard { margin-bottom: 8px; }
+.bril-move { display: flex; align-items: baseline; gap: 6px; font-size: var(--m); }
+.bril-move strong { font-weight: 500; letter-spacing: -0.02em; }
+.bril-sym { font-weight: 500; }
+.bril-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

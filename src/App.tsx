@@ -32,6 +32,7 @@ const Vision = lazy(() => import('./pages/Vision').then((m) => ({ default: m.Vis
 const Guess = lazy(() => import('./pages/Guess').then((m) => ({ default: m.Guess })));
 const Quiz = lazy(() => import('./pages/Quiz').then((m) => ({ default: m.Quiz })));
 const Stats = lazy(() => import('./pages/Stats').then((m) => ({ default: m.Stats })));
+const Brilliants = lazy(() => import('./pages/Brilliants').then((m) => ({ default: m.Brilliants })));
 const Tree = lazy(() => import('./pages/Tree').then((m) => ({ default: m.Tree })));
 const Achievements = lazy(() => import('./pages/Achievements').then((m) => ({ default: m.Achievements })));
 const PrintSheet = lazy(() => import('./pages/PrintSheet').then((m) => ({ default: m.PrintSheet })));
@@ -43,12 +44,13 @@ const RepBuilder = lazy(() => import('./pages/RepBuilder').then((m) => ({ defaul
 const NAV: { to: string; label: string; match: string[]; subs?: { to: string; label: string; match: string }[] }[] = [
   { to: '', label: T('Tänään'), match: [''] },
   {
-    to: 'analyysi', label: T('Pelit'), match: ['analyysi', 'peli', 'lauta', 'repertuaari', 'tilastot', 'avauspuu'],
+    to: 'analyysi', label: T('Pelit'), match: ['analyysi', 'peli', 'lauta', 'repertuaari', 'tilastot', 'avauspuu', 'nerokkaat'],
     subs: [
       { to: 'analyysi', label: T('Analysoi'), match: 'analyysi' },
       { to: 'lauta', label: T('Analyysilauta'), match: 'lauta' },
       { to: 'repertuaari', label: T('Repertuaari'), match: 'repertuaari' },
       { to: 'tilastot', label: T('Tilastot'), match: 'tilastot' },
+      { to: 'nerokkaat', label: T('Nerokkaat'), match: 'nerokkaat' },
     ],
   },
   {
@@ -156,6 +158,9 @@ export function App() {
       break;
     case 'tilastot':
       page = <Stats />;
+      break;
+    case 'nerokkaat':
+      page = <Brilliants />;
       break;
     case 'avauspuu':
       page = <Tree />;

@@ -123,6 +123,9 @@ export function Stats() {
     <div className="page">
       <Back to="analyysi">{T('Pelit')}</Back>
       <PageHead title={T('Tilastot.')} grey={T('Milloin pelaat parhaiten?')} sub={T`${games.length} omaa analysoitua peliä${all ? ` · +${all.w} =${all.d} −${all.l} · ${pctAll} %` : ''}`} />
+      <div className="row wrap rep-top">
+        <button className="btn" onClick={() => navigate('nerokkaat')}>{T('Nerokkaat siirtosi')}</button>
+      </div>
       <WeekCard games={games} always />
       <BeforeAfterCard games={games} />
       <div className="stat-grid">
