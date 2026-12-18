@@ -1538,5 +1538,14 @@
  "Ei nerokkaita siirtoja vielä.": "No brilliant moves yet.",
  "Ei löytöjä vielä.": "No great moves yet.",
  "Avaa siirto, niin näet sen pelissä. Lasketaan omista analysoiduista peleistäsi.": "Open a move to see it in the game. Counted from your own analysed games.",
- "Nerokkaat siirtosi": "Your brilliant moves"
+ "Nerokkaat siirtosi": "Your brilliant moves",
+ "Vuosi": "Year",
+ "Kuukausi": "Month",
+ "Viikko": "Week",
+ "Aikaväli": "Period",
+ "viimeisen vuoden aikana": "in the last year",
+ "viimeisen kuukauden aikana": "in the last month",
+ "viimeisen viikon aikana": "in the last week",
+ "Tältä ajalta ei ole analysoituja pelejä.": "No analysed games from this period.",
+ "Ei nerokkaita tällä aikavälillä.": "No brilliants in this period."
 }
