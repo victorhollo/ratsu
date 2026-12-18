@@ -145,6 +145,12 @@ export function Analyze() {
     <div className="page analyze">
       <JobBanner />
       <PageHead title={T('Analyysi.')} grey={T('Katso, missä peli ratkesi.')} art="queen" />
+      {/* on the phone the sidebar's sub-pages are hidden, so they are reachable from here */}
+      <div className="row wrap phone-links">
+        <button className="btn small" onClick={() => navigate('nerokkaat')}>{T('Nerokkaat')}</button>
+        <button className="btn small ghost" onClick={() => navigate('tilastot')}>{T('Tilastot')}</button>
+        <button className="btn small ghost" onClick={() => navigate('repertuaari')}>{T('Repertuaari')}</button>
+      </div>
       <Card title={T('Tuo peli')}>
         <div className="seg seg-row">
           <button className={mode === 'fetch' ? 'on' : ''} onClick={() => setMode('fetch')}>{T('Hae pelit')}</button>
