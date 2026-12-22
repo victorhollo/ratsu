@@ -66,6 +66,19 @@ export function pickDeviation(fen: string, lines: EngineLine[], book: Set<string
   return opts[0] ? { uci: opts[0].uci, loss: opts[0].loss } : null;
 }
 
+/** The opponent's next moves: usually good, sometimes a small slip, never a piece for nothing. A good exercise needs a real opponent. */
+export function pickReply(fen: string, lines: EngineLine[], rnd: () => number = Math.random): string | null {
+  const ls = lines.filter((l) => l.pv[0]);
+  if (!ls.length) return null;
+  const me = fen.split(' ')[1] as 'w' | 'b';
+  const win = ls.map((l) => winPct(l.score, me));
+  const best = Math.max(...win);
+  const opts = ls.map((l, i) => ({ uci: l.pv[0], loss: best - win[i], w: Math.exp((win[i] - best) / 5) })).filter((o) => o.loss <= 12);
+  let r = rnd() * opts.reduce((n, o) => n + o.w, 0);
+  for (const o of opts) if ((r -= o.w) < 0) return o.uci;
+  return opts[0].uci;
+}
+
 export const toEval = (r: EngineResult): PositionEval => ({ fen: r.fen, depth: r.depth, lines: r.lines.map(toStored) });
 export { terminalEval };
 

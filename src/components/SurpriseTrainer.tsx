@@ -1,4 +1,4 @@
-// "Yllätys": the opponent leaves the learned line and you find good moves by yourself, eight in a row.
+// "Jatko": the opponent leaves the learned line and you find good moves by yourself, eight in a row.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Chess } from 'chess.js';
 import { sideOf, type Course, type CourseLine } from '../data/openingCourses';
@@ -6,11 +6,10 @@ import { logActivity } from '../lib/activity';
 import type { Cls, PositionEval } from '../lib/analysis';
 import { isLearned, stepsOf, type Mode } from '../lib/courses';
 import { explainText, lesson } from '../lib/explain';
-import { chooseMove } from '../lib/humanBot';
 import { cancelLive, evalOnce } from '../lib/live';
 import { navigate } from '../lib/router';
 import { playMoveSound, playSan } from '../lib/sound';
-import { LENGTH, bookMoves, fenAt, judge, pickDeviation, spots, terminalEval, toEval, verdict } from '../lib/surprise';
+import { LENGTH, bookMoves, fenAt, judge, pickDeviation, pickReply, spots, terminalEval, toEval, verdict } from '../lib/surprise';
 import { T } from '../lib/i18n';
 import { Board, uciArrow, type BoardMove } from './Board';
 import { BoardWave } from './BoardWave';
@@ -140,7 +139,7 @@ export function SurpriseTrainer({ course, from, onMode }: { course: Course; from
     if (!dev) {
       const r = await evalOnce(fen, 11, 5);
       if (!live()) return;
-      const u = r && chooseMove(fen, r.lines, { elo: 1700 }, ply);
+      const u = r && pickReply(fen, r.lines);
       if (!u) return void setPhase('error');
       dev = { uci: u, loss: 0 };
     }
@@ -150,7 +149,7 @@ export function SurpriseTrainer({ course, from, onMode }: { course: Course; from
     playSan(m.san);
     ripple(m.to, 'accent');
     const ask1 = dev.loss >= 8 ? T('Siirrossa on virhe. Löydätkö, miten sitä käytetään hyväksi?') : T('Mitä pelaat nyt?');
-    say(book ? T`Yllätys! Vastustaja pelasi ${m.san}` : T`Linja päättyi, vastustaja pelasi ${m.san}`, book ? T`Kurssilla pelattiin ${book}. ${ask1}` : ask1);
+    say(book ? T`Vastustaja poikkesi linjalta: ${m.san}` : T`Linja päättyi, vastustaja pelasi ${m.san}`, book ? T`Kurssilla pelattiin ${book}. ${ask1}` : ask1);
     ask(id, m.fenAfter, ply + 1);
   }, [course, ask]);
 
@@ -218,7 +217,7 @@ export function SurpriseTrainer({ course, from, onMode }: { course: Course; from
     const r = await evalOnce(m.fenAfter, 10, 5);
     await wait;
     if (!live()) return;
-    const u = r && chooseMove(m.fenAfter, r.lines, { elo: 1700 }, at.ply + 1);
+    const u = r && pickReply(m.fenAfter, r.lines);
     if (!u) return void setPhase('error');
     const o = play(m.fenAfter, u);
     setBadge(null);
@@ -249,7 +248,7 @@ export function SurpriseTrainer({ course, from, onMode }: { course: Course; from
         </a>
         <h1>
           <small>{course.name}</small>
-          {name || T('Yllätys')}
+          {name || T('Jatko')}
         </h1>
         <span className="tr-count">{T`${done.length}/${LENGTH} siirtoa`}</span>
         <div className="tr-segs" aria-hidden>
@@ -265,7 +264,7 @@ export function SurpriseTrainer({ course, from, onMode }: { course: Course; from
         {phase === 'error' ? (
           <>
             <strong>{T('Moottori ei vastannut')}</strong>
-            <p>{T('Aloita uusi yllätys, niin yritetään uudelleen.')}</p>
+            <p>{T('Aloita uusi asema, niin yritetään uudelleen.')}</p>
           </>
         ) : (
           <div key={String(head)} className="tr-say">
@@ -291,13 +290,13 @@ export function SurpriseTrainer({ course, from, onMode }: { course: Course; from
 
       <div className="tr-actions">
         {ended || phase === 'error' ? (
-          <Go wide onClick={again}>{T('Uusi yllätys')}</Go>
+          <Go wide onClick={again}>{T('Uusi asema')}</Go>
         ) : (
           <>
             <button className="btn grow" onClick={() => setHelp((h) => Math.min(2, h + 1))} disabled={!asking || !best || help > 1}>
               <Icon name="bulb" /> {T('Vihje')}
             </button>
-            <button className="btn grow" onClick={again}>{T('Uusi yllätys')}</button>
+            <button className="btn grow" onClick={again}>{T('Uusi asema')}</button>
           </>
         )}
       </div>
@@ -360,7 +359,7 @@ function Curve({ wps }: { wps: number[] }) {
 }
 
 export function ModeTabs({ mode, onMode }: { mode: Mode | 'surprise'; onMode: (m: Mode | 'surprise') => void }) {
-  const tabs = [['learn', T('Opettele')], ['review', T('Ulkoa')], ['streak', T('Putki')], ['surprise', T('Yllätys')]] as const;
+  const tabs = [['learn', T('Opettele')], ['review', T('Ulkoa')], ['streak', T('Putki')], ['surprise', T('Jatko')]] as const;
   return (
     <div className="seg full tr-modes" role="group" aria-label={T('Harjoitustapa')}>
       {tabs.map(([m, label]) => (

@@ -251,7 +251,8 @@ Kierrokset: E1 pohja · E2 käyttöliittymä · E3 selitykset (moottori, valment
 - Suomi tarkistettu 26 sivulla merkki merkiltä samaksi kuin ennen.
 - Jäljellä suomeksi englanninkielisessä tilassa: siirtojen luokat, valmentajan ja päivän suunnitelman selitykset, säännöt, avausten nimet datasta, kampanjan alueet, perusteiden oppitunnit (E3–E4) sekä päivämäärät ja desimaalipilkku (E5).
 
-## Yllätys: avaus jatkuu linjan jälkeen (valmis 2026-12-22)
+## Jatko (ensin nimellä "Yllätys"): avaus jatkuu linjan jälkeen (valmis 2026-12-22)
 - Avauskurssin neljäs tapa: vastustaja poikkeaa linjasta (tai linja päättyy) ja käyttäjä etsii itse 8 siirtoa, jotka Stockfish arvioi ja selittää. Virhe perutaan, toisesta virheestä tulee nuoli.
 - `src/lib/surprise.ts` (poikkeaman valinta, arvio), `src/components/SurpriseTrainer.tsx`, `BoardWave.tsx` (laudan aalto). Linjan lopussa nappi "Jatka tästä eteenpäin".
+- Avauskurssien päälinjat pidennetty (58 linjaa, 10–15 omaa siirtoa, ennen 7–9). Uudet siirrot tarkistettu Stockfishillä (syvyys 16). Gambiittikursseja ei pidennetty.
 - Selaintestit: `~/.cache/ratsu-work/fix/surprise.mjs <kansio>` (koko harjoitus) ja `surprise2.mjs` (linjan loppu, väärä siirto).
