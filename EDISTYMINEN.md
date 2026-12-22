@@ -250,3 +250,8 @@ Kierrokset: E1 pohja · E2 käyttöliittymä · E3 selitykset (moottori, valment
 - `scripts/i18n-lex.mjs` korjattu: löytää nyt myös `T()`-kutsut template-lausekkeiden sisältä ja `/>`-tagin jälkeen (ennen jäi ~40 pois), ja lopussa oleva tunniste ei enää jumita.
 - Suomi tarkistettu 26 sivulla merkki merkiltä samaksi kuin ennen.
 - Jäljellä suomeksi englanninkielisessä tilassa: siirtojen luokat, valmentajan ja päivän suunnitelman selitykset, säännöt, avausten nimet datasta, kampanjan alueet, perusteiden oppitunnit (E3–E4) sekä päivämäärät ja desimaalipilkku (E5).
+
+## Yllätys: avaus jatkuu linjan jälkeen (valmis 2026-12-22)
+- Avauskurssin neljäs tapa: vastustaja poikkeaa linjasta (tai linja päättyy) ja käyttäjä etsii itse 8 siirtoa, jotka Stockfish arvioi ja selittää. Virhe perutaan, toisesta virheestä tulee nuoli.
+- `src/lib/surprise.ts` (poikkeaman valinta, arvio), `src/components/SurpriseTrainer.tsx`, `BoardWave.tsx` (laudan aalto). Linjan lopussa nappi "Jatka tästä eteenpäin".
+- Selaintestit: `~/.cache/ratsu-work/fix/surprise.mjs <kansio>` (koko harjoitus) ja `surprise2.mjs` (linjan loppu, väärä siirto).

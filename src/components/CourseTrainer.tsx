@@ -14,6 +14,8 @@ import { playMoveSound, playSan } from '../lib/sound';
 import { Board, uciArrow, type BoardMove } from './Board';
 import { EngineLines, useLiveEval } from './EngineLines';
 import { Icon } from './Icon';
+import { BoardWave } from './BoardWave';
+import { ModeTabs, SurpriseTrainer } from './SurpriseTrainer';
 import { Card, Go } from './ui';
 import { T } from '../lib/i18n';
 
@@ -81,9 +83,15 @@ function advance(c: Course, r: Run): Run {
   return next ? learnRun(c, next) : reviewRun(c);
 }
 
-function initial(c: Course, lineId?: string): { run: Run; parked: Partial<Record<Mode, Run>> } {
+function initial(c: Course, lineId?: string, mode?: Mode): { run: Run; parked: Partial<Record<Mode, Run>> } {
   const want = c.lines.find((l) => l.id === lineId);
   const p = placeOf(c);
+  if (mode && p?.run.mode !== mode) {
+    // back from the surprises to another way of training
+    const { [mode]: back, ...others } = p?.parked ?? {};
+    const parked = p && !p.run.over && !ended(c, p.run) ? { ...others, [p.run.mode]: p.run } : others;
+    return { run: back ?? (mode === 'learn' ? learnRun(c, nextLearn(c) ?? c.lines[0]) : mode === 'review' ? reviewRun(c) : streakRun(c)), parked };
+  }
   if (p && !p.run.over && (!want || p.run.line === want.id)) return { run: ended(c, p.run) ? advance(c, p.run) : p.run, parked: p.parked };
   const next = want ?? nextLearn(c);
   return { run: next ? learnRun(c, next) : reviewRun(c), parked: {} };
@@ -98,10 +106,17 @@ interface Wrong extends BoardMove {
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
+/** The course page: its lines, or the surprises that start where the lines end. */
 export function CourseTrainer({ course, lineId }: { course: Course; lineId?: string }) {
+  const [view, setView] = useState<{ mode?: Mode | 'surprise'; from?: CourseLine }>({});
+  if (view.mode === 'surprise') return <SurpriseTrainer key={course.id} course={course} from={view.from} onMode={(mode) => setView({ mode })} />;
+  return <LineTrainer key={course.id} course={course} lineId={view.mode ? undefined : lineId} startMode={view.mode} onSurprise={(from) => setView({ mode: 'surprise', from })} />;
+}
+
+function LineTrainer({ course, lineId, startMode, onSurprise }: { course: Course; lineId?: string; startMode?: Mode; onSurprise: (from?: CourseLine) => void }) {
   const prog = courseProgress.use();
   const best = courseBest.use()[course.id] ?? 0;
-  const [first] = useState(() => initial(course, lineId));
+  const [first] = useState(() => initial(course, lineId, startMode));
   const [run, setRun] = useState(first.run);
   const parked = useRef(first.parked);
   const [wrong, setWrong] = useState<Wrong | null>(null);
@@ -404,6 +419,7 @@ export function CourseTrainer({ course, lineId }: { course: Course; lineId?: str
           badge={badge}
           highlights={asking && hinted === 1 && !ana ? { [steps[ply].from]: { backgroundColor: 'rgba(233, 80, 31, 0.55)' } } : undefined}
         />
+        {finished && !ana && cur && <BoardWave key={run.n} from={cur.to} flip={side === 'b'} />}
       </div>
 
       <div className="tr-actions">
@@ -447,6 +463,7 @@ export function CourseTrainer({ course, lineId }: { course: Course; lineId?: str
               <button className="btn" onClick={() => start(newRun('learn', line.id))}>{T('Opettele tämä linja')}</button>
             ) : (
               <>
+                <button className="btn" onClick={() => onSurprise(line)}>{T('Jatka tästä eteenpäin')}</button>
                 <button className="btn" onClick={openAna}>{T('Analysoi')}</button>
                 <button className="btn" onClick={() => navigate(`pelaa?fen=${encodeURIComponent(fen)}&vari=${side}&kurssi=${course.id}`)}>{T('Pelaa tästä bottia vastaan')}</button>
               </>
@@ -454,11 +471,7 @@ export function CourseTrainer({ course, lineId }: { course: Course; lineId?: str
           </div>
         )}
         {course.group === 'gambit' && !ana && <Compensation fen={fen} side={course.side} />}
-        <div className="seg full tr-modes" role="group" aria-label={T('Harjoitustapa')}>
-          <button className={mode === 'learn' ? 'on' : ''} aria-pressed={mode === 'learn'} onClick={() => switchTo('learn')}>{T('Opettele')}</button>
-          <button className={mode === 'review' ? 'on' : ''} aria-pressed={mode === 'review'} onClick={() => switchTo('review')}>{T('Ulkoa')}</button>
-          <button className={mode === 'streak' ? 'on' : ''} aria-pressed={mode === 'streak'} onClick={() => switchTo('streak')}>{T('Putki')}</button>
-        </div>
+        <ModeTabs mode={mode} onMode={(m) => (m === 'surprise' ? onSurprise() : switchTo(m))} />
         <Card title={T('Linjat')} actions={<span className="muted small">{T`${learned}/${course.lines.length} opittu`}</span>}>
           <div className="line-list">
             {course.lines.map((l, i) => {
