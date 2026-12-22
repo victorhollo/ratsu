@@ -254,5 +254,5 @@ Kierrokset: E1 pohja · E2 käyttöliittymä · E3 selitykset (moottori, valment
 ## Jatko (ensin nimellä "Yllätys"): avaus jatkuu linjan jälkeen (valmis 2026-12-22)
 - Avauskurssin neljäs tapa: vastustaja poikkeaa linjasta (tai linja päättyy) ja käyttäjä etsii itse 8 siirtoa, jotka Stockfish arvioi ja selittää. Virhe perutaan, toisesta virheestä tulee nuoli.
 - `src/lib/surprise.ts` (poikkeaman valinta, arvio), `src/components/SurpriseTrainer.tsx`, `BoardWave.tsx` (laudan aalto). Linjan lopussa nappi "Jatka tästä eteenpäin".
-- Avauskurssien päälinjat pidennetty (58 linjaa, 10–15 omaa siirtoa, ennen 7–9). Uudet siirrot tarkistettu Stockfishillä (syvyys 16). Gambiittikursseja ei pidennetty.
+- Avauskurssien päälinjat pidennetty (58 linjaa, 10–15 omaa siirtoa, ennen 7–9). Uudet siirrot tarkistettu Stockfishillä (syvyys 16). Myös gambiittikurssit pidennetty (78 linjaa, sama tarkistus); valmiiksi pitkät ja voittoon päättyvät ansat jätettiin ennalleen.
 - Selaintestit: `~/.cache/ratsu-work/fix/surprise.mjs <kansio>` (koko harjoitus) ja `surprise2.mjs` (linjan loppu, väärä siirto).
